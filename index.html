@@ -2899,6 +2899,32 @@
             }
         }
         setInterval(backgroundSyncAllSlackThreads, 25000);
+
+        window.openMessageHistoryModal = function(productId) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            document.getElementById("msgHistoryProductId").value = prod.id;
+            const codePrefix = prod.motherCode ? `[${prod.motherCode}] ` : "";
+            document.getElementById("msgHistoryModalTitle").textContent = `${codePrefix}${prod.tourName}`;
+            const count = Array.isArray(prod.noteHistory) ? prod.noteHistory.length : 0;
+            document.getElementById("msgHistoryModalSub").textContent = `負責團控：${prod.controller} ｜ 共 ${count} 則對話留言`;
+
+            const slackLinkEl = document.getElementById("msgHistorySlackLink");
+            if (slackLinkEl) {
+                if (prod.slackUrl) {
+                    slackLinkEl.href = prod.slackUrl;
+                    slackLinkEl.classList.remove("hidden");
+                } else {
+                    slackLinkEl.classList.add("hidden");
+                }
+            }
+
+            document.getElementById("msgHistoryReplyInput").value = "";
+            renderMessageHistoryTimeline(prod);
+            document.getElementById("messageHistoryModal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("msgHistoryReplyInput")?.focus(), 80);
+
             // 開啟歷史訊息留言板時，背景自動向 Slack 討論串抓回最新回覆
             if (prod.slackUrl) {
                 syncSlackThreadReplies(prod.id, true);
