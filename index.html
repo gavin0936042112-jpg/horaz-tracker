@@ -490,6 +490,31 @@
         </div>
     </div>
 
+    <!-- ==========================================
+         主管專屬：刪除行程二次確認彈窗（不使用原生 confirm）
+    =========================================== -->
+    <div id="deleteConfirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-trash-can text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">確認刪除此筆行程專案？</h3>
+                    <p class="text-xs text-slate-500">刪除後將同步從雲端資料庫移除，無法復原。</p>
+                </div>
+            </div>
+            <div id="deleteConfirmTargetInfo" class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 text-xs text-slate-800 font-semibold"></div>
+            <input type="hidden" id="deleteConfirmProductId">
+            <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeDeleteConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="button" onclick="confirmDeleteProduct()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs">
+                    確認永久刪除
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 輕量提示 Toast -->
     <div id="toastNotification" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all">
         <i class="fa-solid fa-circle-check text-emerald-400"></i>
@@ -1296,6 +1321,8 @@
                 `;
             });
 
+            const userIsManager = isManagerUser();
+
             const rowsHtml = launchedProducts.map(p => {
                 const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
                 const sortedDates = [...(p.departureDates || [])].sort();
@@ -1321,6 +1348,12 @@
                     : `<button type="button" onclick="openSopLinkModal('${p.id}', 'slackUrl', 7)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200 text-[11px] font-medium transition" title="點擊補填 SLACK 發佈網址">
                            <i class="fa-brands fa-slack"></i><span>補填SLACK</span>
                        </button>`;
+
+                const ganttDeleteBtnHtml = userIsManager
+                    ? `<button type="button" onclick="deleteProduct('${p.id}')" title="刪除已上架行程（僅主管卡卡可執行）" class="px-1.5 py-0.5 rounded-md text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition">
+                           <i class="fa-solid fa-trash-can text-xs"></i>
+                       </button>`
+                    : ``;
 
                 const cellsHtml = timelineDates.map(dStr => {
                     const isToday = dStr === appState.simDate;
@@ -1381,6 +1414,7 @@
                                 <button type="button" onclick="openProductModal('${p.id}')" title="編輯行程詳情" class="px-1.5 py-0.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
                                     <i class="fa-solid fa-pen-to-square text-xs"></i>
                                 </button>
+                                ${ganttDeleteBtnHtml}
                             </div>
                             <div class="mt-1.5">
                                 <input type="text"
@@ -1565,9 +1599,10 @@
                                 <button type="button" onclick="openProductModal('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">
                                     編輯
                                 </button>
+                                ${userIsManager ? `
                                 <button type="button" onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition">
                                     刪除
-                                </button>
+                                </button>` : ``}
                             </div>
                         </td>
                     </tr>
@@ -1820,12 +1855,46 @@
         };
 
         window.deleteProduct = function(productId) {
+            if (!isManagerUser()) {
+                showToast("權限不足：僅限主管（楊凱翔／卡卡）可執行刪除！");
+                return;
+            }
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            document.getElementById("deleteConfirmProductId").value = prod.id;
+            const statusLabel = prod.status === "LAUNCHED" ? "已上架開團甘特圖" : "上架前籌備製作";
+            document.getElementById("deleteConfirmTargetInfo").innerHTML = `
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[11px]">${prod.motherCode}</span>
+                    <span class="text-rose-700">[${statusLabel}]</span>
+                </div>
+                <div>【${prod.tourType}】${prod.tourName}（負責團控：${prod.controller}）</div>
+            `;
+            document.getElementById("deleteConfirmModal").classList.remove("hidden");
+        };
+
+        window.closeDeleteConfirmModal = function() {
+            document.getElementById("deleteConfirmModal").classList.add("hidden");
+        };
+
+        window.confirmDeleteProduct = function() {
+            if (!isManagerUser()) {
+                closeDeleteConfirmModal();
+                showToast("權限不足：僅限主管（楊凱翔／卡卡）可執行刪除！");
+                return;
+            }
+            const productId = document.getElementById("deleteConfirmProductId").value;
             const idx = appState.products.findIndex(p => p.id === productId);
-            if (idx === -1) return;
+            if (idx === -1) {
+                closeDeleteConfirmModal();
+                return;
+            }
             const removed = appState.products.splice(idx, 1)[0];
             persistState();
+            closeDeleteConfirmModal();
             renderAll();
-            showToast(`已刪除行程「${removed.tourName}」`);
+            showToast(`已刪除行程「${removed.tourName}」並同步更新雲端`);
         };
 
         // ==========================================
