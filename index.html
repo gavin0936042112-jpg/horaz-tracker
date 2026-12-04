@@ -2307,8 +2307,18 @@
       },
       body
     });
-    const resText = await slackRes.text();
-    return new Response(resText, {
+    const data = await slackRes.json();
+    if (data.ok && data.channel && data.ts) {
+      const permRes = await fetch(
+        \`https://slack.com/api/chat.getPermalink?channel=\${encodeURIComponent(data.channel)}&message_ts=\${encodeURIComponent(data.ts)}\`,
+        { headers: { "Authorization": \`Bearer \${token}\` } }
+      );
+      const permData = await permRes.json();
+      if (permData.ok && permData.permalink) {
+        data.permalink = permData.permalink;
+      }
+    }
+    return new Response(JSON.stringify(data), {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Access-Control-Allow-Origin": "*"
@@ -2359,7 +2369,7 @@
                 if (!data.ok) {
                     return { ok: false, error: `Slack API 回傳錯誤：${data.error}` };
                 }
-                const permalink = buildSlackPermalink(cfg.workspaceUrl, data.channel || cfg.channelId, data.ts);
+                const permalink = data.permalink || buildSlackPermalink(cfg.workspaceUrl, data.channel || cfg.channelId, data.ts);
                 return { ok: true, permalink, ts: data.ts };
             } catch (err) {
                 return {
