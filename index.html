@@ -144,6 +144,12 @@
                     <span>備份</span>
                 </button>
 
+                <!-- Slack 頻道自動推播設定 -->
+                <button type="button" onclick="openSlackSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100 transition shadow-xs">
+                    <i class="fa-brands fa-slack text-purple-600"></i>
+                    <span>Slack 串接</span>
+                </button>
+
                 <!-- 批次匯入現有架上行程（僅主管卡卡可見） -->
                 <button type="button" id="batchImportNavBtn" onclick="openBatchImportModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 transition shadow-xs">
                     <i class="fa-solid fa-file-import text-emerald-600"></i>
@@ -433,15 +439,90 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">💬 SLACK 發佈網址（線控紀錄）</label>
-                        <input type="url" id="formSlackUrl" placeholder="https://slack.com/..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <input type="url" id="formSlackUrl" placeholder="新增時可自動發佈並抓回 Slack 訊息網址..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 同步發佈至 Slack 頻道選項 -->
+                <div id="modalSlackAutoPostBox" class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5">
+                    <input type="checkbox" id="formAutoPostSlack" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
+                    <div class="text-xs leading-relaxed">
+                        <label for="formAutoPostSlack" class="font-bold text-purple-950 cursor-pointer">
+                            <i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久訊息網址
+                        </label>
+                        <p class="text-[11px] text-purple-700 mt-0.5">送出後將自動把該則 Slack 訊息連結寫入「💬 SLACK發佈」，方便後續於討論串追蹤進度。</p>
                     </div>
                 </div>
 
                 <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">取消</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">儲存專案資料</button>
+                    <button type="submit" id="saveProductSubmitBtn" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">儲存專案資料</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         Slack Bot Token 串接與頻道推播設定 Modal（方案 A）
+    =========================================== -->
+    <div id="slackSettingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs">
+                        <i class="fa-brands fa-slack text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Slack 頻道自動發佈與訊息網址回填設定</h3>
+                        <p class="text-[11px] text-slate-500">設定儲存於雲端，全產品部同仁新增專案時皆可自動推播至頻道並抓回訊息連結</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSlackSettingsModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Slack Workspace 網址前綴</label>
+                    <input type="url" id="slackWorkspaceInput" placeholder="https://horaz.slack.com" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">目標接收頻道 Channel ID <span class="text-rose-500">*</span></label>
+                    <input type="text" id="slackChannelIdInput" placeholder="例如：C0123456789（C 開頭代碼）" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Slack Bot User OAuth Token (<code>xoxb-...</code>) <span class="text-slate-400 font-normal">（若已設定於 Cloudflare Worker Secret 可留空）</span></label>
+                <input type="password" id="slackBotTokenInput" placeholder="已安全儲存於 Cloudflare Worker Secret（可留空）" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                <p class="text-[11px] text-slate-500 mt-1">請先在該 Slack 頻道輸入 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">/invite @horaz-tracker</code> 邀請機器人加入頻道。</p>
+            </div>
+
+            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold text-amber-950">CORS 轉發代理端點網址（取得永久訊息網址必備）</label>
+                    <button type="button" onclick="copyCloudflareWorkerCode()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition">
+                        <i class="fa-regular fa-copy mr-1"></i>複製免費 Worker 程式碼
+                    </button>
+                </div>
+                <input type="url" id="slackProxyUrlInput" placeholder="例如：https://horaz-slack-proxy.你的帳號.workers.dev" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <p class="text-[11px] text-amber-900 leading-relaxed">
+                    <strong>為什麼需要這格？</strong>因為 Slack 官方 API 不允許純網頁前端直接跨網域（CORS）讀取回傳的訊息時間戳 <code>ts</code>。前往免費的 <a href="https://dash.cloudflare.com" target="_blank" rel="noopener" class="underline font-bold">Cloudflare Workers</a> 建立一個 Worker，貼上右上方複製的 12 行轉發程式碼並部署，把產生的 <code>*.workers.dev</code> 網址貼回此處即可全自動發送並抓回訊息連結！
+                </p>
+            </div>
+
+            <div id="slackTestResultBox" class="hidden rounded-xl p-3 text-xs border"></div>
+
+            <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="testSlackConnection()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition">
+                    <i class="fa-solid fa-paper-plane mr-1"></i>測試發送並驗證抓回網址
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeSlackSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                    <button type="button" onclick="saveSlackSettings()" class="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-sm">
+                        儲存 Slack 設定
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -510,6 +591,13 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">加開籌備備註</label>
                 <input type="text" id="extraNotesInput" placeholder="例如：加開寒假週末 2 梯次，待飯店確認保留房..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+            </div>
+
+            <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5">
+                <input type="checkbox" id="extraAutoPostSlack" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
+                <label for="extraAutoPostSlack" class="text-xs font-bold text-purple-950 cursor-pointer">
+                    <i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定訊息連結
+                </label>
             </div>
 
             <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
@@ -832,8 +920,16 @@
             ]
         };
 
-        // 全域執行狀態
+        // 全域執行狀態（Bot Token 已安全儲存於 Cloudflare Worker Secret，前端不留存任何明文金鑰）
+        const DEFAULT_SLACK_CONFIG = {
+            workspaceUrl: "https://horaz.slack.com",
+            channelId: "C0A3CJJLVGT",
+            botToken: "",
+            proxyUrl: "https://horaz-slack-proxy.gavin0936042112.workers.dev"
+        };
+
         let appState = JSON.parse(JSON.stringify(INITIAL_DATA));
+        appState.slackConfig = { ...DEFAULT_SLACK_CONFIG };
         let currentUser = null;
         let ganttControllerFilter = "ALL"; // 甘特圖區塊團控篩選
         let prepControllerFilter = "ALL";  // 籌備 SOP 區塊團控篩選
@@ -1066,7 +1162,8 @@
                     if (parsed && Array.isArray(parsed.products)) {
                         appState = {
                             simDate: parsed.simDate || INITIAL_DATA.simDate,
-                            products: parsed.products.map(normalizeProduct)
+                            products: parsed.products.map(normalizeProduct),
+                            slackConfig: { ...DEFAULT_SLACK_CONFIG, ...(parsed.slackConfig || {}) }
                         };
                         return true;
                     }
@@ -1083,6 +1180,7 @@
                     await setDoc(boardDocRef, {
                         simDate: appState.simDate,
                         products: appState.products,
+                        slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
                         updatedAt: new Date().toISOString()
                     });
                 } catch (err) {
@@ -1110,6 +1208,7 @@
                     await setDoc(boardDocRef, {
                         simDate: appState.simDate,
                         products: appState.products.map(normalizeProduct),
+                        slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
                         updatedAt: new Date().toISOString()
                     });
                 }
@@ -1122,6 +1221,7 @@
                         if (data && Array.isArray(data.products)) {
                             appState.simDate = data.simDate || appState.simDate;
                             appState.products = data.products.map(normalizeProduct);
+                            appState.slackConfig = { ...DEFAULT_SLACK_CONFIG, ...(data.slackConfig || {}) };
                             saveToLocalCache();
 
                             const simInput = document.getElementById("simDateInput");
@@ -1959,6 +2059,7 @@
                 document.getElementById("formNotes").value = prod.notes || "";
                 document.getElementById("formWebsiteUrlPreview").value = buildOfficialWebsiteUrl(prod.motherCode);
                 document.getElementById("formSlackUrl").value = prod.slackUrl || "";
+                document.getElementById("formAutoPostSlack").checked = false;
 
                 const statusRadios = document.querySelectorAll('input[name="formStatus"]');
                 statusRadios.forEach(r => { r.checked = (r.value === prod.status); });
@@ -1976,6 +2077,7 @@
                 document.getElementById("formNotes").value = "";
                 document.getElementById("formWebsiteUrlPreview").value = "";
                 document.getElementById("formSlackUrl").value = "";
+                document.getElementById("formAutoPostSlack").checked = true;
 
                 const statusRadios = document.querySelectorAll('input[name="formStatus"]');
                 statusRadios.forEach(r => { r.checked = (r.value === "PRE_LAUNCH"); });
@@ -1989,32 +2091,30 @@
             modal.classList.remove("hidden");
         };
 
-        window.syncMotherCodeRequirement = function() {
-            const selectedStatus = document.querySelector('input[name="formStatus"]:checked')?.value || "PRE_LAUNCH";
-            const isLaunched = selectedStatus === "LAUNCHED";
-            const inputEl = document.getElementById("formMotherCode");
-            const reqMark = document.getElementById("formMotherCodeReqMark");
-            const optHint = document.getElementById("formMotherCodeOptHint");
-            if (!inputEl) return;
-            inputEl.required = isLaunched;
-            if (reqMark) reqMark.classList.toggle("hidden", !isLaunched);
-            if (optHint) {
-                optHint.textContent = isLaunched ? "（正式上架必填）" : "（籌備中選填，送審上架前必填）";
-            }
-        };
-
         window.closeProductModal = function() {
             document.getElementById("productModal").classList.add("hidden");
         };
 
+        window.syncMotherCodeRequirement = function() {
+            const selectedStatus = document.querySelector('input[name="formStatus"]:checked')?.value || "PRE_LAUNCH";
+            const reqMark = document.getElementById("formMotherCodeReqMark");
+            const optHint = document.getElementById("formMotherCodeOptHint");
+            if (selectedStatus === "LAUNCHED") {
+                reqMark?.classList.remove("hidden");
+                optHint?.classList.add("hidden");
+            } else {
+                reqMark?.classList.add("hidden");
+                optHint?.classList.remove("hidden");
+            }
+        };
+
         window.updatePrepDurationPreview = function() {
             const start = document.getElementById("formPrepStart").value;
-            const launch = document.getElementById("formLaunchDate").value;
-            const previewEl = document.getElementById("modalPrepDaysPreview");
-            if (start && launch && previewEl) {
-                const days = Math.max(1, diffDays(start, launch));
-                previewEl.textContent = `共 ${days} 天製作期`;
-            }
+            const end = document.getElementById("formLaunchDate").value;
+            const el = document.getElementById("modalPrepDaysPreview");
+            if (!start || !end || !el) return;
+            const days = Math.max(1, diffDays(start, end));
+            el.textContent = `共 ${days} 天製作期`;
         };
 
         window.addDepartureDateInModal = function() {
@@ -2028,37 +2128,40 @@
             renderModalDepartureChips();
         };
 
-        window.removeDepartureDateInModal = function(dateStr) {
-            modalTempDates = modalTempDates.filter(d => d !== dateStr);
+        window.removeDepartureDateInModal = function(d) {
+            modalTempDates = modalTempDates.filter(x => x !== d);
             renderModalDepartureChips();
         };
 
         function renderModalDepartureChips() {
-            const container = document.getElementById("modalDepartureChips");
+            const box = document.getElementById("modalDepartureChips");
             const countHint = document.getElementById("modalDateCountHint");
             const halfHint = document.getElementById("modalHalfwayRuleHint");
+            if (countHint) countHint.textContent = `目前共 ${modalTempDates.length} 團`;
 
-            countHint.textContent = `目前共 ${modalTempDates.length} 團`;
             if (modalTempDates.length === 0) {
-                container.innerHTML = `<span class="text-[11px] text-slate-400">尚未加入出發日期（可先建立籌備單，待檔期確認後再補填）</span>`;
+                box.innerHTML = `<span class="text-[11px] text-slate-400">尚未新增開團日期（籌備中可先留空，確定後再補填）</span>`;
             } else {
-                container.innerHTML = modalTempDates.map((d, idx) => `
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">
-                        <span>第${idx + 1}團 ${d}</span>
-                        <button type="button" onclick="removeDepartureDateInModal('${d}')" class="hover:text-emerald-200"><i class="fa-solid fa-xmark"></i></button>
+                box.innerHTML = modalTempDates.map((d, i) => `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">
+                        <span>第${i + 1}團 ${d}</span>
+                        <button type="button" onclick="removeDepartureDateInModal('${d}')"><i class="fa-solid fa-xmark"></i></button>
                     </span>
                 `).join("");
             }
 
-            if (modalTempDates.length >= 2) {
-                const halfIdx = Math.floor(modalTempDates.length / 2);
-                halfHint.textContent = `半期提醒試算：總共 ${modalTempDates.length} 團，將於第 ${halfIdx} 團（${modalTempDates[halfIdx - 1]}）到達時跳出是否加開提醒。`;
-            } else {
-                halfHint.textContent = "半期提醒試算：加入至少 2 個開團日期後，系統將自動計算半期提醒日。";
+            if (halfHint) {
+                if (modalTempDates.length >= 2) {
+                    const halfNum = Math.floor(modalTempDates.length / 2);
+                    const targetDate = modalTempDates[halfNum - 1];
+                    halfHint.innerHTML = `半期提醒試算：共 <strong>${modalTempDates.length}</strong> 團，到達第 <strong>${halfNum}</strong> 團（<strong>${targetDate}</strong>）時自動觸發加開評估提醒。`;
+                } else {
+                    halfHint.textContent = "半期提醒試算：加入至少 2 個開團日期後，系統將自動計算半期提醒日。";
+                }
             }
         }
 
-        window.handleSaveProduct = function(event) {
+        window.handleSaveProduct = async function(event) {
             event.preventDefault();
             const editId = document.getElementById("editProductId").value;
             const controller = document.getElementById("formController").value;
@@ -2068,7 +2171,8 @@
             const prepStart = document.getElementById("formPrepStart").value;
             const launchDate = document.getElementById("formLaunchDate").value;
             const notes = (document.getElementById("formNotes").value || "").trim();
-            const slackUrl = (document.getElementById("formSlackUrl").value || "").trim();
+            let slackUrl = (document.getElementById("formSlackUrl").value || "").trim();
+            const shouldPostSlack = document.getElementById("formAutoPostSlack")?.checked;
             const selectedStatus = document.querySelector('input[name="formStatus"]:checked')?.value || "PRE_LAUNCH";
             const finalStatus = (selectedStatus === "LAUNCHED" && isManager()) ? "LAUNCHED" : "PRE_LAUNCH";
 
@@ -2077,6 +2181,14 @@
                 document.getElementById("formMotherCode")?.focus();
                 return;
             }
+
+            const submitBtn = document.getElementById("saveProductSubmitBtn");
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = shouldPostSlack ? "發佈至 Slack 並儲存中..." : "儲存中...";
+            }
+
+            let targetProductObj = null;
 
             if (editId) {
                 const prod = appState.products.find(p => p.id === editId);
@@ -2094,8 +2206,8 @@
                     if (isManager()) {
                         prod.status = finalStatus;
                     }
+                    targetProductObj = prod;
                 }
-                showToast("已更新行程專案並同步雲端！");
             } else {
                 const newProd = normalizeProduct({
                     id: "P_" + Date.now(),
@@ -2118,13 +2230,199 @@
                 });
                 appState.products.unshift(newProd);
                 expandedChecklistIds.add(newProd.id);
-                showToast("已新增行程專案並同步雲端！");
+                targetProductObj = newProd;
+            }
+
+            if (shouldPostSlack && targetProductObj) {
+                const postRes = await postProjectToSlack(targetProductObj, Boolean(editId));
+                if (postRes.ok && postRes.permalink) {
+                    targetProductObj.slackUrl = postRes.permalink;
+                    showToast("✅ 已儲存專案、推播至 Slack 頻道並自動綁定訊息網址！");
+                } else {
+                    showToast(`已儲存專案（Slack 推播提醒：${postRes.error || "尚未設定轉發網址或頻道 ID"}）`);
+                }
+            } else {
+                showToast(editId ? "已更新行程專案並同步雲端！" : "已新增行程專案並同步雲端！");
+            }
+
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "儲存專案資料";
             }
 
             persistState();
             closeProductModal();
             renderAll();
         };
+
+        // ==========================================
+        // Slack Bot API（方案 A：發佈訊息並組裝永久訊息網址）
+        // ==========================================
+        window.openSlackSettingsModal = function() {
+            const cfg = appState.slackConfig || DEFAULT_SLACK_CONFIG;
+            document.getElementById("slackWorkspaceInput").value = cfg.workspaceUrl || "https://horaz.slack.com";
+            document.getElementById("slackChannelIdInput").value = cfg.channelId || "";
+            document.getElementById("slackBotTokenInput").value = cfg.botToken || "";
+            document.getElementById("slackProxyUrlInput").value = cfg.proxyUrl || "";
+            const resBox = document.getElementById("slackTestResultBox");
+            if (resBox) resBox.classList.add("hidden");
+            document.getElementById("slackSettingsModal").classList.remove("hidden");
+        };
+
+        window.closeSlackSettingsModal = function() {
+            document.getElementById("slackSettingsModal").classList.add("hidden");
+        };
+
+        window.saveSlackSettings = function() {
+            appState.slackConfig = {
+                workspaceUrl: (document.getElementById("slackWorkspaceInput").value || "https://horaz.slack.com").trim().replace(/\/+$/, ""),
+                channelId: (document.getElementById("slackChannelIdInput").value || "").trim().toUpperCase(),
+                botToken: (document.getElementById("slackBotTokenInput").value || "").trim(),
+                proxyUrl: (document.getElementById("slackProxyUrlInput").value || "").trim()
+            };
+            persistState();
+            closeSlackSettingsModal();
+            showToast("已儲存 Slack 串接設定並同步至雲端！");
+        };
+
+        window.copyCloudflareWorkerCode = function() {
+            const workerScript = `export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization"
+        }
+      });
+    }
+    const body = await request.text();
+    const token = env.SLACK_BOT_TOKEN || (request.headers.get("Authorization") || "").replace("Bearer ", "");
+    const slackRes = await fetch("https://slack.com/api/chat.postMessage", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Authorization": \`Bearer \${token}\`
+      },
+      body
+    });
+    const resText = await slackRes.text();
+    return new Response(resText, {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+};`;
+            const tempTa = document.createElement("textarea");
+            tempTa.value = workerScript;
+            document.body.appendChild(tempTa);
+            tempTa.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempTa);
+            showToast("已複製 Cloudflare Worker 轉發程式碼！");
+        };
+
+        function buildSlackPermalink(workspaceUrl, channelId, ts) {
+            const cleanWorkspace = (workspaceUrl || "https://horaz.slack.com").replace(/\/+$/, "");
+            const cleanTs = String(ts || "").replace(".", "");
+            return `${cleanWorkspace}/archives/${channelId}/p${cleanTs}`;
+        }
+
+        async function sendMessageViaSlackApi(cfg, textMessage) {
+            if (!cfg.channelId) {
+                return { ok: false, error: "請先在「⚙️ Slack 串接」填入頻道 Channel ID" };
+            }
+            if (!cfg.proxyUrl && !cfg.botToken) {
+                return { ok: false, error: "請先在「⚙️ Slack 串接」填入 Cloudflare Worker 轉發網址或 Bot Token" };
+            }
+            const endpoint = cfg.proxyUrl ? cfg.proxyUrl : "https://slack.com/api/chat.postMessage";
+            const headers = {
+                "Content-Type": "application/json; charset=utf-8"
+            };
+            if (cfg.botToken) {
+                headers["Authorization"] = `Bearer ${cfg.botToken}`;
+            }
+            try {
+                const resp = await fetch(endpoint, {
+                    method: "POST",
+                    headers,
+                    body: JSON.stringify({
+                        channel: cfg.channelId,
+                        text: textMessage,
+                        unfurl_links: false
+                    })
+                });
+                const data = await resp.json();
+                if (!data.ok) {
+                    return { ok: false, error: `Slack API 回傳錯誤：${data.error}` };
+                }
+                const permalink = buildSlackPermalink(cfg.workspaceUrl, data.channel || cfg.channelId, data.ts);
+                return { ok: true, permalink, ts: data.ts };
+            } catch (err) {
+                return {
+                    ok: false,
+                    error: cfg.proxyUrl
+                        ? `轉發端點連線失敗：${err.message}`
+                        : "瀏覽器 CORS 跨網域限制，請在「⚙️ Slack 串接」填入免費 Cloudflare Worker 轉發網址即可抓回訊息連結！"
+                };
+            }
+        }
+
+        window.testSlackConnection = async function() {
+            const tempCfg = {
+                workspaceUrl: (document.getElementById("slackWorkspaceInput").value || "https://horaz.slack.com").trim().replace(/\/+$/, ""),
+                channelId: (document.getElementById("slackChannelIdInput").value || "").trim().toUpperCase(),
+                botToken: (document.getElementById("slackBotTokenInput").value || "").trim(),
+                proxyUrl: (document.getElementById("slackProxyUrlInput").value || "").trim()
+            };
+            const resBox = document.getElementById("slackTestResultBox");
+            resBox.className = "rounded-xl p-3 text-xs border bg-slate-50 border-slate-300 text-slate-700";
+            resBox.textContent = "正在測試發送訊息至 Slack 頻道...";
+            resBox.classList.remove("hidden");
+
+            const testMsg = `🧪 *【何時旅遊 國內產品部中台】Slack 串接測試成功！*\n發送時間：${new Date().toLocaleString("zh-TW")}\n此頻道已成功綁定開案自動推播與討論串追蹤。`;
+            const result = await sendMessageViaSlackApi(tempCfg, testMsg);
+            if (result.ok) {
+                resBox.className = "rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-300 text-emerald-900 space-y-1";
+                resBox.innerHTML = `
+                    <div class="font-bold">✅ 測試成功！已收到 Slack 訊息並自動抓回永久網址：</div>
+                    <div class="font-mono text-[11px] break-all"><a href="${result.permalink}" target="_blank" rel="noopener" class="underline text-emerald-700">${result.permalink}</a></div>
+                `;
+            } else {
+                resBox.className = "rounded-xl p-3 text-xs border bg-rose-50 border-rose-300 text-rose-900";
+                resBox.textContent = `❌ ${result.error}`;
+            }
+        };
+
+        async function postProjectToSlack(prod, isUpdate = false) {
+            const cfg = appState.slackConfig || DEFAULT_SLACK_CONFIG;
+            const style = TOUR_TYPE_STYLES[prod.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+            const datesStr = (prod.departureDates && prod.departureDates.length > 0)
+                ? prod.departureDates.join("、")
+                : "待供應商檔期確認後補填";
+            const headerTag = prod.isExtraBatch
+                ? "🔥 *【國內產品部・決定加開梯次】*"
+                : isUpdate
+                    ? "📝 *【國內產品部・籌備行程更新】*"
+                    : "🆕 *【國內產品部・新行程開案籌備】*";
+
+            const lines = [
+                headerTag,
+                `• *負責團控*：${prod.controller}`,
+                `• *團型分類*：${style.icon} ${prod.tourType}`,
+                `• *母團團號*：${prod.motherCode || "尚未編碼（籌備中）"}`,
+                `• *行程團名*：*${prod.tourName}*`,
+                `• *預計上架日*：${prod.launchDate}（製作起日：${prod.prepStart}）`,
+                `• *開團日期*：${datesStr}`,
+                prod.notes ? `• *團控備註*：${prod.notes}` : "",
+                `👉 請相關夥伴與卡卡於此則討論串追蹤後續進度！`
+            ].filter(Boolean).join("\n");
+
+            return await sendMessageViaSlackApi(cfg, lines);
+        }
 
         // ==========================================
         // 決定加開 -> 建立「加開梯次」SOP 籌備單 Modal 操作
@@ -2135,56 +2433,34 @@
 
             document.getElementById("extraParentProductId").value = parent.id;
             document.getElementById("extraParentInfoBox").innerHTML = `
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[11px] font-bold">${escapeHtml(parent.motherCode || "未填母團號")}</span>
-                    <span class="font-bold text-slate-900">【${escapeHtml(parent.tourType)}】${escapeHtml(parent.tourName)}</span>
-                </div>
-                <div class="text-slate-600">負責團控：<strong>${escapeHtml(parent.controller)}</strong> ｜ 目前已開 <strong>${parent.departureDates.length}</strong> 團</div>
+                <div class="font-bold text-amber-950">原母團：【${escapeHtml(parent.motherCode || "無團號")}】${escapeHtml(parent.tourName)}</div>
+                <div class="text-slate-600">負責團控：${escapeHtml(parent.controller)} ｜ 核准加開後將自動合併回原母團甘特圖同一列</div>
             `;
-
             document.getElementById("extraPrepStartInput").value = appState.simDate;
             document.getElementById("extraLaunchDateInput").value = addDaysStr(appState.simDate, 5);
             document.getElementById("extraNotesInput").value = "";
+            document.getElementById("extraAutoPostSlack").checked = true;
             extraModalTempDates = [];
             renderExtraDatesChips();
             document.getElementById("extraBatchModal").classList.remove("hidden");
         };
 
-        window.closeExtraBatchModal = function() {
-            document.getElementById("extraBatchModal").classList.add("hidden");
-        };
-
-        window.addDateToExtraModal = function() {
-            const picker = document.getElementById("extraNewDatePicker");
-            if (!picker.value) return;
-            if (!extraModalTempDates.includes(picker.value)) {
-                extraModalTempDates.push(picker.value);
-                extraModalTempDates.sort();
-            }
-            picker.value = "";
-            renderExtraDatesChips();
-        };
-
-        window.removeDateFromExtraModal = function(d) {
-            extraModalTempDates = extraModalTempDates.filter(x => x !== d);
-            renderExtraDatesChips();
-        };
-
         function renderExtraDatesChips() {
             const box = document.getElementById("extraDatesChips");
+            if (!box) return;
             if (extraModalTempDates.length === 0) {
-                box.innerHTML = `<span class="text-[11px] text-slate-400">尚未加入加開日期（選填，確定檔期後可於籌備單編輯補上）</span>`;
-                return;
+                box.innerHTML = `<span class="text-[11px] text-slate-400">尚未加入加開日期（若尚未確認檔期可直接建立籌備單）</span>`;
+            } else {
+                box.innerHTML = extraModalTempDates.map(d => `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">
+                        <span>+${d}</span>
+                        <button type="button" onclick="removeDateFromExtraModal('${d}')"><i class="fa-solid fa-xmark"></i></button>
+                    </span>
+                `).join("");
             }
-            box.innerHTML = extraModalTempDates.map(d => `
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">
-                    <span>${d}</span>
-                    <button type="button" onclick="removeDateFromExtraModal('${d}')"><i class="fa-solid fa-xmark"></i></button>
-                </span>
-            `).join("");
         }
 
-        window.submitExtraBatchPrep = function() {
+        window.submitExtraBatchPrep = async function() {
             const parentId = document.getElementById("extraParentProductId").value;
             const parent = appState.products.find(p => p.id === parentId);
             if (!parent) return;
@@ -2192,6 +2468,7 @@
             const prepStart = document.getElementById("extraPrepStartInput").value || appState.simDate;
             const launchDate = document.getElementById("extraLaunchDateInput").value || addDaysStr(appState.simDate, 5);
             const notes = (document.getElementById("extraNotesInput").value || "").trim();
+            const shouldPostSlack = document.getElementById("extraAutoPostSlack")?.checked;
 
             const extraPrepItem = normalizeProduct({
                 id: "EXTRA_" + Date.now(),
@@ -2213,6 +2490,13 @@
                 notes: notes || "決定加開，進行 12 項 SOP 籌備確認中。"
             });
 
+            if (shouldPostSlack) {
+                const postRes = await postProjectToSlack(extraPrepItem, false);
+                if (postRes.ok && postRes.permalink) {
+                    extraPrepItem.slackUrl = postRes.permalink;
+                }
+            }
+
             parent.halfAlertStatus = "EXTRA_CREATED";
             appState.products.unshift(extraPrepItem);
             expandedChecklistIds.add(extraPrepItem.id);
@@ -2220,7 +2504,30 @@
             persistState();
             closeExtraBatchModal();
             renderAll();
-            showToast("已建立「加開梯次」SOP 籌備單！請完成 12 項檢核後送審併入甘特圖。");
+            showToast(extraPrepItem.slackUrl
+                ? "已建立「加開梯次」籌備單、發佈至 Slack 並自動綁定訊息網址！"
+                : "已建立「加開梯次」SOP 籌備單！請完成 12 項檢核後送審併入甘特圖。"
+            );
+        };
+
+        window.closeExtraBatchModal = function() {
+            document.getElementById("extraBatchModal").classList.add("hidden");
+        };
+
+        window.addDateToExtraModal = function() {
+            const picker = document.getElementById("extraNewDatePicker");
+            if (!picker.value) return;
+            if (!extraModalTempDates.includes(picker.value)) {
+                extraModalTempDates.push(picker.value);
+                extraModalTempDates.sort();
+            }
+            picker.value = "";
+            renderExtraDatesChips();
+        };
+
+        window.removeDateFromExtraModal = function(d) {
+            extraModalTempDates = extraModalTempDates.filter(x => x !== d);
+            renderExtraDatesChips();
         };
 
         window.dismissHalfwayAlert = function(productId) {
