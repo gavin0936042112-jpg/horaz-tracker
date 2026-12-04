@@ -236,7 +236,7 @@
                     <div id="prepControllerTabs" class="inline-flex flex-wrap bg-slate-200/80 p-1 rounded-xl gap-1"></div>
                 </div>
                 <p class="text-xs text-slate-600 max-w-md">
-                    自「製作起日」至「預計上架日前夕」皆為製作期；<strong>12 項 SOP 必須全數勾選完成</strong>（含科威官網網址與 SLACK 發佈網址），並由<strong>卡卡（楊凱翔）</strong>審核點擊確認上架後，方可正式開團或併入甘特圖。
+                    自「製作起日」至「預計上架日前夕」皆為製作期；<strong>12 項 SOP 必須全數勾選完成</strong>（含科威官網網址、SLACK籌備與 SLACK開團網址），並由<strong>卡卡（楊凱翔）</strong>審核點擊確認上架後，方可正式開團或併入甘特圖。
                 </p>
             </div>
 
@@ -249,7 +249,7 @@
                             <th class="py-3 px-4 w-44">製作起日（至上架前）</th>
                             <th class="py-3 px-4 w-40">預計上架日／倒數</th>
                             <th class="py-3 px-4 w-52">12 項 SOP 強制檢核</th>
-                            <th class="py-3 px-4">團控即時備註（雙向同步 Slack 討論串 ＆ 歷史留言板）</th>
+                            <th class="py-3 px-4">團控即時備註（雙向同步 Slack 籌備討論串 ＆ 歷史留言板）</th>
                             <th class="py-3 px-4 w-48 text-right">審核上架與操作</th>
                         </tr>
                     </thead>
@@ -432,14 +432,18 @@
                     <textarea id="formNotes" rows="2" placeholder="填寫保留房狀況、車表進度或線控備註..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">🌐 官網網址（依母團團號自動生成）</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">🌐 官網網址（自動生成）</label>
                         <input type="text" id="formWebsiteUrlPreview" readonly placeholder="填寫母團團號後自動帶出..." class="w-full bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-600 focus:outline-none cursor-not-allowed">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">💬 SLACK 發佈網址（線控紀錄）</label>
-                        <input type="url" id="formSlackUrl" oninput="refreshProductModalSlackLockState()" placeholder="新增時可自動發佈並抓回 Slack 訊息網址..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-purple-800 mb-1">💬 SLACK 籌備網址</label>
+                        <input type="url" id="formSlackUrl" oninput="refreshProductModalSlackLockState()" placeholder="新增時可自動抓回籌備網址..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-indigo-800 mb-1">🚀 SLACK 開團網址（第8項SOP）</label>
+                        <input type="url" id="formSlackLaunchUrl" placeholder="勾選第8項線控紀錄時填寫..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                     </div>
                 </div>
 
@@ -448,9 +452,9 @@
                     <input type="checkbox" id="formAutoPostSlack" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
                     <div class="text-xs leading-relaxed">
                         <label id="formAutoPostSlackLabel" for="formAutoPostSlack" class="font-bold text-purple-950 cursor-pointer">
-                            <i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久訊息網址
+                            <i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久籌備網址
                         </label>
-                        <p id="formAutoPostSlackDesc" class="text-[11px] text-purple-700 mt-0.5">送出後將自動把該則 Slack 訊息連結寫入「💬 SLACK發佈」，方便後續於討論串追蹤進度。</p>
+                        <p id="formAutoPostSlackDesc" class="text-[11px] text-purple-700 mt-0.5">送出後將自動把該則 Slack 訊息連結寫入「💬 SLACK籌備」，方便後續於討論串追蹤進度。</p>
                     </div>
                 </div>
 
@@ -463,12 +467,11 @@
     </div>
 
     <!-- ==========================================
-         歷史訊息留言板彈窗（雙向同步 Slack 討論串 ＋ 圖片／檔案附件顯示）
+         歷史訊息留言板彈窗（雙向同步 Slack 籌備討論串 ＋ 圖片／檔案附件顯示）
     =========================================== -->
     <div id="messageHistoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
             <input type="hidden" id="msgHistoryProductId">
-            <!-- 標題列 -->
             <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
@@ -488,14 +491,12 @@
                 </div>
             </div>
 
-            <!-- 對話時間軸容器 -->
             <div id="msgHistoryTimeline" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/60 min-h-[260px]"></div>
 
-            <!-- 底部快速回覆區 -->
             <div class="p-4 border-t border-slate-200 bg-white space-y-2 shrink-0">
                 <div class="flex items-end gap-2">
                     <textarea id="msgHistoryReplyInput" rows="2" onkeydown="handleModalReplyKeydown(event)"
-                              placeholder="輸入回覆內容（如：卡卡 請完成），按 Enter 同步丟進 Slack 討論串與歷史訊息..."
+                              placeholder="輸入回覆內容（如：卡卡 請完成），按 Enter 同步丟進 Slack 籌備討論串與歷史訊息..."
                               class="flex-1 bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"></textarea>
                     <button type="button" onclick="sendReplyFromHistoryModal()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition shrink-0">
                         <i class="fa-brands fa-slack"></i>
@@ -505,7 +506,7 @@
                 <div class="flex items-center justify-between text-[11px] text-slate-400">
                     <span>Enter 直接發送・Shift + Enter 換行</span>
                     <a id="msgHistoryOpenSlackLink" href="#" target="_blank" rel="noopener" class="text-purple-700 hover:underline font-bold hidden">
-                        前往 Slack 原討論串開啟 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        前往 Slack 籌備討論串開啟 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                     </a>
                 </div>
             </div>
@@ -593,12 +594,12 @@
     </div>
 
     <!-- ==========================================
-         SOP 網址填寫彈窗（勾選「科威上架」或「線控紀錄(完成標記卡卡)」時彈出）
+         SOP 第 8 項：SLACK 開團網址填寫彈窗（預設拉空，與 SLACK 籌備網址分開）
     =========================================== -->
     <div id="sopLinkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h3 id="sopLinkModalTitle" class="text-base font-bold text-slate-900">填寫對應連結網址</h3>
+                <h3 id="sopLinkModalTitle" class="text-base font-bold text-slate-900">填寫 SLACK 開團網址（線控紀錄）</h3>
                 <button type="button" onclick="closeSopLinkModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <p id="sopLinkModalDesc" class="text-xs text-slate-600 leading-relaxed"></p>
@@ -606,12 +607,12 @@
             <input type="hidden" id="sopLinkFieldKey">
             <input type="hidden" id="sopLinkItemIndex">
             <div>
-                <label id="sopLinkInputLabel" class="block text-xs font-bold text-slate-700 mb-1.5">連結網址 (URL)</label>
-                <input type="url" id="sopLinkUrlInput" placeholder="請貼上完整網址（例如 https://...）" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                <label id="sopLinkInputLabel" class="block text-xs font-bold text-slate-700 mb-1.5">SLACK 開團連結網址 (URL)</label>
+                <input type="url" id="sopLinkUrlInput" placeholder="請貼上開團發佈的 SLACK 訊息網址（例如 https://...）" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
             </div>
             <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
                 <button type="button" onclick="closeSopLinkModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
-                <button type="button" onclick="saveSopLinkUrl()" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs">儲存網址並完成勾選</button>
+                <button type="button" onclick="saveSopLinkUrl()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs">儲存開團網址並完成勾選</button>
             </div>
         </div>
     </div>
@@ -663,7 +664,7 @@
                 <input type="checkbox" id="extraAutoPostSlack" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
                 <div class="text-xs leading-relaxed">
                     <label id="extraAutoPostSlackLabel" for="extraAutoPostSlack" class="font-bold text-purple-950 cursor-pointer">
-                        <i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定訊息連結
+                        <i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定籌備網址
                     </label>
                     <p id="extraAutoPostSlackDesc" class="text-[11px] text-purple-700 mt-0.5"></p>
                 </div>
@@ -679,7 +680,7 @@
     </div>
 
     <!-- ==========================================
-         主管專屬：刪除行程二次確認彈窗（不使用原生 confirm）
+         主管專屬：刪除行程二次確認彈窗
     =========================================== -->
     <div id="deleteConfirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
@@ -704,7 +705,7 @@
     </div>
 
     <!-- ==========================================
-         批次匯入現有架上行程 Modal（支援 Excel / CSV 貼上與檔案上傳）
+         批次匯入現有架上行程 Modal
     =========================================== -->
     <div id="batchImportModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4">
@@ -732,10 +733,6 @@
                 <div class="font-mono text-[11px] bg-white px-3 py-2 rounded-lg border border-emerald-200/80 text-slate-700 overflow-x-auto">
                     負責團控 ｜ 母團團號 ｜ 團型分類 ｜ 行程團名 ｜ 備註 ｜ 出發日期1 ｜ 出發日期2 ｜ 出發日期3 ｜ 出發日期4 ...
                 </div>
-                <p class="text-[11px] text-emerald-800">
-                    • <strong>第 1～5 欄</strong>固定為：負責團控、母團團號、團型分類、行程團名、備註（若無備註可留空該格）。<br>
-                    • <strong>第 6 欄起往右每一欄</strong>皆為單一出發日期（例如 <code>2026-12-12</code> 或 <code>2026/12/12</code>），有幾團就往右填幾欄；同一母團若分多列填寫也會自動合併成同一列甘特圖！
-                </p>
             </div>
 
             <div>
@@ -750,7 +747,6 @@
                           class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3 text-xs font-mono text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
             </div>
 
-            <!-- 即時解析預覽區 -->
             <div class="border border-slate-200 rounded-xl overflow-hidden">
                 <div class="bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 flex items-center justify-between">
                     <span>解析預覽結果（確認無誤後點擊下方匯入）</span>
@@ -830,8 +826,22 @@
             }));
         }
 
-        // 3. 三位團控與 12 個團型定義
+        // 3. 三位團控與 12 個團型定義（含 Slack U 開頭真實成員 ID 自動 @標記對照）
         const CONTROLLERS_LIST = ["張仟汶", "譚　珍", "黃秀紜"];
+
+        const CONTROLLER_SLACK_ID_MAP = {
+            "譚　珍": "U08FW3GFCUC",
+            "譚珍":   "U08FW3GFCUC",
+            "黃秀紜": "U07NF2VQ9PX",
+            "張仟汶": "U09JH90NM34"
+        };
+
+        function formatControllerSlackMention(controllerName) {
+            const raw = (controllerName || "").trim();
+            const compact = raw.replace(/[\s\u3000]/g, "");
+            const slackId = CONTROLLER_SLACK_ID_MAP[raw] || CONTROLLER_SLACK_ID_MAP[compact];
+            return slackId ? `<@${slackId}>` : (raw || "未指定");
+        }
 
         const TOUR_TYPE_STYLES = {
             "傳統系列": { badge: "bg-slate-200 text-slate-800 border-slate-300", bar: "bg-slate-600", icon: "🚌" },
@@ -864,7 +874,6 @@
             "行事曆/預留車表(寵團)"
         ];
 
-        // 預設 Slack 開案文案模板（注意粗體星號前後留半形空格，避免印出星號）
         const DEFAULT_SLACK_TEMPLATE = `*{標題}*
 • *負責團控* ：{負責團控}
 • *團型分類* ：{團型分類}
@@ -875,7 +884,6 @@
 • *團控備註* ：{團控備註}
 👉 請相關夥伴與卡卡於此則討論串追蹤後續進度！`;
 
-        // 5. 初始預設範例資料（僅在雲端與本機皆完全無資料時自動寫入）
         const INITIAL_DATA = {
             simDate: "2026-12-04",
             products: [
@@ -891,6 +899,7 @@
                     checklist: Array(12).fill(true),
                     websiteUrl: "https://www.horaz.com/products/domestic/mold/TW261101P",
                     slackUrl: "",
+                    slackLaunchUrl: "",
                     departureDates: ["2026-11-28", "2026-12-04", "2026-12-12", "2026-12-19", "2026-12-26"],
                     extraDates: [],
                     halfAlertStatus: "PENDING",
@@ -926,6 +935,36 @@
         let noteSaveTimers = {};
         let knownSubmittedReviewIds = new Set();
         let bgSyncTimer = null;
+
+        // 個人化已讀留言狀態追蹤（依目前登入使用者 ID 獨立儲存最後已讀留言數）
+        function getUserReadStorageKey() {
+            return currentUser ? `horaz_msg_read_counts_${currentUser.id}` : "horaz_msg_read_counts_guest";
+        }
+
+        function getUserReadMap() {
+            try {
+                const raw = localStorage.getItem(getUserReadStorageKey());
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function setProductReadCount(productId, count) {
+            try {
+                const map = getUserReadMap();
+                map[productId] = count;
+                localStorage.setItem(getUserReadStorageKey(), JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function getUnreadMessageCount(prod) {
+            const history = Array.isArray(prod.noteHistory) ? prod.noteHistory : [];
+            if (history.length === 0) return 0;
+            const readMap = getUserReadMap();
+            const lastReadCount = typeof readMap[prod.id] === "number" ? readMap[prod.id] : 0;
+            return Math.max(0, history.length - lastReadCount);
+        }
 
         // ==========================================
         // 輔助工具函式（日期運算、官方網址生成、資料正規化）
@@ -1006,6 +1045,7 @@
                 checklist,
                 websiteUrl: motherCode ? buildOfficialWebsiteUrl(motherCode) : (p.websiteUrl || ""),
                 slackUrl: p.slackUrl || "",
+                slackLaunchUrl: p.slackLaunchUrl || "",
                 departureDates,
                 extraDates,
                 halfAlertStatus: p.halfAlertStatus || "PENDING",
@@ -1227,7 +1267,6 @@
 
                             renderAll();
 
-                            // 若歷史訊息視窗開啟中，同步刷新時間軸
                             const histModal = document.getElementById("messageHistoryModal");
                             const activePid = document.getElementById("msgHistoryProductId")?.value;
                             if (histModal && !histModal.classList.contains("hidden") && activePid) {
@@ -1325,7 +1364,6 @@
             document.getElementById("statTotalDepartures").textContent = totalDepartures;
             document.getElementById("statHalfwayAlerts").textContent = halfwayTriggeredItems.length;
 
-            // 1. 渲染主管專屬待審核上架橫幅
             const reviewContainer = document.getElementById("managerReviewAlertContainer");
             const submittedItems = preLaunchItems.filter(p => p.reviewStatus === "SUBMITTED");
             if (reviewContainer) {
@@ -1352,7 +1390,8 @@
                                     <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                                         <span>預計開團（${p.departureDates.length} 團）：${p.departureDates.map(formatMD).join("、") || "待補檔期"}</span>
                                         ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold hover:bg-sky-200"><i class="fa-solid fa-globe"></i>預覽官網</a>` : ""}
-                                        ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold hover:bg-purple-200"><i class="fa-brands fa-slack"></i>預覽 SLACK</a>` : ""}
+                                        ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold hover:bg-purple-200"><i class="fa-brands fa-slack"></i>SLACK籌備</a>` : ""}
+                                        ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold hover:bg-indigo-200"><i class="fa-brands fa-slack"></i>SLACK開團</a>` : ""}
                                     </div>
                                 </div>
                             </div>
@@ -1372,7 +1411,6 @@
                 }
             }
 
-            // 2. 渲染半期自動加開評估通知橫幅
             const halfContainer = document.getElementById("halfwayAlertContainer");
             if (halfContainer) {
                 if (halfwayTriggeredItems.length > 0) {
@@ -1464,6 +1502,7 @@
                 const countdown = diffDays(appState.simDate, p.launchDate);
                 const historyList = Array.isArray(p.noteHistory) ? p.noteHistory : [];
                 const latestMsg = historyList.length > 0 ? historyList[historyList.length - 1] : null;
+                const unreadCount = getUnreadMessageCount(p);
 
                 let countdownHtml = "";
                 if (countdown > 0) {
@@ -1521,7 +1560,8 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                             ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-semibold"><i class="fa-solid fa-globe"></i>官網網址</a>` : ""}
-                            ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold"><i class="fa-brands fa-slack"></i>SLACK發佈</a>` : ""}
+                            ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold"><i class="fa-brands fa-slack"></i>SLACK籌備</a>` : ""}
+                            ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold"><i class="fa-brands fa-slack"></i>SLACK開團</a>` : ""}
                         </div>
                     </td>
                     <td class="py-3.5 px-4 text-xs">
@@ -1547,17 +1587,21 @@
                     </td>
                     <td class="py-3.5 px-4 space-y-1.5">
                         <textarea id="noteInput_${p.id}" rows="2" onkeydown="handleInlineNoteKeydown(event, '${p.id}')" oninput="handleAutoSaveNote('${p.id}', this.value)"
-                                  placeholder="輸入留言（如：卡卡 請完成），按 Enter 丟進 SLACK 討論串+歷史訊息..."
+                                  placeholder="輸入留言（如：卡卡 請完成），按 Enter 丟進 SLACK 籌備討論串+歷史訊息..."
                                   class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-purple-400 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none resize-none">${escapeHtml(p.notes)}</textarea>
                         ${latestMsg ? `
-                        <div class="flex items-center justify-between gap-2 bg-slate-100/80 rounded-lg px-2 py-1 text-[11px] text-slate-600">
-                            <span class="truncate"><strong class="text-slate-800">${escapeHtml(latestMsg.sender)}：</strong>${escapeHtml(latestMsg.text || "📎 傳送附件")}</span>
-                            <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(latestMsg.timeShort || "")}</span>
+                        <div onclick="openMessageHistoryModal('${p.id}')" class="cursor-pointer flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-[11px] transition ${unreadCount > 0 ? "bg-rose-50 border border-rose-300 text-rose-950 font-semibold shadow-2xs" : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70"}">
+                            <span class="truncate">
+                                ${unreadCount > 0 ? `<span class="inline-block w-2 h-2 rounded-full bg-rose-500 animate-ping mr-1.5"></span>` : ""}
+                                <strong class="${unreadCount > 0 ? "text-rose-800" : "text-slate-800"}">${escapeHtml(latestMsg.sender)}：</strong>${escapeHtml(latestMsg.text || "📎 傳送附件")}
+                            </span>
+                            <span class="text-[10px] ${unreadCount > 0 ? "text-rose-600 font-bold" : "text-slate-400"} shrink-0">${escapeHtml(latestMsg.timeShort || "")}</span>
                         </div>` : ""}
                         <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
-                                <i class="fa-solid fa-clock-rotate-left text-slate-500"></i>
+                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${unreadCount > 0 ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-sm ring-2 ring-rose-300 animate-pulse" : "bg-slate-100 hover:bg-slate-200 text-slate-700"}">
+                                <i class="fa-solid ${unreadCount > 0 ? "fa-bell" : "fa-clock-rotate-left"} ${unreadCount > 0 ? "text-white" : "text-slate-500"}"></i>
                                 <span>歷史訊息 (${historyList.length})</span>
+                                ${unreadCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[10px] font-black">${unreadCount} 未讀</span>` : ""}
                             </button>
                             <button type="button" onclick="sendInlineNoteToSlackThread('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold shadow-2xs transition">
                                 <i class="fa-brands fa-slack"></i>
@@ -1595,9 +1639,9 @@
                                 if (idx === 6) {
                                     extraTag = `<span class="block text-[10px] text-sky-700 font-mono truncate mt-0.5">${p.motherCode ? `自動帶入：.../mold/${escapeHtml(p.motherCode)}` : "自動帶入母團官網網址"}</span>`;
                                 } else if (idx === 7) {
-                                    extraTag = p.slackUrl
-                                        ? `<span class="block text-[10px] text-purple-700 truncate mt-0.5">✓ 已填 SLACK 連結</span>`
-                                        : `<span class="block text-[10px] text-slate-400 mt-0.5">勾選時填寫 SLACK 網址</span>`;
+                                    extraTag = p.slackLaunchUrl
+                                        ? `<span class="block text-[10px] text-indigo-700 truncate mt-0.5">✓ 已填 SLACK開團 連結</span>`
+                                        : `<span class="block text-[10px] text-slate-400 mt-0.5">勾選時填寫 SLACK開團 網址</span>`;
                                 }
                                 return `
                                 <label class="flex items-start gap-2 p-2.5 rounded-xl border cursor-pointer transition ${checked ? "bg-emerald-50/80 border-emerald-300 text-emerald-950" : "bg-white border-slate-200 hover:border-indigo-300 text-slate-700"}">
@@ -1641,14 +1685,15 @@
                 return;
             }
 
+            // 第 8 項（index 7）：線控紀錄(完成標記卡卡) -> 填寫獨立的「SLACK開團」網址（slackLaunchUrl），預設拉空
             if (itemIdx === 7 && isChecked) {
                 document.getElementById("sopLinkProductId").value = productId;
-                document.getElementById("sopLinkFieldKey").value = "slackUrl";
+                document.getElementById("sopLinkFieldKey").value = "slackLaunchUrl";
                 document.getElementById("sopLinkItemIndex").value = "7";
-                document.getElementById("sopLinkModalTitle").textContent = "填寫 SLACK 發佈網址（線控紀錄）";
-                document.getElementById("sopLinkModalDesc").textContent = "請貼上此行程於 SLACK 線控頻道發佈的訊息連結，儲存後將自動同步顯示於甘特圖的「💬 SLACK發佈」按鈕。";
-                document.getElementById("sopLinkInputLabel").textContent = "SLACK 發佈連結網址";
-                document.getElementById("sopLinkUrlInput").value = prod.slackUrl || "";
+                document.getElementById("sopLinkModalTitle").textContent = "填寫 SLACK 開團網址（線控紀錄）";
+                document.getElementById("sopLinkModalDesc").textContent = "請貼上此行程「開團發佈」的 SLACK 訊息連結（與「SLACK籌備」為不同討論串），儲存後將顯示「🚀 SLACK開團」按鈕。";
+                document.getElementById("sopLinkInputLabel").textContent = "SLACK 開團連結網址";
+                document.getElementById("sopLinkUrlInput").value = "";
                 document.getElementById("sopLinkModal").classList.remove("hidden");
                 renderPreLaunchTable();
                 return;
@@ -1679,7 +1724,7 @@
                 prod.checklist[itemIndex] = true;
                 persistState();
                 renderAll();
-                showToast("已儲存連結並完成 SOP 勾選！");
+                showToast("已儲存 SLACK 開團網址並完成 SOP 勾選！");
             }
             document.getElementById("sopLinkModal").classList.add("hidden");
         };
@@ -1768,6 +1813,7 @@
                     parentProd.extraDates = mergedExtra;
                     parentProd.halfAlertStatus = "PENDING";
                     if (prod.slackUrl) parentProd.slackUrl = prod.slackUrl;
+                    if (prod.slackLaunchUrl) parentProd.slackLaunchUrl = prod.slackLaunchUrl;
                     if (prod.notes) {
                         parentProd.notes = parentProd.notes ? `${parentProd.notes}｜加開：${prod.notes}` : prod.notes;
                     }
@@ -1863,6 +1909,7 @@
                 const halfInfo = getHalfwayInfo(p);
                 const webUrl = buildOfficialWebsiteUrl(p.motherCode);
                 const historyCount = Array.isArray(p.noteHistory) ? p.noteHistory.length : 0;
+                const unreadCount = getUnreadMessageCount(p);
                 const dateRangeText = sortedDates.length > 0
                     ? (sortedDates.length === 1
                         ? `（${formatMD(sortedDates[0])}）`
@@ -1921,29 +1968,20 @@
 
                         <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">${escapeHtml(p.tourName)}</div>
 
-                        <!-- 官網網址 & SLACK發佈 快捷按鈕 + 歷史留言板 + 手動決定加開鈕 + 共開團數區間 -->
+                        <!-- 官網網址 & SLACK籌備 & SLACK開團 快捷按鈕 + 歷史留言板 + 手動決定加開鈕 + 共開團數區間 -->
                         <div class="flex flex-wrap items-center gap-1.5">
                             ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold transition"><i class="fa-solid fa-globe text-sky-600"></i>官網網址</a>` : ""}
-                            ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold transition"><i class="fa-brands fa-slack text-purple-600"></i>SLACK發佈</a>` : ""}
-                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
-                                <i class="fa-solid fa-comments text-slate-500"></i>留言板(${historyCount})
+                            ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold transition"><i class="fa-brands fa-slack text-purple-600"></i>SLACK籌備</a>` : ""}
+                            ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition"><i class="fa-brands fa-slack text-indigo-600"></i>SLACK開團</a>` : ""}
+                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${unreadCount > 0 ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-sm ring-2 ring-rose-300 animate-pulse" : "bg-slate-100 hover:bg-slate-200 text-slate-700"}">
+                                <i class="fa-solid ${unreadCount > 0 ? "fa-bell" : "fa-comments"} ${unreadCount > 0 ? "text-white" : "text-slate-500"}"></i>
+                                <span>留言板(${historyCount})</span>
+                                ${unreadCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[10px] font-black">${unreadCount} 未讀</span>` : ""}
                             </button>
                             <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
                                 <i class="fa-solid fa-plus"></i>加開梯次
                             </button>
                             <span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-black">共開 ${sortedDates.length} 團${dateRangeText}</span>
-                        </div>
-
-                        <!-- 即時備註＋丟進 Slack 討論串 -->
-                        <div class="flex items-center gap-1.5">
-                            <input type="text" id="noteInput_${p.id}" value="${escapeHtml(p.notes)}"
-                                   onkeydown="handleInlineNoteKeydown(event, '${p.id}')"
-                                   oninput="handleAutoSaveNote('${p.id}', this.value)"
-                                   placeholder="輸入備註或討論串回覆（Enter 送出）..."
-                                   class="flex-1 bg-slate-50 focus:bg-white border border-slate-200 focus:border-purple-400 rounded-lg px-2.5 py-1 text-[11px] text-slate-700 focus:outline-none">
-                            <button type="button" onclick="sendInlineNoteToSlackThread('${p.id}')" class="px-2 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold shrink-0" title="丟進 Slack 討論串">
-                                <i class="fa-brands fa-slack"></i>
-                            </button>
                         </div>
                     </div>
 
@@ -2055,14 +2093,14 @@
                 slackCb.disabled = true;
                 slackBox.className = "bg-slate-100 border border-slate-300 rounded-xl p-3 flex items-start gap-2.5 opacity-85";
                 slackLabel.className = "font-bold text-slate-700 cursor-not-allowed";
-                slackLabel.innerHTML = `<i class="fa-solid fa-lock text-purple-600 mr-1"></i>已發佈過 Slack 通知並鎖定單一討論串（不重複發新訊息）`;
+                slackLabel.innerHTML = `<i class="fa-solid fa-lock text-purple-600 mr-1"></i>已發佈過 SLACK 籌備通知並鎖定單一討論串（不重複發新訊息）`;
                 slackDesc.className = "text-[11px] text-slate-600 mt-0.5";
-                slackDesc.textContent = "此專案已綁定專屬 Slack 訊息連結，後續所有進度更新請統一在原對話串回覆追蹤。";
+                slackDesc.textContent = "此專案已綁定專屬 SLACK 籌備連結，後續所有籌備進度更新請統一在原對話串回覆追蹤。";
             } else {
                 slackCb.disabled = false;
                 slackBox.className = "bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5";
                 slackLabel.className = "font-bold text-purple-950 cursor-pointer";
-                slackLabel.innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久訊息網址`;
+                slackLabel.innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久籌備網址`;
                 slackDesc.className = "text-[11px] text-purple-700 mt-0.5";
                 slackDesc.textContent = "僅限首次發佈，送出後將自動綁定該則 Slack 訊息並鎖定，避免重複洗版。";
             }
@@ -2096,6 +2134,7 @@
                 document.getElementById("formNotes").value = prod.notes || "";
                 document.getElementById("formWebsiteUrlPreview").value = buildOfficialWebsiteUrl(prod.motherCode);
                 document.getElementById("formSlackUrl").value = prod.slackUrl || "";
+                document.getElementById("formSlackLaunchUrl").value = prod.slackLaunchUrl || "";
                 document.getElementById("formAutoPostSlack").checked = false;
 
                 const statusRadios = document.querySelectorAll('input[name="formStatus"]');
@@ -2114,6 +2153,7 @@
                 document.getElementById("formNotes").value = "";
                 document.getElementById("formWebsiteUrlPreview").value = "";
                 document.getElementById("formSlackUrl").value = "";
+                document.getElementById("formSlackLaunchUrl").value = "";
                 document.getElementById("formAutoPostSlack").checked = true;
 
                 const statusRadios = document.querySelectorAll('input[name="formStatus"]');
@@ -2210,6 +2250,7 @@
             const launchDate = document.getElementById("formLaunchDate").value;
             const notes = (document.getElementById("formNotes").value || "").trim();
             let slackUrl = (document.getElementById("formSlackUrl").value || "").trim();
+            const slackLaunchUrl = (document.getElementById("formSlackLaunchUrl").value || "").trim();
             const slackCb = document.getElementById("formAutoPostSlack");
             const shouldPostSlack = Boolean(slackCb && !slackCb.disabled && slackCb.checked && !slackUrl);
             const selectedStatus = document.querySelector('input[name="formStatus"]:checked')?.value || "PRE_LAUNCH";
@@ -2242,6 +2283,7 @@
                     prod.notes = notes;
                     prod.websiteUrl = buildOfficialWebsiteUrl(motherCode);
                     prod.slackUrl = slackUrl;
+                    prod.slackLaunchUrl = slackLaunchUrl;
                     if (isManager()) {
                         prod.status = finalStatus;
                     }
@@ -2260,6 +2302,7 @@
                     checklist: finalStatus === "LAUNCHED" ? Array(12).fill(true) : Array(12).fill(false),
                     websiteUrl: buildOfficialWebsiteUrl(motherCode),
                     slackUrl,
+                    slackLaunchUrl,
                     departureDates: [...modalTempDates],
                     extraDates: [],
                     halfAlertStatus: "PENDING",
@@ -2277,7 +2320,7 @@
                 const postRes = await postProjectToSlack(targetProductObj, Boolean(editId));
                 if (postRes.ok && postRes.permalink) {
                     targetProductObj.slackUrl = postRes.permalink;
-                    showToast("✅ 已儲存專案、推播至 Slack 頻道並自動綁定訊息網址！");
+                    showToast("✅ 已儲存專案、推播至 Slack 頻道並自動綁定 SLACK籌備 網址！");
                 } else {
                     showToast(`已儲存專案（Slack 推播提醒：${postRes.error || "尚未設定轉發網址或頻道 ID"}）`);
                 }
@@ -2296,7 +2339,7 @@
         };
 
         // ==========================================
-        // Slack 雙向溝通引擎（開案模板推播 ＋ 討論串留言 ＋ 抓回討論串與附件）
+        // Slack 雙向溝通引擎（開案模板推播 ＋ 籌備討論串留言 ＋ 抓回討論串與附件）
         // ==========================================
         function parseSlackChannelAndTs(slackUrl) {
             if (!slackUrl) return null;
@@ -2371,7 +2414,7 @@
                     console.error("回覆 Slack 討論串失敗:", err);
                 }
             } else {
-                showToast("此專案尚未綁定 Slack 討論串，僅儲存於網頁歷史訊息");
+                showToast("此專案尚未綁定 SLACK 籌備討論串，僅儲存於網頁歷史訊息");
             }
 
             prod.noteHistory.push({
@@ -2387,11 +2430,13 @@
                 fromSlack: false
             });
             prod.notes = msgText;
+            // 發送者自己剛發出的訊息自動標記為自己已讀
+            setProductReadCount(prod.id, prod.noteHistory.length);
 
             await persistState();
             renderAll();
             if (syncedToSlack) {
-                showToast("✅ 已同步送出至 Slack 討論串並存入歷史訊息！");
+                showToast("✅ 已同步送出至 SLACK 籌備討論串並存入歷史訊息！");
             }
         }
 
@@ -2514,6 +2559,9 @@
             }
 
             renderMessageHistoryTimeline(productId);
+            // 點開留言板即標記目前所有留言為該使用者已讀，並刷新按鈕消除紅點提醒
+            setProductReadCount(prod.id, (prod.noteHistory || []).length);
+            renderAll();
             document.getElementById("messageHistoryModal").classList.remove("hidden");
 
             if (prod.slackUrl) {
@@ -2522,7 +2570,9 @@
                 const count = await syncSlackRepliesForProduct(prod, true);
                 icon?.classList.remove("fa-spin");
                 if (count > 0) {
+                    setProductReadCount(prod.id, (prod.noteHistory || []).length);
                     renderMessageHistoryTimeline(productId);
+                    renderAll();
                     showToast(`已從 Slack 討論串抓回 ${count} 則新留言！`);
                 }
             }
@@ -2537,7 +2587,7 @@
             const prod = appState.products.find(p => p.id === productId);
             if (!prod) return;
             if (!prod.slackUrl) {
-                showToast("此專案尚未綁定 Slack 討論串網址！");
+                showToast("此專案尚未綁定 SLACK 籌備討論串網址！");
                 return;
             }
             const icon = document.getElementById("syncSlackRepliesIcon");
@@ -2559,7 +2609,7 @@
                     <div class="h-full flex flex-col items-center justify-center text-center py-12 text-slate-400 space-y-2">
                         <i class="fa-regular fa-comment-dots text-3xl"></i>
                         <p class="text-xs font-bold">尚無討論留言紀錄</p>
-                        <p class="text-[11px]">在下方輸入留言即可同步發送至 Slack 討論串並永久留存紀錄！</p>
+                        <p class="text-[11px]">在下方輸入留言即可同步發送至 SLACK 籌備討論串並永久留存紀錄！</p>
                     </div>`;
                 return;
             }
@@ -2822,9 +2872,10 @@
                     : "🆕 【國內產品部・新行程開案籌備】";
 
             const tpl = cfg.template || DEFAULT_SLACK_TEMPLATE;
+            const controllerMention = formatControllerSlackMention(prod.controller);
             const text = tpl
                 .replace(/\{標題\}/g, headerTag)
-                .replace(/\{負責團控\}/g, prod.controller || "未指定")
+                .replace(/\{負責團控\}/g, controllerMention)
                 .replace(/\{團型分類\}/g, `${style.icon} ${prod.tourType}`)
                 .replace(/\{母團團號\}/g, prod.motherCode || "尚未編碼（籌備中）")
                 .replace(/\{行程團名\}/g, prod.tourName || "")
@@ -2863,15 +2914,15 @@
                 extraCb.disabled = true;
                 extraBox.className = "bg-slate-100 border border-slate-300 rounded-xl p-3 flex items-start gap-2.5 opacity-85";
                 extraLabel.className = "font-bold text-slate-700 cursor-not-allowed";
-                extraLabel.innerHTML = `<i class="fa-solid fa-lock text-purple-600 mr-1"></i>沿用原母團 Slack 討論串（鎖定不另發新訊息）`;
+                extraLabel.innerHTML = `<i class="fa-solid fa-lock text-purple-600 mr-1"></i>沿用原母團 SLACK 籌備討論串（鎖定不另發新訊息）`;
                 extraDesc.className = "text-[11px] text-slate-600 mt-0.5";
-                extraDesc.textContent = "原母團已建立專屬 Slack 討論串，加開籌備單將直接沿用同一串網址，請於原討論串回報加開進度。";
+                extraDesc.textContent = "原母團已建立專屬 SLACK 籌備討論串，加開籌備單將直接沿用同一串網址，請於原討論串回報加開進度。";
             } else {
                 extraCb.checked = true;
                 extraCb.disabled = false;
                 extraBox.className = "bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5";
                 extraLabel.className = "font-bold text-purple-950 cursor-pointer";
-                extraLabel.innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定訊息連結`;
+                extraLabel.innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定籌備網址`;
                 extraDesc.className = "text-[11px] text-purple-700 mt-0.5";
                 extraDesc.textContent = "原母團尚未建立 Slack 連結，送出後將建立唯一專屬討論串並永久鎖定。";
             }
@@ -2920,6 +2971,7 @@
                 checklist: Array(12).fill(false),
                 websiteUrl: buildOfficialWebsiteUrl(parent.motherCode),
                 slackUrl: existingParentSlack,
+                slackLaunchUrl: parent.slackLaunchUrl || "",
                 departureDates: [...extraModalTempDates],
                 extraDates: [],
                 halfAlertStatus: "PENDING",
@@ -2945,7 +2997,7 @@
             closeExtraBatchModal();
             renderAll();
             showToast(extraPrepItem.slackUrl
-                ? "已建立「加開梯次」籌備單、發佈至 Slack 並自動綁定訊息網址！"
+                ? "已建立「加開梯次」籌備單、發佈至 Slack 並自動綁定籌備網址！"
                 : "已建立「加開梯次」SOP 籌備單！請完成 12 項檢核後送審併入甘特圖。"
             );
         };
@@ -3024,7 +3076,7 @@
         };
 
         // ==========================================
-        // 批次匯入現有架上行程邏輯（支援一欄一欄輸入出發日期 / Excel 貼上 / CSV 上傳）
+        // 批次匯入現有架上行程邏輯
         // ==========================================
         let parsedBatchItems = [];
 
@@ -3278,6 +3330,7 @@
                         checklist: Array(12).fill(true),
                         websiteUrl: buildOfficialWebsiteUrl(item.motherCode),
                         slackUrl: "",
+                        slackLaunchUrl: "",
                         departureDates: item.departureDates.length > 0 ? item.departureDates : [firstDep],
                         extraDates: [],
                         halfAlertStatus: "PENDING",
