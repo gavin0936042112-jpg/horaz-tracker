@@ -447,10 +447,10 @@
                 <div id="modalSlackAutoPostBox" class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5">
                     <input type="checkbox" id="formAutoPostSlack" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
                     <div class="text-xs leading-relaxed">
-                        <label for="formAutoPostSlack" class="font-bold text-purple-950 cursor-pointer">
+                        <label id="formAutoPostSlackLabel" for="formAutoPostSlack" class="font-bold text-purple-950 cursor-pointer">
                             <i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久訊息網址
                         </label>
-                        <p class="text-[11px] text-purple-700 mt-0.5">送出後將自動把該則 Slack 訊息連結寫入「💬 SLACK發佈」，方便後續於討論串追蹤進度。</p>
+                        <p id="formAutoPostSlackDesc" class="text-[11px] text-purple-700 mt-0.5">送出後將自動把該則 Slack 訊息連結寫入「💬 SLACK發佈」，方便後續於討論串追蹤進度。</p>
                     </div>
                 </div>
 
@@ -593,11 +593,14 @@
                 <input type="text" id="extraNotesInput" placeholder="例如：加開寒假週末 2 梯次，待飯店確認保留房..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
             </div>
 
-            <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5">
+            <div id="extraSlackAutoPostBox" class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5">
                 <input type="checkbox" id="extraAutoPostSlack" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
-                <label for="extraAutoPostSlack" class="text-xs font-bold text-purple-950 cursor-pointer">
-                    <i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定訊息連結
-                </label>
+                <div class="text-xs leading-relaxed">
+                    <label id="extraAutoPostSlackLabel" for="extraAutoPostSlack" class="font-bold text-purple-950 cursor-pointer">
+                        <i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定訊息連結
+                    </label>
+                    <p id="extraAutoPostSlackDesc" class="text-[11px] text-purple-700 mt-0.5"></p>
+                </div>
             </div>
 
             <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
@@ -922,7 +925,7 @@
 
         // 全域執行狀態（Bot Token 已安全儲存於 Cloudflare Worker Secret，前端不留存任何明文金鑰）
         const DEFAULT_SLACK_CONFIG = {
-            workspaceUrl: "https://horaz.slack.com",
+            workspaceUrl: "https://shallweogo.slack.com",
             channelId: "C0A3CJJLVGT",
             botToken: "",
             proxyUrl: "https://horaz-slack-proxy.gavin0936042112.workers.dev"
@@ -2059,7 +2062,30 @@
                 document.getElementById("formNotes").value = prod.notes || "";
                 document.getElementById("formWebsiteUrlPreview").value = buildOfficialWebsiteUrl(prod.motherCode);
                 document.getElementById("formSlackUrl").value = prod.slackUrl || "";
-                document.getElementById("formAutoPostSlack").checked = false;
+
+                const slackBox = document.getElementById("modalSlackAutoPostBox");
+                const slackCb = document.getElementById("formAutoPostSlack");
+                const slackLabel = document.getElementById("formAutoPostSlackLabel");
+                const slackDesc = document.getElementById("formAutoPostSlackDesc");
+                const alreadyPosted = Boolean((prod.slackUrl || "").trim());
+
+                if (alreadyPosted) {
+                    slackCb.checked = false;
+                    slackCb.disabled = true;
+                    slackBox.className = "bg-slate-100 border border-slate-300 rounded-xl p-3 flex items-start gap-2.5 opacity-85";
+                    slackLabel.className = "font-bold text-slate-700 cursor-not-allowed";
+                    slackLabel.innerHTML = `<i class="fa-solid fa-lock text-purple-600 mr-1"></i>已發佈過 Slack 通知並鎖定單一討論串（不重複發新訊息）`;
+                    slackDesc.className = "text-[11px] text-slate-600 mt-0.5";
+                    slackDesc.textContent = "此專案已綁定專屬 Slack 訊息連結，後續所有進度更新請統一在原對話串回覆追蹤。";
+                } else {
+                    slackCb.checked = false;
+                    slackCb.disabled = false;
+                    slackBox.className = "bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5";
+                    slackLabel.className = "font-bold text-purple-950 cursor-pointer";
+                    slackLabel.innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久訊息網址`;
+                    slackDesc.className = "text-[11px] text-purple-700 mt-0.5";
+                    slackDesc.textContent = "僅限首次發佈，送出後將自動綁定該則 Slack 訊息並鎖定，避免重複洗版。";
+                }
 
                 const statusRadios = document.querySelectorAll('input[name="formStatus"]');
                 statusRadios.forEach(r => { r.checked = (r.value === prod.status); });
@@ -2077,7 +2103,18 @@
                 document.getElementById("formNotes").value = "";
                 document.getElementById("formWebsiteUrlPreview").value = "";
                 document.getElementById("formSlackUrl").value = "";
-                document.getElementById("formAutoPostSlack").checked = true;
+
+                const slackBox = document.getElementById("modalSlackAutoPostBox");
+                const slackCb = document.getElementById("formAutoPostSlack");
+                const slackLabel = document.getElementById("formAutoPostSlackLabel");
+                const slackDesc = document.getElementById("formAutoPostSlackDesc");
+                slackCb.checked = true;
+                slackCb.disabled = false;
+                slackBox.className = "bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5";
+                slackLabel.className = "font-bold text-purple-950 cursor-pointer";
+                slackLabel.innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久訊息網址`;
+                slackDesc.className = "text-[11px] text-purple-700 mt-0.5";
+                slackDesc.textContent = "送出後將自動把該則 Slack 訊息連結寫入「💬 SLACK發佈」並鎖定單一討論串，後續更新不重複發佈。";
 
                 const statusRadios = document.querySelectorAll('input[name="formStatus"]');
                 statusRadios.forEach(r => { r.checked = (r.value === "PRE_LAUNCH"); });
@@ -2172,7 +2209,9 @@
             const launchDate = document.getElementById("formLaunchDate").value;
             const notes = (document.getElementById("formNotes").value || "").trim();
             let slackUrl = (document.getElementById("formSlackUrl").value || "").trim();
-            const shouldPostSlack = document.getElementById("formAutoPostSlack")?.checked;
+            const slackCb = document.getElementById("formAutoPostSlack");
+            // 雙重防護：若已有 slackUrl 或 checkbox 已鎖定，絕不重複發佈新訊息
+            const shouldPostSlack = Boolean(slackCb && !slackCb.disabled && slackCb.checked && !slackUrl);
             const selectedStatus = document.querySelector('input[name="formStatus"]:checked')?.value || "PRE_LAUNCH";
             const finalStatus = (selectedStatus === "LAUNCHED" && isManager()) ? "LAUNCHED" : "PRE_LAUNCH";
 
@@ -2449,7 +2488,31 @@
             document.getElementById("extraPrepStartInput").value = appState.simDate;
             document.getElementById("extraLaunchDateInput").value = addDaysStr(appState.simDate, 5);
             document.getElementById("extraNotesInput").value = "";
-            document.getElementById("extraAutoPostSlack").checked = true;
+
+            const extraBox = document.getElementById("extraSlackAutoPostBox");
+            const extraCb = document.getElementById("extraAutoPostSlack");
+            const extraLabel = document.getElementById("extraAutoPostSlackLabel");
+            const extraDesc = document.getElementById("extraAutoPostSlackDesc");
+            const parentHasSlack = Boolean((parent.slackUrl || "").trim());
+
+            if (parentHasSlack) {
+                extraCb.checked = false;
+                extraCb.disabled = true;
+                extraBox.className = "bg-slate-100 border border-slate-300 rounded-xl p-3 flex items-start gap-2.5 opacity-85";
+                extraLabel.className = "font-bold text-slate-700 cursor-not-allowed";
+                extraLabel.innerHTML = `<i class="fa-solid fa-lock text-purple-600 mr-1"></i>沿用原母團 Slack 討論串（鎖定不另發新訊息）`;
+                extraDesc.className = "text-[11px] text-slate-600 mt-0.5";
+                extraDesc.textContent = "原母團已建立專屬 Slack 討論串，加開籌備單將直接沿用同一串網址，請於原討論串回報加開進度。";
+            } else {
+                extraCb.checked = true;
+                extraCb.disabled = false;
+                extraBox.className = "bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5";
+                extraLabel.className = "font-bold text-purple-950 cursor-pointer";
+                extraLabel.innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定訊息連結`;
+                extraDesc.className = "text-[11px] text-purple-700 mt-0.5";
+                extraDesc.textContent = "原母團尚未建立 Slack 連結，送出後將建立唯一專屬討論串並永久鎖定。";
+            }
+
             extraModalTempDates = [];
             renderExtraDatesChips();
             document.getElementById("extraBatchModal").classList.remove("hidden");
@@ -2478,7 +2541,9 @@
             const prepStart = document.getElementById("extraPrepStartInput").value || appState.simDate;
             const launchDate = document.getElementById("extraLaunchDateInput").value || addDaysStr(appState.simDate, 5);
             const notes = (document.getElementById("extraNotesInput").value || "").trim();
-            const shouldPostSlack = document.getElementById("extraAutoPostSlack")?.checked;
+            const existingParentSlack = (parent.slackUrl || "").trim();
+            const extraCb = document.getElementById("extraAutoPostSlack");
+            const shouldPostSlack = Boolean(extraCb && !extraCb.disabled && extraCb.checked && !existingParentSlack);
 
             const extraPrepItem = normalizeProduct({
                 id: "EXTRA_" + Date.now(),
@@ -2491,7 +2556,7 @@
                 launchDate,
                 checklist: Array(12).fill(false),
                 websiteUrl: buildOfficialWebsiteUrl(parent.motherCode),
-                slackUrl: "",
+                slackUrl: existingParentSlack,
                 departureDates: [...extraModalTempDates],
                 extraDates: [],
                 halfAlertStatus: "PENDING",
@@ -2504,6 +2569,7 @@
                 const postRes = await postProjectToSlack(extraPrepItem, false);
                 if (postRes.ok && postRes.permalink) {
                     extraPrepItem.slackUrl = postRes.permalink;
+                    parent.slackUrl = postRes.permalink;
                 }
             }
 
