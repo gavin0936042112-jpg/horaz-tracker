@@ -736,6 +736,35 @@
         </div>
     </div>
 
+    <!-- ==========================================
+         團控與主管專屬「歷史訊息留言板」Modal
+    =========================================== -->
+    <div id="messageHistoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="min-w-0 pr-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center text-xs shrink-0">
+                            <i class="fa-solid fa-comments"></i>
+                        </span>
+                        <h3 id="msgHistoryModalTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">專案對話歷史留言板</h3>
+                    </div>
+                    <p id="msgHistoryModalSub" class="text-[11px] text-slate-500 mt-0.5 truncate"></p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="syncSlackRepliesBtn" onclick="syncSlackThreadReplies(document.getElementById('msgHistoryProductId').value, false)"
+                            class="px-2.5 py-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 border border-purple-300 text-[11px] font-bold transition flex items-center gap-1">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>從 Slack 抓回新留言</span>
+                    </button>
+                    <button type="button" onclick="closeMessageHistoryModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 輕量提示 Toast -->
     <div id="toastNotification" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all">
         <i class="fa-solid fa-circle-check text-emerald-400"></i>
@@ -1055,6 +1084,7 @@
                 : Array(12).fill(false);
             const departureDates = Array.from(new Set(Array.isArray(p.departureDates) ? p.departureDates.filter(Boolean) : [])).sort();
             const extraDates = Array.from(new Set(Array.isArray(p.extraDates) ? p.extraDates.filter(Boolean) : [])).sort();
+            const noteHistory = Array.isArray(p.noteHistory) ? p.noteHistory : [];
             return {
                 id: p.id || ("P_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
                 controller: CONTROLLERS_LIST.includes(p.controller) ? p.controller : "張仟汶",
@@ -1075,7 +1105,8 @@
                 reviewStatus: p.reviewStatus || "NONE",
                 reviewSubmittedBy: p.reviewSubmittedBy || "",
                 reviewSubmittedAt: p.reviewSubmittedAt || "",
-                notes: p.notes || ""
+                notes: p.notes || "",
+                noteHistory
             };
         }
 
@@ -1588,19 +1619,49 @@
                     <td class="py-3.5 px-4">
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between text-xs">
-                                <span class="font-bold ${allChecked ? "text-emerald-600" : "text-indigo-700"}">${checkedCount} / 12 項完成</span>
-                                <button type="button" onclick="toggleChecklistExpand('${p.id}')" class="text-brand-600 hover:text-brand-800 font-bold text-[11px]">
-                                    ${isExpanded ? "收合清單 ▲" : "展開勾選 ▼"}
+                                <span class="font-bold ${allChecked ? "text-emerald-700" : "text-indigo-700"}">${checkedCount} / 12 項完成</span>
+                                <button type="button" onclick="toggleChecklistExpand('${p.id}')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800">
+                                    ${isExpanded ? "收合檢核 ▲" : "展開勾選 ▼"}
                                 </button>
                             </div>
                             <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div class="h-full transition-all ${allChecked ? "bg-emerald-500" : "bg-indigo-600"}" style="width: ${(checkedCount / 12) * 100}%"></div>
+                                <div class="h-full transition-all ${allChecked ? "bg-emerald-500" : "bg-indigo-500"}" style="width: ${Math.round((checkedCount / 12) * 100)}%"></div>
                             </div>
                         </div>
                     </td>
                     <td class="py-3.5 px-4">
-                        <textarea rows="2" oninput="handleAutoSaveNote('${p.id}', this.value)" placeholder="輸入備註自動回存..."
-                                  class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-400 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none resize-none">${escapeHtml(p.notes)}</textarea>
+                        ${(() => {
+                            const historyList = Array.isArray(p.noteHistory) ? p.noteHistory : [];
+                            const latestMsg = historyList.length > 0 ? historyList[historyList.length - 1] : null;
+                            return `
+                            <div class="space-y-1.5">
+                                <textarea id="prepNoteInput_${p.id}" rows="2"
+                                          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendNoteToSlackThread('${p.id}', 'prepNoteInput_${p.id}');}"
+                                          placeholder="輸入留言（如：卡卡 請完成），按 Enter 丟進 SLACK 討論串＋歷史訊息..."
+                                          class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-purple-400 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none resize-none"></textarea>
+                                ${latestMsg ? `
+                                <div onclick="openMessageHistoryModal('${p.id}')" title="點擊查看完整留言板"
+                                     class="cursor-pointer bg-slate-100/80 hover:bg-purple-50/70 border border-slate-200/80 rounded-lg px-2 py-1 text-[11px] text-slate-600 flex items-center justify-between gap-1.5 transition">
+                                    <span class="truncate"><strong class="text-slate-800">${escapeHtml(latestMsg.sender)}：</strong>${escapeHtml(latestMsg.text)}</span>
+                                    <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(latestMsg.timeShort || "")}</span>
+                                </div>` : (p.notes ? `
+                                <div onclick="openMessageHistoryModal('${p.id}')" class="cursor-pointer text-[11px] text-slate-500 truncate px-1 hover:text-purple-700">
+                                    備註：${escapeHtml(p.notes)}
+                                </div>` : "")}
+                                <div class="flex items-center justify-between gap-1.5">
+                                    <button type="button" onclick="openMessageHistoryModal('${p.id}')"
+                                            class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+                                        <i class="fa-solid fa-clock-rotate-left text-slate-500"></i>
+                                        <span>歷史訊息 (${historyList.length})</span>
+                                    </button>
+                                    <button type="button" id="sendSlackThreadBtn_${p.id}" onclick="sendNoteToSlackThread('${p.id}', 'prepNoteInput_${p.id}')"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 bg-purple-600 hover:bg-purple-700 text-white shadow-2xs">
+                                        <i class="fa-brands fa-slack"></i>
+                                        <span>丟進 SLACK 討論串</span>
+                                    </button>
+                                </div>
+                            </div>`;
+                        })()}
                     </td>
                     <td class="py-3.5 px-4 text-right space-y-1.5">
                         ${actionBtnHtml}
@@ -1966,18 +2027,33 @@
 
                         <!-- 官網網址 & SLACK發佈 快捷按鈕 + 手動決定加開鈕 + 共開團數區間 -->
                         <div class="flex flex-wrap items-center gap-1.5">
-                            ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold transition"><i class="fa-solid fa-globe text-sky-600"></i>官網網址</a>` : ""}
-                            ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold transition"><i class="fa-brands fa-slack text-purple-600"></i>SLACK發佈</a>` : ""}
-                            <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
-                                <i class="fa-solid fa-plus"></i>加開梯次
+                            ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-semibold"><i class="fa-solid fa-globe"></i>官網網址</a>` : ""}
+                            ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold"><i class="fa-brands fa-slack"></i>SLACK發佈</a>` : ""}
+                            <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold">
+                                <i class="fa-solid fa-plus"></i>決定加開
                             </button>
-                            <span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-black">共開 ${sortedDates.length} 團${dateRangeText}</span>
+                            <span class="text-[11px] text-slate-500 font-medium">共開 ${sortedDates.length} 團${dateRangeText}</span>
                         </div>
 
-                        <!-- 即時自動回存備註欄 -->
-                        <input type="text" value="${escapeHtml(p.notes)}" oninput="handleAutoSaveNote('${p.id}', this.value)"
-                               placeholder="輸入團控即時備註（自動回存）..."
-                               class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-400 rounded-lg px-2.5 py-1 text-[11px] text-slate-700 focus:outline-none">
+                        <!-- 即時對話訊息框＋歷史訊息留言板＋丟進 SLACK 討論串 -->
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="ganttNoteInput_${p.id}"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault();sendNoteToSlackThread('${p.id}', 'ganttNoteInput_${p.id}');}"
+                                   placeholder="輸入留言（如：卡卡 請完成）按 Enter 丟進 SLACK..."
+                                   class="flex-1 min-w-0 bg-slate-50 focus:bg-white border border-slate-200 focus:border-purple-400 rounded-lg px-2.5 py-1 text-[11px] text-slate-700 focus:outline-none">
+                            <button type="button" onclick="openMessageHistoryModal('${p.id}')"
+                                    title="查看每個人在這個專案的歷史留言板"
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition shrink-0">
+                                <i class="fa-solid fa-comments text-slate-500"></i>
+                                <span>${(p.noteHistory || []).length}</span>
+                            </button>
+                            <button type="button" id="sendGanttSlackThreadBtn_${p.id}" onclick="sendNoteToSlackThread('${p.id}', 'ganttNoteInput_${p.id}')"
+                                    title="丟進 SLACK 討論串並存入歷史訊息"
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition shrink-0 bg-purple-600 hover:bg-purple-700 text-white">
+                                <i class="fa-brands fa-slack"></i>
+                                <span>送出</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- 右側時間軸格子 -->
@@ -2392,13 +2468,45 @@
       return new Response(null, {
         headers: {
           "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization"
         }
       });
     }
-    const body = await request.text();
     const token = env.SLACK_BOT_TOKEN || (request.headers.get("Authorization") || "").replace("Bearer ", "");
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.searchParams.get("action") === "replies") {
+      const channel = url.searchParams.get("channel") || "";
+      const threadTs = url.searchParams.get("thread_ts") || "";
+      const repRes = await fetch(
+        \`https://slack.com/api/conversations.replies?channel=\${encodeURIComponent(channel)}&ts=\${encodeURIComponent(threadTs)}&limit=100\`,
+        { headers: { "Authorization": \`Bearer \${token}\` } }
+      );
+      const repData = await repRes.json();
+      if (repData.ok && Array.isArray(repData.messages)) {
+        const userMap = {};
+        const userIds = [...new Set(repData.messages.map(m => m.user).filter(Boolean))];
+        for (const uid of userIds) {
+          try {
+            const uRes = await fetch(\`https://slack.com/api/users.info?user=\${encodeURIComponent(uid)}\`, {
+              headers: { "Authorization": \`Bearer \${token}\` }
+            });
+            const uData = await uRes.json();
+            if (uData.ok && uData.user) {
+              userMap[uid] = uData.user.profile?.display_name || uData.user.real_name || uData.user.name || uid;
+            }
+          } catch (e) {}
+        }
+        repData.userMap = userMap;
+      }
+      return new Response(JSON.stringify(repData), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+    }
+    const body = await request.text();
     const slackRes = await fetch("https://slack.com/api/chat.postMessage", {
       method: "POST",
       headers: {
@@ -2432,7 +2540,7 @@
             tempTa.select();
             document.execCommand("copy");
             document.body.removeChild(tempTa);
-            showToast("已複製 Cloudflare Worker 轉發程式碼！");
+            showToast("已複製支援雙向讀取討論串的 Cloudflare Worker 程式碼！");
         };
 
         function buildSlackPermalink(workspaceUrl, channelId, ts) {
@@ -2441,8 +2549,19 @@
             return `${cleanWorkspace}/archives/${channelId}/p${cleanTs}`;
         }
 
-        async function sendMessageViaSlackApi(cfg, textMessage) {
-            if (!cfg.channelId) {
+        function parseSlackThreadFromUrl(slackUrl) {
+            // 支援格式：https://shallweogo.slack.com/archives/C0A3CJJLVGT/p1733280000123456
+            const m = String(slackUrl || "").match(/\/archives\/([A-Z0-9]+)\/p(\d{10})(\d{6})/i);
+            if (!m) return null;
+            return {
+                channel: m[1].toUpperCase(),
+                thread_ts: `${m[2]}.${m[3]}`
+            };
+        }
+
+        async function sendMessageViaSlackApi(cfg, textMessage, threadTs = null, overrideChannelId = null) {
+            const targetChannel = overrideChannelId || cfg.channelId;
+            if (!targetChannel) {
                 return { ok: false, error: "請先在「⚙️ Slack 串接」填入頻道 Channel ID" };
             }
             if (!cfg.proxyUrl && !cfg.botToken) {
@@ -2455,21 +2574,25 @@
             if (cfg.botToken) {
                 headers["Authorization"] = `Bearer ${cfg.botToken}`;
             }
+            const payload = {
+                channel: targetChannel,
+                text: textMessage,
+                unfurl_links: false
+            };
+            if (threadTs) {
+                payload.thread_ts = threadTs;
+            }
             try {
                 const resp = await fetch(endpoint, {
                     method: "POST",
                     headers,
-                    body: JSON.stringify({
-                        channel: cfg.channelId,
-                        text: textMessage,
-                        unfurl_links: false
-                    })
+                    body: JSON.stringify(payload)
                 });
                 const data = await resp.json();
                 if (!data.ok) {
                     return { ok: false, error: `Slack API 回傳錯誤：${data.error}` };
                 }
-                const permalink = data.permalink || buildSlackPermalink(cfg.workspaceUrl, data.channel || cfg.channelId, data.ts);
+                const permalink = data.permalink || buildSlackPermalink(cfg.workspaceUrl, data.channel || targetChannel, data.ts);
                 return { ok: true, permalink, ts: data.ts };
             } catch (err) {
                 return {
@@ -2481,30 +2604,289 @@
             }
         }
 
-        window.testSlackConnection = async function() {
-            const tempCfg = {
-                workspaceUrl: (document.getElementById("slackWorkspaceInput").value || "https://horaz.slack.com").trim().replace(/\/+$/, ""),
-                channelId: (document.getElementById("slackChannelIdInput").value || "").trim().toUpperCase(),
-                botToken: (document.getElementById("slackBotTokenInput").value || "").trim(),
-                proxyUrl: (document.getElementById("slackProxyUrlInput").value || "").trim()
-            };
-            const resBox = document.getElementById("slackTestResultBox");
-            resBox.className = "rounded-xl p-3 text-xs border bg-slate-50 border-slate-300 text-slate-700";
-            resBox.textContent = "正在測試發送訊息至 Slack 頻道...";
-            resBox.classList.remove("hidden");
+        window.sendNoteToSlackThread = async function(productId, inputElementId) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
 
-            const testMsg = `🧪 *【何時旅遊 國內產品部中台】Slack 串接測試成功！*\n發送時間：${new Date().toLocaleString("zh-TW")}\n此頻道已成功綁定開案自動推播與討論串追蹤。`;
-            const result = await sendMessageViaSlackApi(tempCfg, testMsg);
-            if (result.ok) {
-                resBox.className = "rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-300 text-emerald-900 space-y-1";
-                resBox.innerHTML = `
-                    <div class="font-bold">✅ 測試成功！已收到 Slack 訊息並自動抓回永久網址：</div>
-                    <div class="font-mono text-[11px] break-all"><a href="${result.permalink}" target="_blank" rel="noopener" class="underline text-emerald-700">${result.permalink}</a></div>
-                `;
-            } else {
-                resBox.className = "rounded-xl p-3 text-xs border bg-rose-50 border-rose-300 text-rose-900";
-                resBox.textContent = `❌ ${result.error}`;
+            const inputEl = document.getElementById(inputElementId);
+            const noteText = (inputEl ? inputEl.value : "").trim();
+            if (!noteText) {
+                showToast("⚠️ 請先輸入要發送的訊息內容（例如：卡卡 請完成）！");
+                inputEl?.focus();
+                return;
             }
+
+            const prepBtn = document.getElementById(`sendSlackThreadBtn_${productId}`);
+            const ganttBtn = document.getElementById(`sendGanttSlackThreadBtn_${productId}`);
+            const modalBtn = document.getElementById("msgHistoryReplyBtn");
+            if (prepBtn) {
+                prepBtn.disabled = true;
+                prepBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>傳送中...</span>`;
+            }
+            if (ganttBtn) {
+                ganttBtn.disabled = true;
+                ganttBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+            }
+            if (modalBtn) {
+                modalBtn.disabled = true;
+            }
+
+            const now = new Date();
+            const fullTimeStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+            const shortTimeStr = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+            const senderName = currentUser ? currentUser.name : prod.controller;
+            const senderRole = currentUser ? currentUser.role : "controller";
+
+            let slackSynced = false;
+            let slackErrorMsg = "";
+            const threadInfo = parseSlackThreadFromUrl(prod.slackUrl);
+
+            if (threadInfo) {
+                const codeTag = prod.motherCode ? `[${prod.motherCode}] ` : "";
+                const replyMessage = `💬 *【${senderName} 留言】* ${codeTag}${prod.tourName}\n> ${noteText.replace(/\n/g, "\n> ")}`;
+                const cfg = appState.slackConfig || DEFAULT_SLACK_CONFIG;
+                const res = await sendMessageViaSlackApi(cfg, replyMessage, threadInfo.thread_ts, threadInfo.channel);
+                if (res.ok) {
+                    slackSynced = true;
+                } else {
+                    slackErrorMsg = res.error;
+                }
+            }
+
+            // 無論是否綁定 Slack，皆同步存入雲端歷史訊息留言板（noteHistory）
+            if (!Array.isArray(prod.noteHistory)) {
+                prod.noteHistory = [];
+            }
+            prod.noteHistory.push({
+                id: "MSG_" + Date.now(),
+                sender: senderName,
+                role: senderRole,
+                text: noteText,
+                timeFull: fullTimeStr,
+                timeShort: shortTimeStr,
+                syncedToSlack: slackSynced
+            });
+            prod.notes = noteText;
+
+            if (inputEl) inputEl.value = "";
+            persistState();
+            renderAll();
+
+            // 若歷史訊息視窗正開啟中，即時刷新時間軸
+            const historyModal = document.getElementById("messageHistoryModal");
+            if (historyModal && !historyModal.classList.contains("hidden") && document.getElementById("msgHistoryProductId").value === productId) {
+                renderMessageHistoryTimeline(prod);
+            }
+
+            if (modalBtn) modalBtn.disabled = false;
+
+            if (slackSynced) {
+                showToast(`✅ 已丟進 Slack 討論串並存入歷史訊息！`);
+            } else if (!threadInfo) {
+                showToast(`✅ 已存入歷史訊息留言板（此專案尚未綁定 Slack 討論串連結）`);
+            } else {
+                showToast(`⚠️ 已存入歷史訊息，但 Slack 推播失敗：${slackErrorMsg}`);
+            }
+        };
+
+        // ==========================================
+        // 歷史訊息留言板 Modal 開關與渲染
+        // ==========================================
+        function renderMessageHistoryTimeline(prod) {
+            const timelineEl = document.getElementById("msgHistoryTimeline");
+            if (!timelineEl) return;
+
+            const history = Array.isArray(prod.noteHistory) ? [...prod.noteHistory] : [];
+            // 若過去有舊版純文字備註且尚未進過歷史清單，自動在最上方顯示為初始備註
+            const legacyNote = (prod.notes || "").trim();
+            const hasLegacyInHistory = history.some(m => m.text === legacyNote);
+
+            if (history.length === 0 && !legacyNote) {
+                timelineEl.innerHTML = `
+                    <div class="py-12 text-center space-y-2">
+                        <div class="w-11 h-11 rounded-2xl bg-slate-200/70 text-slate-400 flex items-center justify-center mx-auto">
+                            <i class="fa-regular fa-comment-dots text-lg"></i>
+                        </div>
+                        <p class="text-xs font-bold text-slate-500">目前尚無任何對話留言紀錄</p>
+                        <p class="text-[11px] text-slate-400">在下方輸入訊息（例如：卡卡 請完成）即可同時丟進 Slack 討論串與此留言板</p>
+                    </div>`;
+                return;
+            }
+
+            let html = "";
+            if (legacyNote && !hasLegacyInHistory) {
+                html += `
+                <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 text-xs space-y-1">
+                    <div class="flex items-center justify-between text-[11px] text-amber-800 font-bold">
+                        <span><i class="fa-solid fa-note-sticky mr-1"></i>初始專案備註</span>
+                    </div>
+                    <div class="text-slate-700 whitespace-pre-wrap">${escapeHtml(legacyNote)}</div>
+                </div>`;
+            }
+
+            html += history.map(msg => {
+                const isMgrMsg = msg.role === "manager" || (msg.sender || "").includes("卡卡") || (msg.sender || "").includes("凱翔");
+                const avatarCls = isMgrMsg
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-800 text-white";
+                const cardCls = isMgrMsg
+                    ? "bg-indigo-50/60 border-indigo-200"
+                    : "bg-white border-slate-200";
+                const firstChar = (msg.sender || "員").replace(/[\s\u3000]/g, "").slice(0, 1);
+                const sourceTagHtml = msg.fromSlack
+                    ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 text-[10px] font-bold"><i class="fa-brands fa-slack"></i>Slack 討論串回覆</span>`
+                    : msg.syncedToSlack
+                        ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-purple-100 text-purple-700 text-[10px] font-semibold"><i class="fa-brands fa-slack"></i>已同步討論串</span>`
+                        : "";
+
+                return `
+                <div class="flex items-start gap-2.5">
+                    <div class="w-8 h-8 rounded-xl ${avatarCls} flex items-center justify-center text-xs font-black shrink-0 shadow-2xs mt-0.5">
+                        ${escapeHtml(firstChar)}
+                    </div>
+                    <div class="flex-1 min-w-0 rounded-2xl border ${cardCls} p-3 shadow-2xs space-y-1">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-black text-slate-900">${escapeHtml(msg.sender)}</span>
+                                ${isMgrMsg ? `<span class="px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">主管</span>` : `<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">團控</span>`}
+                                ${sourceTagHtml}
+                            </div>
+                            <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(msg.timeFull || msg.timeShort || "")}</span>
+                        </div>
+                        <div class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</div>
+                    </div>
+                </div>`;
+            }).join("");
+
+            timelineEl.innerHTML = html;
+            timelineEl.scrollTop = timelineEl.scrollHeight;
+        }
+
+        window.syncSlackThreadReplies = async function(productId, silent = false) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+            const threadInfo = parseSlackThreadFromUrl(prod.slackUrl);
+            const cfg = appState.slackConfig || DEFAULT_SLACK_CONFIG;
+            if (!threadInfo || !cfg.proxyUrl) {
+                if (!silent) showToast("⚠️ 尚未綁定 Slack 討論串或未設定 Worker 轉發網址");
+                return;
+            }
+
+            const syncBtn = document.getElementById("syncSlackRepliesBtn");
+            if (syncBtn) {
+                syncBtn.disabled = true;
+                syncBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>同步中...</span>`;
+            }
+
+            try {
+                const queryUrl = `${cfg.proxyUrl.replace(/\/+$/, "")}?action=replies&channel=${encodeURIComponent(threadInfo.channel)}&thread_ts=${encodeURIComponent(threadInfo.thread_ts)}`;
+                const headers = {};
+                if (cfg.botToken) headers["Authorization"] = `Bearer ${cfg.botToken}`;
+                const resp = await fetch(queryUrl, { method: "GET", headers });
+                const data = await resp.json();
+
+                if (!data.ok) {
+                    if (!silent) {
+                        const hint = data.error === "missing_scope"
+                            ? "請至 Slack App 後台補勾選 channels:history / groups:history / users:read 並點 Reinstall to Workspace！"
+                            : data.error;
+                        showToast(`Slack 同步提醒：${hint}`);
+                    }
+                    return;
+                }
+
+                if (!Array.isArray(prod.noteHistory)) prod.noteHistory = [];
+                const existingSlackTs = new Set(prod.noteHistory.map(m => m.slackTs).filter(Boolean));
+                const userMap = data.userMap || {};
+                let addedCount = 0;
+
+                // 第 0 則為開案父訊息本身，從第 1 則起為討論串內的真實回覆
+                const replies = (data.messages || []).slice(1);
+                replies.forEach(msg => {
+                    if (!msg.ts || existingSlackTs.has(msg.ts)) return;
+                    // 排除由本網頁機器人自己發出的留言（避免重複顯示）
+                    if (msg.bot_id || (msg.text || "").startsWith("💬 *【")) return;
+
+                    const rawSender = (msg.user && userMap[msg.user]) || msg.username || "Slack 夥伴";
+                    const cleanText = (msg.text || "").replace(/<@[A-Z0-9]+>/g, "").trim();
+                    if (!cleanText) return;
+
+                    const msgDate = new Date(parseFloat(msg.ts) * 1000);
+                    const fullTimeStr = `${msgDate.getFullYear()}/${String(msgDate.getMonth() + 1).padStart(2, "0")}/${String(msgDate.getDate()).padStart(2, "0")} ${String(msgDate.getHours()).padStart(2, "0")}:${String(msgDate.getMinutes()).padStart(2, "0")}`;
+                    const shortTimeStr = `${String(msgDate.getMonth() + 1).padStart(2, "0")}/${String(msgDate.getDate()).padStart(2, "0")} ${String(msgDate.getHours()).padStart(2, "0")}:${String(msgDate.getMinutes()).padStart(2, "0")}`;
+
+                    prod.noteHistory.push({
+                        id: "SLK_" + msg.ts.replace(".", ""),
+                        slackTs: msg.ts,
+                        sender: rawSender,
+                        role: (rawSender.includes("卡卡") || rawSender.includes("凱翔")) ? "manager" : "controller",
+                        text: cleanText,
+                        timeFull: fullTimeStr,
+                        timeShort: shortTimeStr,
+                        fromSlack: true
+                    });
+                    prod.notes = cleanText;
+                    addedCount++;
+                });
+
+                if (addedCount > 0) {
+                    // 依時間先後順序排列
+                    prod.noteHistory.sort((a, b) => (a.timeFull || "").localeCompare(b.timeFull || ""));
+                    persistState();
+                    renderAll();
+                    renderMessageHistoryTimeline(prod);
+                    document.getElementById("msgHistoryModalSub").textContent = `負責團控：${prod.controller} ｜ 共 ${prod.noteHistory.length} 則對話留言`;
+                    showToast(`✅ 已從 Slack 討論串抓回 ${addedCount} 則新回覆！`);
+                } else if (!silent) {
+                    showToast("目前 Slack 討論串沒有新的未同步回覆。");
+                }
+            } catch (err) {
+                if (!silent) showToast(`同步失敗：${err.message}`);
+            } finally {
+                if (syncBtn) {
+                    syncBtn.disabled = false;
+                    syncBtn.innerHTML = `<i class="fa-solid fa-rotate"></i><span>從 Slack 抓回新留言</span>`;
+                }
+            }
+        };
+
+        window.openMessageHistoryModal = function(productId) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            document.getElementById("msgHistoryProductId").value = prod.id;
+            document.getElementById("msgHistoryModalTitle").textContent = `${prod.motherCode ? `[${prod.motherCode}] ` : ""}${prod.tourName}`;
+            document.getElementById("msgHistoryModalSub").textContent = `負責團控：${prod.controller} ｜ 共 ${(prod.noteHistory || []).length} 則對話留言`;
+            document.getElementById("msgHistoryReplyInput").value = "";
+
+            const slackLinkEl = document.getElementById("msgHistorySlackLink");
+            if (slackLinkEl) {
+                if (prod.slackUrl) {
+                    slackLinkEl.href = prod.slackUrl;
+                    slackLinkEl.classList.remove("hidden");
+                } else {
+                    slackLinkEl.classList.add("hidden");
+                }
+            }
+
+            renderMessageHistoryTimeline(prod);
+            document.getElementById("messageHistoryModal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("msgHistoryReplyInput")?.focus(), 80);
+
+            // 開啟歷史訊息留言板時，背景自動向 Slack 討論串抓回最新回覆
+            if (prod.slackUrl) {
+                syncSlackThreadReplies(prod.id, true);
+            }
+        };
+
+        window.closeMessageHistoryModal = function() {
+            document.getElementById("messageHistoryModal").classList.add("hidden");
+        };
+
+        window.submitHistoryModalReply = function() {
+            const productId = document.getElementById("msgHistoryProductId").value;
+            if (!productId) return;
+            sendNoteToSlackThread(productId, "msgHistoryReplyInput");
         };
 
         async function postProjectToSlack(prod, isUpdate = false) {
