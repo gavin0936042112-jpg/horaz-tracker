@@ -762,6 +762,32 @@
                     </button>
                 </div>
             </div>
+
+            <input type="hidden" id="msgHistoryProductId">
+
+            <!-- 對話時間軸容器 -->
+            <div id="msgHistoryTimeline" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60 min-h-[240px] max-h-[52vh]"></div>
+
+            <!-- 視窗底部直接回覆輸入區 -->
+            <div class="p-3.5 border-t border-slate-200 bg-white space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>回覆將同步存入雲端歷史留言板並推播至該團 Slack 討論串</span>
+                    <a id="msgHistorySlackLink" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1 text-purple-700 hover:text-purple-900 font-bold">
+                        <i class="fa-brands fa-slack"></i>前往 Slack 原討論串 ↗
+                    </a>
+                </div>
+                <div class="flex items-end gap-2">
+                    <textarea id="msgHistoryReplyInput" rows="2"
+                              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitHistoryModalReply();}"
+                              placeholder="輸入回覆訊息（按 Enter 送出，Shift+Enter 換行）..."
+                              class="flex-1 bg-slate-50 focus:bg-white border border-slate-300 focus:border-purple-500 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none resize-none"></textarea>
+                    <button type="button" id="msgHistoryReplyBtn" onclick="submitHistoryModalReply()"
+                            class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition shrink-0 flex items-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>送出回覆</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -2834,8 +2860,12 @@
                     prod.noteHistory.sort((a, b) => (a.timeFull || "").localeCompare(b.timeFull || ""));
                     persistState();
                     renderAll();
-                    renderMessageHistoryTimeline(prod);
-                    document.getElementById("msgHistoryModalSub").textContent = `負責團控：${prod.controller} ｜ 共 ${prod.noteHistory.length} 則對話留言`;
+                    const historyModal = document.getElementById("messageHistoryModal");
+                    if (historyModal && !historyModal.classList.contains("hidden") && document.getElementById("msgHistoryProductId")?.value === prod.id) {
+                        renderMessageHistoryTimeline(prod);
+                        const subEl = document.getElementById("msgHistoryModalSub");
+                        if (subEl) subEl.textContent = `負責團控：${prod.controller} ｜ 共 ${prod.noteHistory.length} 則對話留言`;
+                    }
                     showToast(`✅ 已從 Slack 討論串抓回 ${addedCount} 則新回覆！`);
                 } else if (!silent) {
                     showToast("目前 Slack 討論串沒有新的未同步回覆。");
@@ -2850,29 +2880,25 @@
             }
         };
 
-        window.openMessageHistoryModal = function(productId) {
-            const prod = appState.products.find(p => p.id === productId);
-            if (!prod) return;
+        // 背景每 25 秒自動靜默同步所有已綁定 Slack 討論串的籌備／近期專案新留言
+        let isBackgroundSyncingSlack = false;
+        async function backgroundSyncAllSlackThreads() {
+            if (isBackgroundSyncingSlack || !currentUser) return;
+            const cfg = appState.slackConfig || DEFAULT_SLACK_CONFIG;
+            if (!cfg.proxyUrl) return;
+            const targets = appState.products.filter(p => p.slackUrl && parseSlackThreadFromUrl(p.slackUrl));
+            if (targets.length === 0) return;
 
-            document.getElementById("msgHistoryProductId").value = prod.id;
-            document.getElementById("msgHistoryModalTitle").textContent = `${prod.motherCode ? `[${prod.motherCode}] ` : ""}${prod.tourName}`;
-            document.getElementById("msgHistoryModalSub").textContent = `負責團控：${prod.controller} ｜ 共 ${(prod.noteHistory || []).length} 則對話留言`;
-            document.getElementById("msgHistoryReplyInput").value = "";
-
-            const slackLinkEl = document.getElementById("msgHistorySlackLink");
-            if (slackLinkEl) {
-                if (prod.slackUrl) {
-                    slackLinkEl.href = prod.slackUrl;
-                    slackLinkEl.classList.remove("hidden");
-                } else {
-                    slackLinkEl.classList.add("hidden");
+            isBackgroundSyncingSlack = true;
+            try {
+                for (const p of targets) {
+                    await syncSlackThreadReplies(p.id, true);
                 }
+            } finally {
+                isBackgroundSyncingSlack = false;
             }
-
-            renderMessageHistoryTimeline(prod);
-            document.getElementById("messageHistoryModal").classList.remove("hidden");
-            setTimeout(() => document.getElementById("msgHistoryReplyInput")?.focus(), 80);
-
+        }
+        setInterval(backgroundSyncAllSlackThreads, 25000);
             // 開啟歷史訊息留言板時，背景自動向 Slack 討論串抓回最新回覆
             if (prod.slackUrl) {
                 syncSlackThreadReplies(prod.id, true);
