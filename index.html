@@ -466,7 +466,7 @@
             </div>
 
             <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                <label class="block text-xs font-bold text-slate-800">新增預計加開的出發日期 <span class="text-rose-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-800">新增預計加開的出發日期（選填，可待檔期確認後再補填）</label>
                 <div class="flex gap-2">
                     <input type="date" id="extraNewDatePicker" class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                     <button type="button" onclick="addDateToExtraModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
@@ -2119,7 +2119,7 @@
         function renderExtraModalChips() {
             const container = document.getElementById("extraDatesChips");
             if (extraModalTempDates.length === 0) {
-                container.innerHTML = `<span class="text-xs text-slate-400">請至少加入 1 個預計加開的出發日期</span>`;
+                container.innerHTML = `<span class="text-xs text-slate-400">尚未加入出發日期（可先建立籌備單，待檔期確認後點擊「編輯」補填）</span>`;
                 return;
             }
             container.innerHTML = extraModalTempDates.map((d, i) => `
@@ -2135,11 +2135,6 @@
             const parent = appState.products.find(p => p.id === parentId);
             if (!parent) return;
 
-            if (extraModalTempDates.length === 0) {
-                showToast("請至少加入 1 個預計加開的出發日期！");
-                return;
-            }
-
             const prepStart = document.getElementById("extraPrepStartInput").value || appState.simDate;
             const launchDate = document.getElementById("extraLaunchDateInput").value || addDaysStr(appState.simDate, 5);
             const notes = document.getElementById("extraNotesInput").value.trim();
@@ -2148,6 +2143,10 @@
             parent.halfAlertStatus = "IN_EXTRA_PREP";
 
             // 在「上架前籌備製作與 12 項 SOP 檢核追蹤」建立一筆新的加開籌備單
+            const defaultExtraNote = extraModalTempDates.length > 0
+                ? `加開團期：${extraModalTempDates.map(formatMMDD).join("、")}，請完成 12 項 SOP 檢核。`
+                : `已決定加開（出發檔期確認中，請完成供應商檔期確認後補填日期）。`;
+
             const extraPrepItem = normalizeProduct({
                 id: "EXTRA_" + Date.now(),
                 controller: parent.controller,
@@ -2163,7 +2162,7 @@
                 halfAlertStatus: "PENDING",
                 isExtraBatch: true,
                 parentTourId: parent.id,
-                notes: notes || `加開團期：${extraModalTempDates.map(formatMMDD).join("、")}，請完成 12 項 SOP 檢核。`
+                notes: notes || defaultExtraNote
             });
 
             appState.products.unshift(extraPrepItem);
