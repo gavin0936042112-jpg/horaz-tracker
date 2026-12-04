@@ -293,21 +293,24 @@
                     <span class="text-[11px] text-slate-500">
                         <span class="text-amber-600 font-bold">★</span> 半期評估點 ｜ <span class="px-1 rounded border border-dashed border-slate-400 text-slate-600 font-semibold">+加開</span> 核准併入梯次
                     </span>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="shiftGanttWindow(-14)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" id="ganttHideEmptyDaysBtn" onclick="toggleGanttHideEmptyDays()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white border border-emerald-600 text-xs font-bold hover:bg-emerald-700 transition shadow-2xs">
+                            <i class="fa-solid fa-compress mr-1"></i>已隱藏無開團日
+                        </button>
+                        <button type="button" id="ganttShiftPrevBtn" onclick="shiftGanttWindow(-14)" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
                             <i class="fa-solid fa-chevron-left mr-1"></i>前兩週
                         </button>
-                        <button type="button" onclick="resetGanttWindow()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-brand-600 hover:bg-brand-50 transition">
+                        <button type="button" id="ganttResetTodayBtn" onclick="resetGanttWindow()" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-brand-600 hover:bg-brand-50 transition">
                             今日視角
                         </button>
-                        <button type="button" onclick="shiftGanttWindow(14)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                        <button type="button" id="ganttShiftNextBtn" onclick="shiftGanttWindow(14)" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
                             後兩週<i class="fa-solid fa-chevron-right ml-1"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div id="ganttWrapper" class="overflow-x-auto gantt-scroll"></div>
+            <div id="ganttWrapper" class="max-h-[72vh] overflow-auto gantt-scroll relative"></div>
         </section>
 
     </main>
@@ -836,6 +839,7 @@
         let prepControllerFilter = "ALL";  // 籌備 SOP 區塊團控篩選
         let expandedChecklistIds = new Set(["P004"]);
         let ganttStartOffsetDays = -7;
+        let ganttHideEmptyDays = true;
         let modalTempDates = [];
         let extraModalTempDates = [];
         let db = null;
@@ -1701,12 +1705,10 @@
 
             const totalDays = 42; // 顯示 6 週（42 天）時間軸
             const startDayStr = addDaysStr(appState.simDate, ganttStartOffsetDays);
-            const daysArray = [];
-            for (let i = 0; i < totalDays; i++) {
-                const dStr = addDaysStr(startDayStr, i);
+            const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
+            const buildDayMeta = (dStr) => {
                 const dObj = parseYMD(dStr);
-                const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
-                daysArray.push({
+                return {
                     ymd: dStr,
                     md: formatMD(dStr),
                     dayNum: dObj.getDate(),
@@ -1714,7 +1716,24 @@
                     weekDay: weekNames[dObj.getDay()],
                     isWeekend: dObj.getDay() === 0 || dObj.getDay() === 6,
                     isToday: dStr === appState.simDate
+                };
+            };
+
+            let daysArray = [];
+            if (ganttHideEmptyDays) {
+                // 僅保留目前篩選行程中有實際開團的日期（並包含基準今日作為時間基準線）
+                const activeDateSet = new Set([appState.simDate]);
+                list.forEach(p => {
+                    (p.departureDates || []).forEach(d => {
+                        if (d) activeDateSet.add(d);
+                    });
                 });
+                const sortedActiveDates = Array.from(activeDateSet).sort();
+                daysArray = sortedActiveDates.map(buildDayMeta);
+            } else {
+                for (let i = 0; i < totalDays; i++) {
+                    daysArray.push(buildDayMeta(addDaysStr(startDayStr, i)));
+                }
             }
 
             if (list.length === 0) {
@@ -1722,15 +1741,17 @@
                 return;
             }
 
-            const headerCells = daysArray.map(d => {
+            const headerCells = daysArray.map((d, idx) => {
+                const prevMonth = idx > 0 ? daysArray[idx - 1].monthNum : null;
+                const showMonthLabel = idx === 0 || d.dayNum === 1 || d.monthNum !== prevMonth;
                 const bgCls = d.isToday
                     ? "bg-rose-500 text-white font-black"
                     : d.isWeekend
-                        ? "bg-slate-100/90 text-slate-600"
-                        : "bg-white text-slate-600";
+                        ? "bg-slate-100 text-slate-600"
+                        : "bg-slate-50 text-slate-600";
                 return `
-                <div class="w-11 shrink-0 border-r border-slate-200/80 py-1.5 text-center select-none ${bgCls}">
-                    <div class="text-[10px] opacity-80">${d.dayNum === 1 || d === daysArray[0] ? `${d.monthNum}月` : d.weekDay}</div>
+                <div class="w-12 shrink-0 border-r border-slate-200/80 py-1.5 text-center select-none ${bgCls}">
+                    <div class="text-[10px] opacity-85">${showMonthLabel ? `${d.monthNum}月` : `週${d.weekDay}`}</div>
                     <div class="text-xs font-bold leading-tight">${d.dayNum}</div>
                 </div>`;
             }).join("");
@@ -1770,7 +1791,7 @@
                     }
 
                     return `
-                    <div class="w-11 shrink-0 border-r border-slate-100 flex items-center justify-center py-2 relative ${cellBg}">
+                    <div class="w-12 shrink-0 border-r border-slate-100 flex items-center justify-center py-2 relative ${cellBg}">
                         ${d.isToday ? `<div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-rose-400/50 pointer-events-none"></div>` : ""}
                         ${barHtml}
                     </div>`;
@@ -1824,12 +1845,12 @@
 
             wrapper.innerHTML = `
             <div class="inline-block min-w-full align-middle">
-                <div class="flex border-b border-slate-200 bg-slate-50 sticky top-0 z-20">
-                    <div class="w-[380px] sm:w-[430px] shrink-0 sticky left-0 z-20 bg-slate-100 border-r border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 flex items-center justify-between">
+                <div class="flex border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-xs">
+                    <div class="w-[380px] sm:w-[430px] shrink-0 sticky left-0 top-0 z-40 bg-slate-100 border-r border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 flex items-center justify-between">
                         <span>母團團號・團型・團名・快捷連結</span>
                         <span class="text-[11px] text-slate-500">基準日：${appState.simDate}</span>
                     </div>
-                    <div class="flex">
+                    <div class="flex bg-slate-50">
                         ${headerCells}
                     </div>
                 </div>
@@ -1838,6 +1859,29 @@
                 </div>
             </div>`;
         }
+
+        window.toggleGanttHideEmptyDays = function() {
+            ganttHideEmptyDays = !ganttHideEmptyDays;
+            const toggleBtn = document.getElementById("ganttHideEmptyDaysBtn");
+            const prevBtn = document.getElementById("ganttShiftPrevBtn");
+            const resetBtn = document.getElementById("ganttResetTodayBtn");
+            const nextBtn = document.getElementById("ganttShiftNextBtn");
+
+            if (ganttHideEmptyDays) {
+                toggleBtn.className = "px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white border border-emerald-600 text-xs font-bold hover:bg-emerald-700 transition shadow-2xs";
+                toggleBtn.innerHTML = `<i class="fa-solid fa-compress mr-1"></i>已隱藏無開團日`;
+                prevBtn?.classList.add("hidden");
+                resetBtn?.classList.add("hidden");
+                nextBtn?.classList.add("hidden");
+            } else {
+                toggleBtn.className = "px-2.5 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300 text-xs font-bold hover:bg-slate-50 transition shadow-2xs";
+                toggleBtn.innerHTML = `<i class="fa-solid fa-calendar-days mr-1"></i>顯示完整連續日曆`;
+                prevBtn?.classList.remove("hidden");
+                resetBtn?.classList.remove("hidden");
+                nextBtn?.classList.remove("hidden");
+            }
+            renderGanttChart();
+        };
 
         window.shiftGanttWindow = function(days) {
             ganttStartOffsetDays += days;
