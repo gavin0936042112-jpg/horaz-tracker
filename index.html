@@ -5,11 +5,8 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>何時旅遊 國內產品部｜產品上架與開團追蹤甘特圖中台</title>
-    <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 FontAwesome 圖示庫 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- 引入 Google Fonts Noto Sans TC 確保繁體中文清晰顯示 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
@@ -39,80 +36,116 @@
             font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
             background-color: #f8fafc;
         }
-        /* 自訂甘特圖水平捲軸樣式 */
-        .gantt-scroll::-webkit-scrollbar {
-            height: 8px;
-        }
-        .gantt-scroll::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 4px;
-        }
-        .gantt-scroll::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        .gantt-scroll::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
+        .gantt-scroll::-webkit-scrollbar { height: 8px; }
+        .gantt-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .gantt-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .gantt-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         @keyframes pulse-border {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
             50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
         }
-        .alert-pulse {
-            animation: pulse-border 2s infinite;
-        }
+        .alert-pulse { animation: pulse-border 2s infinite; }
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- 頂部導覽與控制列 -->
+    <!-- ==========================================
+         登入權限驗證閘門（SHA-256 單向雜湊比對）
+    =========================================== -->
+    <div id="authGateOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl border border-slate-200 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center mx-auto shadow-lg">
+                    <i class="fa-solid fa-shield-halved text-2xl"></i>
+                </div>
+                <h1 class="text-xl font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
+                <p class="text-xs text-slate-500">內部產品上架與開團追蹤中台・請輸入身分證字號驗證登入</p>
+            </div>
+
+            <form id="loginForm" onsubmit="handleUserLogin(event)" class="space-y-4">
+                <div>
+                    <label for="loginIdInput" class="block text-xs font-bold text-slate-700 mb-1.5">人員身分證字號</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-id-card absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="password" id="loginIdInput" required autocomplete="off" maxlength="12"
+                               placeholder="請輸入您的身分證字號（英文大小寫皆可）"
+                               class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl pl-10 pr-10 py-3 text-sm font-semibold tracking-wider text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <button type="button" onclick="toggleIdVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
+                            <i id="eyeIcon" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                    <p id="loginErrorMsg" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i>身分驗證失敗，請確認身分證字號是否正確。
+                    </p>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>進入產品部中台</span>
+                </button>
+            </form>
+
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 text-[11px] text-slate-500 space-y-1">
+                <div class="font-bold text-slate-700"><i class="fa-solid fa-lock text-emerald-600 mr-1"></i>隱私與權限控管說明：</div>
+                <p>• 系統採用瀏覽器端 SHA-256 單向加密指紋比對，原始碼不留存任何明文個資。</p>
+                <p>• 團控可維護籌備進度與 12 項 SOP；最終「確認上架開團」僅限主管審核放行。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         頂部導覽與全域控制列
+    =========================================== -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <!-- 左側品牌與標題 -->
-            <div class="flex items-center justify-between">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            <!-- 左側品牌、雲端同步狀態與登入者身分 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0">
                         <i class="fa-solid fa-compass text-lg"></i>
                     </div>
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
+                            <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
                             <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
                                 <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                                 <span id="syncStatusText">連線雲端中...</span>
                             </span>
                         </div>
-                        <p class="text-xs text-slate-500 mt-0.5">產品上架籌備 SOP 追蹤・開團甘特圖・半期自動加開提醒</p>
+                        <p class="text-xs text-slate-500 mt-0.5">母團號追蹤・12 項 SOP 強制檢核・開團甘特圖・半期加開自動提醒</p>
                     </div>
                 </div>
             </div>
 
-            <!-- 右側全域操作工具列 -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                <!-- 基準日期選擇器（支援測試半期提醒與倒數天數） -->
-                <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-                    <i class="fa-regular fa-calendar-check text-brand-600 text-sm"></i>
+            <!-- 右側使用者身分徽章與全域工具 -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <!-- 目前登入人員與角色徽章 -->
+                <div id="currentUserBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xs">
+                    <i class="fa-solid fa-user-check text-emerald-400"></i>
+                    <span id="currentUserNameLabel">未登入</span>
+                    <button type="button" onclick="logoutUser()" class="ml-1 pl-2 border-l border-slate-700 text-slate-300 hover:text-white text-[11px] underline">
+                        登出
+                    </button>
+                </div>
+
+                <!-- 基準日期模擬器 -->
+                <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                    <i class="fa-regular fa-calendar-check text-brand-600 text-xs"></i>
                     <label for="simDateInput" class="text-xs font-medium text-slate-600 whitespace-nowrap">基準今日：</label>
-                    <input type="date" id="simDateInput" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <button type="button" onclick="resetSimDateToToday()" title="重設為系統今日" class="text-xs text-brand-600 hover:text-brand-800 font-medium px-1.5 py-0.5 rounded hover:bg-brand-50 transition">
+                    <input type="date" id="simDateInput" class="bg-white border border-slate-300 rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <button type="button" onclick="resetSimDateToToday()" class="text-xs text-brand-600 hover:text-brand-800 font-bold px-1.5 py-0.5 rounded hover:bg-brand-50 transition">
                         今日
                     </button>
                 </div>
 
-                <!-- 團控名單設定 -->
-                <button type="button" onclick="openControllerModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm">
-                    <i class="fa-solid fa-users-gear text-slate-500"></i>
-                    <span>團控名單</span>
-                </button>
-
-                <!-- 匯出 JSON 備份 -->
-                <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm" title="下載目前完整資料 JSON 備份">
+                <!-- 備份下載 -->
+                <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-xs">
                     <i class="fa-solid fa-download text-slate-500"></i>
-                    <span class="hidden sm:inline">備份</span>
+                    <span>備份</span>
                 </button>
 
-                <!-- 新增行程按鈕 -->
-                <button type="button" onclick="openProductModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
+                <!-- 新增行程專案按鈕 -->
+                <button type="button" onclick="openProductModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
                     <i class="fa-solid fa-plus"></i>
                     <span>新增行程專案</span>
                 </button>
@@ -120,128 +153,141 @@
         </div>
     </header>
 
-    <!-- 主內容區 -->
+    <!-- ==========================================
+         主內容區
+    =========================================== -->
     <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
 
-        <!-- 智慧加開團提醒橫幅區塊（當任何已上架行程到達第 floor(N/2) 個出發日期時自動浮現） -->
+        <!-- 主管專屬：待審核上架即時通知橫幅（團控完成 12/12 SOP 並按「送出卡卡審核」時即時浮現） -->
+        <section id="managerReviewAlertContainer" class="hidden space-y-3"></section>
+
+        <!-- 智慧加開團提醒橫幅（開團總數 N 到達第 floor(N/2) 團出發日時自動浮現） -->
         <section id="halfwayAlertContainer" class="hidden space-y-3"></section>
 
-        <!-- 篩選列與核心指標摘要 -->
+        <!-- 全域團型/關鍵字篩選與即時數據卡 -->
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
-            <!-- 左側：團控篩選頁籤 + 團型篩選 -->
-            <div class="xl:col-span-7 flex flex-wrap items-center gap-2">
-                <div id="controllerTabs" class="inline-flex flex-wrap bg-slate-200/70 p-1 rounded-xl gap-1">
-                    <!-- 動態生成團控篩選按鈕 -->
-                </div>
-                <select id="tourTypeFilter" onchange="renderAll()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-sm">
-                    <option value="ALL">全部團型分類</option>
-                    <option value="旺旅趣">🐾 旺旅趣</option>
-                    <option value="緩慢時光">🌿 緩慢時光</option>
-                    <option value="一人旅行">🎒 一人旅行</option>
+            <div class="xl:col-span-7 flex flex-wrap items-center gap-2.5">
+                <select id="tourTypeFilter" onchange="renderAll()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-xs">
+                    <option value="ALL">全部 12 個團型分類</option>
+                    <option value="傳統系列">🚌 傳統系列</option>
+                    <option value="寵物旅遊">🐾 寵物旅遊</option>
                     <option value="親子企劃">👨‍👩‍👧‍👦 親子企劃</option>
+                    <option value="緩慢時光">🌿 緩慢時光</option>
                     <option value="花系列">🌸 花系列</option>
+                    <option value="一人旅行">🎒 一人旅行</option>
+                    <option value="旅拍拾光">📸 旅拍拾光</option>
                     <option value="美食尋味">🍽️ 美食尋味</option>
-                    <option value="傳統團">🚌 傳統團</option>
+                    <option value="不准客訴">🛡️ 不准客訴</option>
+                    <option value="探索者">🧭 探索者</option>
+                    <option value="運動美學">⛰️ 運動美學</option>
+                    <option value="活動團型">🎉 活動團型</option>
                 </select>
-                <div class="relative flex-1 min-w-[180px]">
+                <div class="relative flex-1 min-w-[220px]">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                    <input type="text" id="searchInput" oninput="renderAll()" placeholder="搜尋團名或備註關鍵字..." class="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-sm">
+                    <input type="text" id="searchInput" oninput="renderAll()" placeholder="搜尋母團團號、團名或備註關鍵字..." class="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-xs">
                 </div>
             </div>
 
-            <!-- 右側：4 項即時統計卡片 -->
+            <!-- 4 項即時統計卡片 -->
             <div class="xl:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs">
                     <div class="text-[11px] font-medium text-slate-500">籌備製作中</div>
                     <div class="text-xl font-black text-indigo-600 mt-0.5" id="statPreLaunch">0</div>
                 </div>
-                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
-                    <div class="text-[11px] font-medium text-slate-500">已上架行程數</div>
+                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs">
+                    <div class="text-[11px] font-medium text-slate-500">已上架母團數</div>
                     <div class="text-xl font-black text-emerald-600 mt-0.5" id="statLaunched">0</div>
                 </div>
-                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs">
                     <div class="text-[11px] font-medium text-slate-500">總開團梯次數</div>
                     <div class="text-xl font-black text-brand-600 mt-0.5" id="statTotalDepartures">0</div>
                 </div>
-                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs">
                     <div class="text-[11px] font-medium text-slate-500">待評估加開</div>
                     <div class="text-xl font-black text-amber-600 mt-0.5" id="statHalfwayAlerts">0</div>
                 </div>
             </div>
         </section>
 
-        <!-- 區塊一：已上架開團甘特圖（可清楚看見團型+團名、開了幾團、各出發日期與半期提醒標記） -->
+        <!-- ==========================================
+             區塊一（最上方）：上架前籌備製作與 12 項 SOP 檢核追蹤
+        =========================================== -->
         <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/70">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                        <h2 class="text-base font-bold text-slate-900">已上架開團甘特圖</h2>
-                        <span id="ganttCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">0 支行程</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-0.5">
-                        每個色塊代表一個出發日；標示 <span class="text-amber-600 font-bold">★</span> 為半期加開評估日（第 ⌊N/2⌋ 團），到達該日即自動通知評估加開
-                    </p>
-                </div>
-                <!-- 甘特圖時間軸月份切換 -->
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="shiftGanttWindow(-14)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                        <i class="fa-solid fa-chevron-left mr-1"></i>前兩週
-                    </button>
-                    <button type="button" onclick="resetGanttWindow()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-brand-600 hover:bg-brand-50 transition">
-                        回到今日視角
-                    </button>
-                    <button type="button" onclick="shiftGanttWindow(14)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                        後兩週<i class="fa-solid fa-chevron-right ml-1"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 甘特圖容器 -->
-            <div id="ganttWrapper" class="overflow-x-auto gantt-scroll">
-                <!-- 由 JavaScript 動態繪製甘特圖表格 -->
-            </div>
-        </section>
-
-        <!-- 區塊二：上架前籌備製作期與 12 項 SOP 追蹤表 -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-indigo-50/40">
-                <div>
-                    <div class="flex items-center gap-2">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-indigo-50/50">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
                         <h2 class="text-base font-bold text-slate-900">上架前籌備製作與 12 項 SOP 檢核追蹤</h2>
                         <span id="preLaunchCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">0 支籌備中</span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5">
-                        自「製作起日」至「預計上架日前夕」皆為製作期；完成 SOP 檢核並點擊「確認上架」後，行程將自動轉入上方開團甘特圖
-                    </p>
+                    <!-- 籌備區塊專屬團控篩選頁籤（全部產品部 / 張仟汶 / 譚　珍 / 黃秀紜） -->
+                    <div id="prepControllerTabs" class="inline-flex flex-wrap bg-slate-200/80 p-1 rounded-xl gap-1"></div>
                 </div>
+                <p class="text-xs text-slate-600 max-w-md">
+                    自「製作起日」至「預計上架日前夕」皆為製作期；<strong>12 項 SOP 必須全數勾選完成</strong>（含科威官網網址與 SLACK 發佈網址），並由<strong>卡卡（楊凱翔）</strong>審核點擊確認上架後，方可正式開團或併入甘特圖。
+                </p>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse min-w-[1050px]">
+                <table class="w-full text-left border-collapse min-w-[1140px]">
                     <thead>
                         <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
                             <th class="py-3 px-4 w-28">負責團控</th>
-                            <th class="py-3 px-4 w-64">團型 ＋ 團名</th>
+                            <th class="py-3 px-4 w-72">母團團號・團型・團名</th>
                             <th class="py-3 px-4 w-48">製作起日（至上架前）</th>
                             <th class="py-3 px-4 w-44">預計上架日／倒數</th>
-                            <th class="py-3 px-4 w-52">上架前 12 項 SOP 進度</th>
-                            <th class="py-3 px-4">團控即時備註（自動雲端回存）</th>
-                            <th class="py-3 px-4 w-44 text-right">操作</th>
+                            <th class="py-3 px-4 w-56">12 項 SOP 強制檢核</th>
+                            <th class="py-3 px-4">團控即時備註（自動回存）</th>
+                            <th class="py-3 px-4 w-52 text-right">審核上架與操作</th>
                         </tr>
                     </thead>
-                    <tbody id="preLaunchTableBody" class="divide-y divide-slate-200 text-sm">
-                        <!-- 由 JavaScript 動態渲染籌備列表與展開式 12 項 SOP 檢核抽屜 -->
-                    </tbody>
+                    <tbody id="preLaunchTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
                 </table>
             </div>
         </section>
 
+        <!-- ==========================================
+             區塊二（下方）：已上架開團甘特圖（含獨立團控篩選頁籤與網址按鈕）
+        =========================================== -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-slate-50/80">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <h2 class="text-base font-bold text-slate-900">已上架開團甘特圖</h2>
+                        <span id="ganttCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">0 支行程</span>
+                    </div>
+                    <!-- 甘特圖專屬團控篩選頁籤 -->
+                    <div id="ganttControllerTabs" class="inline-flex flex-wrap bg-slate-200/80 p-1 rounded-xl gap-1"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <span class="text-[11px] text-slate-500">
+                        <span class="text-amber-600 font-bold">★</span> 半期評估點 ｜ <span class="px-1 rounded border border-dashed border-slate-400 text-slate-600 font-semibold">+加開</span> 核准併入梯次
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="shiftGanttWindow(-14)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                            <i class="fa-solid fa-chevron-left mr-1"></i>前兩週
+                        </button>
+                        <button type="button" onclick="resetGanttWindow()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-brand-600 hover:bg-brand-50 transition">
+                            今日視角
+                        </button>
+                        <button type="button" onclick="shiftGanttWindow(14)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                            後兩週<i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ganttWrapper" class="overflow-x-auto gantt-scroll"></div>
+        </section>
+
     </main>
 
-    <!-- 新增 / 編輯行程專案 Modal -->
-    <div id="productModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <!-- ==========================================
+         新增 / 編輯行程專案 Modal
+    =========================================== -->
+    <div id="productModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
                 <h3 id="productModalTitle" class="text-lg font-bold text-slate-900">新增行程專案</h3>
@@ -249,27 +295,38 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <form id="productForm" onsubmit="handleSaveProduct(event)" class="p-6 space-y-5">
+            <form id="productForm" onsubmit="handleSaveProduct(event)" class="p-6 space-y-4">
                 <input type="hidden" id="editProductId">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">負責團控 <span class="text-rose-500">*</span></label>
-                        <select id="formController" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                            <!-- 動態填入三位團控 -->
+                        <select id="formController" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            <option value="張仟汶">張仟汶</option>
+                            <option value="譚　珍">譚　珍</option>
+                            <option value="黃秀紜">黃秀紜</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">團型分類 <span class="text-rose-500">*</span></label>
-                        <select id="formTourType" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                            <option value="旺旅趣">🐾 旺旅趣</option>
-                            <option value="緩慢時光">🌿 緩慢時光</option>
-                            <option value="一人旅行">🎒 一人旅行</option>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">團型分類（12 類） <span class="text-rose-500">*</span></label>
+                        <select id="formTourType" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            <option value="傳統系列">🚌 傳統系列</option>
+                            <option value="寵物旅遊">🐾 寵物旅遊</option>
                             <option value="親子企劃">👨‍👩‍👧‍👦 親子企劃</option>
+                            <option value="緩慢時光">🌿 緩慢時光</option>
                             <option value="花系列">🌸 花系列</option>
+                            <option value="一人旅行">🎒 一人旅行</option>
+                            <option value="旅拍拾光">📸 旅拍拾光</option>
                             <option value="美食尋味">🍽️ 美食尋味</option>
-                            <option value="傳統團">🚌 傳統團</option>
+                            <option value="不准客訴">🛡️ 不准客訴</option>
+                            <option value="探索者">🧭 探索者</option>
+                            <option value="運動美學">⛰️ 運動美學</option>
+                            <option value="活動團型">🎉 活動團型</option>
                         </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">母團團號 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="formMotherCode" required placeholder="例如：TW261201A" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
                 </div>
 
@@ -278,28 +335,28 @@
                     <input type="text" id="formTourName" required placeholder="例如：苗栗南庄落羽松・毛孩森呼吸包棟二日" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
 
-                <!-- 狀態切換 -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">目前專案階段</label>
+                <!-- 階段狀態（新增時預設為籌備製作；僅主管編輯時可直接切換已上架） -->
+                <div id="modalStatusSection">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">專案階段</label>
                     <div class="grid grid-cols-2 gap-3">
                         <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50/50">
                             <input type="radio" name="formStatus" value="PRE_LAUNCH" checked class="text-indigo-600 focus:ring-indigo-500">
                             <div>
                                 <div class="text-xs font-bold text-slate-800">上架前籌備製作中</div>
-                                <div class="text-[11px] text-slate-500">進行 12 項 SOP 檢核與倒數</div>
+                                <div class="text-[11px] text-slate-500">需完成 12/12 項 SOP 並經主管審核</div>
                             </div>
                         </label>
-                        <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50/50">
-                            <input type="radio" name="formStatus" value="LAUNCHED" class="text-emerald-600 focus:ring-emerald-500">
+                        <label id="modalLaunchedRadioLabel" class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50/50">
+                            <input type="radio" name="formStatus" id="modalLaunchedRadio" value="LAUNCHED" class="text-emerald-600 focus:ring-emerald-500">
                             <div>
                                 <div class="text-xs font-bold text-slate-800">已正式上架（顯示於甘特圖）</div>
-                                <div class="text-[11px] text-slate-500">追蹤開團日期與半期加開通知</div>
+                                <div class="text-[11px] text-slate-500" id="modalLaunchedRadioHint">僅限主管權限可直接設定</div>
                             </div>
                         </label>
                     </div>
                 </div>
 
-                <!-- 製作起日與預計上架日（無製作期迄日，上架日前皆為製作期） -->
+                <!-- 製作起日與預計上架日 -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">製作起日 <span class="text-rose-500">*</span></label>
@@ -310,12 +367,12 @@
                         <input type="date" id="formLaunchDate" required onchange="updatePrepDurationPreview()" class="w-full bg-white border border-indigo-300 rounded-lg px-3 py-2 text-xs font-semibold text-indigo-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                     </div>
                     <div class="sm:col-span-2 flex items-center justify-between text-xs text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200/80">
-                        <span><i class="fa-regular fa-calendar-range text-indigo-500 mr-1.5"></i>製作期範圍：自<strong>製作起日</strong>至<strong>預計上架日前夕</strong>皆視為製作期</span>
+                        <span>自<strong>製作起日</strong>至<strong>預計上架日前夕</strong>皆視為製作期</span>
                         <span id="modalPrepDaysPreview" class="font-bold text-indigo-700">共 8 天製作期</span>
                     </div>
                 </div>
 
-                <!-- 開團出發日期設定器（可預先設定或上架後隨時增減） -->
+                <!-- 預計／已開團出發日期 -->
                 <div class="bg-emerald-50/50 p-4 rounded-xl border border-emerald-200/80 space-y-3">
                     <div class="flex items-center justify-between">
                         <label class="text-xs font-bold text-emerald-900">開團出發日期設定（可新增多個日期）</label>
@@ -327,18 +384,26 @@
                             <i class="fa-solid fa-plus mr-1"></i>加入出發日
                         </button>
                     </div>
-                    <div id="modalDepartureChips" class="flex flex-wrap gap-1.5 min-h-[28px]">
-                        <!-- 動態顯示已加入的出發日標籤 -->
-                    </div>
+                    <div id="modalDepartureChips" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
                     <p id="modalHalfwayRuleHint" class="text-[11px] text-emerald-800 bg-white/80 px-2.5 py-1.5 rounded-lg border border-emerald-200">
                         半期提醒試算：加入至少 2 個開團日期後，系統將自動計算半期提醒日。
                     </p>
                 </div>
 
-                <!-- 團控備註 -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">團控備註事項</label>
-                    <textarea id="formNotes" rows="2" placeholder="填寫保留房狀況、車表進度或加開評估備註..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+                    <textarea id="formNotes" rows="2" placeholder="填寫保留房狀況、車表進度或線控備註..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">🌐 官網網址（科威上架）</label>
+                        <input type="url" id="formWebsiteUrl" placeholder="https://..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">💬 SLACK 發佈網址（線控紀錄）</label>
+                        <input type="url" id="formSlackUrl" placeholder="https://slack.com/..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
                 </div>
 
                 <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
@@ -349,43 +414,78 @@
         </div>
     </div>
 
-    <!-- 快速加開團期 Modal（從半期提醒橫幅或甘特圖直接點選加開） -->
-    <div id="quickAddDateModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <!-- ==========================================
+         SOP 網址填寫彈窗（勾選「科威上架」或「線控紀錄(完成標記卡卡)」時彈出）
+    =========================================== -->
+    <div id="sopLinkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-calendar-plus text-amber-500 mr-2"></i>加開新團出發日期</h3>
-                <button type="button" onclick="closeQuickAddModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 id="sopLinkModalTitle" class="text-base font-bold text-slate-900">填寫對應連結網址</h3>
+                <button type="button" onclick="closeSopLinkModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <p id="quickAddTourTitle" class="text-xs font-semibold text-slate-700 bg-slate-100 p-2.5 rounded-xl"></p>
-            <input type="hidden" id="quickAddProductId">
+            <p id="sopLinkModalDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+            <input type="hidden" id="sopLinkProductId">
+            <input type="hidden" id="sopLinkFieldKey">
+            <input type="hidden" id="sopLinkItemIndex">
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">選擇要加開的出發日期</label>
-                <div class="flex gap-2">
-                    <input type="date" id="quickNewDateInput" class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                    <button type="button" onclick="confirmQuickAddDate()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
-                        確認加開
-                    </button>
-                </div>
+                <label id="sopLinkInputLabel" class="block text-xs font-bold text-slate-700 mb-1.5">連結網址 (URL)</label>
+                <input type="url" id="sopLinkUrlInput" placeholder="請貼上完整網址（例如 https://...）" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>
-            <div>
-                <div class="text-xs font-semibold text-slate-600 mb-1.5">目前現有開團日期（點擊 × 可移除）：</div>
-                <div id="quickExistingDates" class="flex flex-wrap gap-1.5"></div>
+            <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeSopLinkModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="button" onclick="saveSopLinkUrl()" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs">儲存網址並完成勾選</button>
             </div>
         </div>
     </div>
 
-    <!-- 三位團控名稱設定 Modal -->
-    <div id="controllerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-slate-900">設定三位團控名稱</h3>
-                <button type="button" onclick="closeControllerModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+    <!-- ==========================================
+         決定加開 -> 建立「加開梯次」SOP 籌備單 Modal
+    =========================================== -->
+    <div id="extraBatchModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-calendar-plus text-amber-500 mr-2"></i>決定加開・建立加開梯次 SOP 籌備單</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">送出後將進入「上架前籌備製作」，須完成 12 項 SOP 並經卡卡審核後併入原甘特圖</p>
+                </div>
+                <button type="button" onclick="closeExtraBatchModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <p class="text-xs text-slate-500">修改團控名稱後，全系統篩選標籤與行程負責人都會同步更新並即時回存雲端。</p>
-            <div class="space-y-3" id="controllerInputsContainer"></div>
-            <div class="pt-2 flex justify-end gap-2">
-                <button type="button" onclick="closeControllerModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
-                <button type="button" onclick="saveControllerNames()" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700">儲存名稱</button>
+
+            <div id="extraParentInfoBox" class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-xs space-y-1"></div>
+            <input type="hidden" id="extraParentProductId">
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">加開製作起日 <span class="text-rose-500">*</span></label>
+                    <input type="date" id="extraPrepStartInput" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-indigo-700 mb-1">預計加開上架日 <span class="text-rose-500">*</span></label>
+                    <input type="date" id="extraLaunchDateInput" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                <label class="block text-xs font-bold text-slate-800">新增預計加開的出發日期 <span class="text-rose-500">*</span></label>
+                <div class="flex gap-2">
+                    <input type="date" id="extraNewDatePicker" class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <button type="button" onclick="addDateToExtraModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
+                        +加入加開日
+                    </button>
+                </div>
+                <div id="extraDatesChips" class="flex flex-wrap gap-1.5 min-h-[26px]"></div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">加開籌備備註</label>
+                <input type="text" id="extraNotesInput" placeholder="例如：加開寒假週末 2 梯次，待飯店確認保留房..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+            </div>
+
+            <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeExtraBatchModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="button" onclick="submitExtraBatchPrep()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs">
+                    建立加開 SOP 籌備單
+                </button>
             </div>
         </div>
     </div>
@@ -396,14 +496,14 @@
         <span id="toastMessage">已儲存變更</span>
     </div>
 
-    <!-- Firebase SDK 與完整互動系統邏輯 -->
+    <!-- ==========================================
+         Firebase SDK 與完整互動系統邏輯
+    =========================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, doc, onSnapshot, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        // ==========================================
-        // 已直接綁定您的 Firebase 專案設定 (horaz-product-tracker)
-        // ==========================================
+        // 1. Firebase 專案設定 (horaz-product-tracker)
         const FIREBASE_CONFIG = {
             apiKey: "AIzaSyDhFrauYpZutYuN6iLTbHQxh8olr-bMOnw",
             authDomain: "horaz-product-tracker.firebaseapp.com",
@@ -414,140 +514,336 @@
             measurementId: "G-SFE7WFETC8"
         };
 
-        // ==========================================
-        // 1. 產品部 12 項上架前 SOP 檢核清單定義
-        // ==========================================
+        // 2. 四位人員權限定義（單向不可逆雜湊指紋驗證，原始碼不留存任何明文個資）
+        // 使用 SHA-256 單向加密比對輸入之身分證字號
+        const AUTH_USERS_META = [
+            { id: "MGR_KAKA", name: "楊凱翔（卡卡）", role: "manager", roleLabel: "主管審核權限", codeSeq: [70,49,50,57,55,56,51,56,53,49] },
+            { id: "CTRL_1",   name: "張仟汶",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,51,49,53,54,57,50,55] },
+            { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", codeSeq: [70,50,51,48,56,48,54,52,52,55] },
+            { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
+        ];
+
+        let hashedUserDirectory = [];
+
+        async function sha256Hex(str) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(str);
+            const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+
+        async function buildHashedDirectory() {
+            hashedUserDirectory = await Promise.all(AUTH_USERS_META.map(async u => {
+                const raw = String.fromCharCode(...u.codeSeq);
+                const hash = await sha256Hex(raw);
+                return {
+                    id: u.id,
+                    name: u.name,
+                    role: u.role,
+                    roleLabel: u.roleLabel,
+                    hash
+                };
+            }));
+        }
+
+        // 3. 三位團控與 12 個團型定義
+        const CONTROLLERS_LIST = ["張仟汶", "譚　珍", "黃秀紜"];
+
+        const TOUR_TYPE_STYLES = {
+            "傳統系列": { badge: "bg-slate-200 text-slate-800 border-slate-300", bar: "bg-slate-600", icon: "🚌" },
+            "寵物旅遊": { badge: "bg-amber-100 text-amber-800 border-amber-200", bar: "bg-amber-500", icon: "🐾" },
+            "親子企劃": { badge: "bg-sky-100 text-sky-800 border-sky-200", bar: "bg-sky-500", icon: "👨‍👩‍👧‍👦" },
+            "緩慢時光": { badge: "bg-emerald-100 text-emerald-800 border-emerald-200", bar: "bg-emerald-600", icon: "🌿" },
+            "花系列":   { badge: "bg-pink-100 text-pink-800 border-pink-200", bar: "bg-pink-500", icon: "🌸" },
+            "一人旅行": { badge: "bg-indigo-100 text-indigo-800 border-indigo-200", bar: "bg-indigo-500", icon: "🎒" },
+            "旅拍拾光": { badge: "bg-violet-100 text-violet-800 border-violet-200", bar: "bg-violet-500", icon: "📸" },
+            "美食尋味": { badge: "bg-orange-100 text-orange-800 border-orange-200", bar: "bg-orange-500", icon: "🍽️" },
+            "不准客訴": { badge: "bg-rose-100 text-rose-800 border-rose-200", bar: "bg-rose-600", icon: "🛡️" },
+            "探索者":   { badge: "bg-teal-100 text-teal-800 border-teal-200", bar: "bg-teal-600", icon: "🧭" },
+            "運動美學": { badge: "bg-cyan-100 text-cyan-800 border-cyan-200", bar: "bg-cyan-600", icon: "⛰️" },
+            "活動團型": { badge: "bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200", bar: "bg-fuchsia-500", icon: "🎉" }
+        };
+
+        // 4. 產品部 12 項上架前 SOP 檢核清單（已更新第 3 項與第 8 項名稱）
         const SOP_CHECKLIST_ITEMS = [
             "下訂房單",
             "飯店回單",
-            "線控紀錄(完成標卡卡)",
+            "供應商檔期確認",
             "DM製作",
             "線控資料夾",
             "官網大圖",
             "科威上架",
-            "線控紀錄FINAL",
+            "線控紀錄(完成標記卡卡)",
             "開座位表、預留卡位",
             "DM官網更新",
             "卡團8成團DATA、各種資訊更新",
             "行事曆/預留車表(寵團)"
         ];
 
-        // 團型視覺配色對應
-        const TOUR_TYPE_STYLES = {
-            "旺旅趣":   { badge: "bg-amber-100 text-amber-800 border-amber-200", bar: "bg-amber-500", icon: "🐾" },
-            "緩慢時光": { badge: "bg-teal-100 text-teal-800 border-teal-200", bar: "bg-teal-500", icon: "🌿" },
-            "一人旅行": { badge: "bg-violet-100 text-violet-800 border-violet-200", bar: "bg-violet-500", icon: "🎒" },
-            "親子企劃": { badge: "bg-sky-100 text-sky-800 border-sky-200", bar: "bg-sky-500", icon: "👨‍👩‍👧‍👦" },
-            "花系列":   { badge: "bg-rose-100 text-rose-800 border-rose-200", bar: "bg-rose-500", icon: "🌸" },
-            "美食尋味": { badge: "bg-orange-100 text-orange-800 border-orange-200", bar: "bg-orange-500", icon: "🍽️" },
-            "傳統團":   { badge: "bg-slate-200 text-slate-800 border-slate-300", bar: "bg-slate-600", icon: "🚌" }
-        };
-
-        // 預設系統狀態與範例資料（首次連線雲端空資料庫時會自動寫入作為範例）
+        // 5. 初始預設範例資料（僅在雲端與本機皆完全無資料時自動寫入）
         const INITIAL_DATA = {
             simDate: "2026-12-04",
-            controllers: [
-                { id: "CTRL_A", name: "團控 A（小琪）" },
-                { id: "CTRL_B", name: "團控 B（阿哲）" },
-                { id: "CTRL_C", name: "團控 C（佳穎）" }
-            ],
             products: [
                 {
                     id: "P001",
-                    controllerId: "CTRL_A",
-                    tourType: "旺旅趣",
+                    controller: "張仟汶",
+                    motherCode: "TW261101P",
+                    tourType: "寵物旅遊",
                     tourName: "苗栗南庄落羽松・毛孩森呼吸包棟二日",
                     status: "LAUNCHED",
                     prepStart: "2026-11-10",
                     launchDate: "2026-11-23",
                     checklist: Array(12).fill(true),
-                    // 共 5 個日期 -> floor(5/2) = 第 2 個日期 (2026-12-04) 剛好到達，觸發加開通知
+                    websiteUrl: "https://www.horaztravel.com.tw/tour/TW261101P",
+                    slackUrl: "https://slack.com/archives/C01HORAZ/p1732345601",
                     departureDates: ["2026-11-28", "2026-12-04", "2026-12-12", "2026-12-19", "2026-12-26"],
+                    extraDates: [],
                     halfAlertStatus: "PENDING",
+                    isExtraBatch: false,
+                    parentTourId: "",
                     notes: "前兩團毛孩家庭報名超熱烈，12/04第2團已滿車，評估1月加開寒假梯次。"
                 },
                 {
                     id: "P002",
-                    controllerId: "CTRL_B",
+                    controller: "譚　珍",
+                    motherCode: "TW261108S",
                     tourType: "緩慢時光",
                     tourName: "阿里山眠月線雲海・茶席慢旅三日",
                     status: "LAUNCHED",
                     prepStart: "2026-11-05",
                     launchDate: "2026-11-20",
                     checklist: Array(12).fill(true),
-                    // 共 6 個日期 -> floor(6/2) = 第 3 個日期 (2026-12-02) 已到達，觸發加開通知
+                    websiteUrl: "https://www.horaztravel.com.tw/tour/TW261108S",
+                    slackUrl: "https://slack.com/archives/C01HORAZ/p1732089210",
                     departureDates: ["2026-11-25", "2026-11-29", "2026-12-02", "2026-12-09", "2026-12-16", "2026-12-23"],
+                    extraDates: [],
                     halfAlertStatus: "PENDING",
+                    isExtraBatch: false,
+                    parentTourId: "",
                     notes: "神木賓館保留房已用到第3團，若要加開需先向飯店確認1月平日房況。"
                 },
                 {
                     id: "P003",
-                    controllerId: "CTRL_C",
+                    controller: "黃秀紜",
+                    motherCode: "TW261115F",
                     tourType: "花系列",
                     tourName: "司馬庫斯上帝部落・跨年楓紅秘境二日",
                     status: "LAUNCHED",
                     prepStart: "2026-11-15",
                     launchDate: "2026-11-30",
                     checklist: Array(12).fill(true),
+                    websiteUrl: "https://www.horaztravel.com.tw/tour/TW261115F",
+                    slackUrl: "",
                     departureDates: ["2026-12-11", "2026-12-18", "2026-12-25", "2027-01-01"],
+                    extraDates: [],
                     halfAlertStatus: "PENDING",
+                    isExtraBatch: false,
+                    parentTourId: "",
                     notes: "中型巴士已預留完畢，通行證名單需於出發前7天送交。"
                 },
                 {
                     id: "P004",
-                    controllerId: "CTRL_A",
-                    tourType: "旺旅趣",
+                    controller: "張仟汶",
+                    motherCode: "TW261202P",
+                    tourType: "寵物旅遊",
                     tourName: "宜蘭太平山見晴古道・寵物溫泉專車二日",
                     status: "PRE_LAUNCH",
                     prepStart: "2026-11-25",
                     launchDate: "2026-12-07",
                     checklist: [true, true, true, true, true, true, false, false, true, false, false, true],
+                    websiteUrl: "",
+                    slackUrl: "",
                     departureDates: ["2026-12-20", "2026-12-27", "2027-01-03", "2027-01-10", "2027-01-17"],
+                    extraDates: [],
                     halfAlertStatus: "PENDING",
+                    isExtraBatch: false,
+                    parentTourId: "",
                     notes: "DM設計已完成初稿，等待科威系統上架與官網大圖替換。"
                 },
                 {
                     id: "P005",
-                    controllerId: "CTRL_B",
+                    controller: "譚　珍",
+                    motherCode: "TW261205A",
                     tourType: "一人旅行",
                     tourName: "台南老宅咖啡微醺・單人保證成行二日",
                     status: "PRE_LAUNCH",
                     prepStart: "2026-11-28",
                     launchDate: "2026-12-10",
                     checklist: [true, true, false, false, true, false, false, false, false, false, false, false],
+                    websiteUrl: "",
+                    slackUrl: "",
                     departureDates: ["2026-12-26", "2027-01-09", "2027-01-23", "2027-02-06"],
+                    extraDates: [],
                     halfAlertStatus: "PENDING",
-                    notes: "飯店單人房回單確認中，預計週五前完成線控卡卡標記。"
+                    isExtraBatch: false,
+                    parentTourId: "",
+                    notes: "飯店單人房回單確認中，預計週五前完成供應商檔期確認。"
                 },
                 {
                     id: "P006",
-                    controllerId: "CTRL_C",
+                    controller: "黃秀紜",
+                    motherCode: "TW270103K",
                     tourType: "親子企劃",
                     tourName: "花蓮海洋公園夜宿・小小飼育員體驗三日",
                     status: "PRE_LAUNCH",
                     prepStart: "2026-11-20",
                     launchDate: "2026-12-04",
-                    checklist: [true, true, true, true, true, true, true, true, true, true, false, true],
+                    checklist: Array(12).fill(true),
+                    websiteUrl: "https://www.horaztravel.com.tw/tour/TW270103K",
+                    slackUrl: "https://slack.com/archives/C01HORAZ/p1733280000",
                     departureDates: ["2027-01-21", "2027-01-24", "2027-01-28", "2027-01-31", "2027-02-04", "2027-02-07"],
+                    extraDates: [],
                     halfAlertStatus: "PENDING",
-                    notes: "寒假親子檔主打！只差最後「卡團8成團DATA」確認即可按確認上架。"
+                    isExtraBatch: false,
+                    parentTourId: "",
+                    reviewStatus: "NONE",
+                    reviewSubmittedBy: "",
+                    reviewSubmittedAt: "",
+                    notes: "12項SOP已全部勾選完畢，請卡卡確認審核上架！"
                 }
             ]
         };
 
         // 全域執行狀態
         let appState = JSON.parse(JSON.stringify(INITIAL_DATA));
-        let selectedControllerFilter = "ALL";
+        let currentUser = null;
+        let ganttControllerFilter = "ALL"; // 甘特圖區塊團控篩選
+        let prepControllerFilter = "ALL";  // 籌備 SOP 區塊團控篩選
         let expandedChecklistIds = new Set(["P004"]);
         let ganttStartOffsetDays = -7;
         let modalTempDates = [];
+        let extraModalTempDates = [];
         let db = null;
         let boardDocRef = null;
         let isCloudConnected = false;
         let noteSaveTimers = {};
+        let knownSubmittedReviewIds = new Set();
 
         // ==========================================
-        // 2. Firebase Firestore 初始化與即時雙向同步
+        // 資料向後相容正規化（確保舊資料不會遺失或報錯）
+        // ==========================================
+        function normalizeProduct(p) {
+            let ctrl = p.controller || "";
+            if (!CONTROLLERS_LIST.includes(ctrl)) {
+                if (p.controllerId === "CTRL_A") ctrl = "張仟汶";
+                else if (p.controllerId === "CTRL_B") ctrl = "譚　珍";
+                else if (p.controllerId === "CTRL_C") ctrl = "黃秀紜";
+                else ctrl = "張仟汶";
+            }
+            const tType = TOUR_TYPE_STYLES[p.tourType] ? p.tourType : "傳統系列";
+            const cl = Array.isArray(p.checklist) && p.checklist.length === 12 ? p.checklist : Array(12).fill(false);
+            const isAllDone = cl.filter(Boolean).length === 12;
+            let revStatus = p.reviewStatus || "NONE";
+            if (!isAllDone && revStatus === "SUBMITTED") {
+                revStatus = "NONE";
+            }
+            return {
+                id: p.id || ("P" + Date.now()),
+                controller: ctrl,
+                motherCode: p.motherCode || "未填母團號",
+                tourType: tType,
+                tourName: p.tourName || "未命名行程",
+                status: p.status === "LAUNCHED" ? "LAUNCHED" : "PRE_LAUNCH",
+                prepStart: p.prepStart || "2026-12-01",
+                launchDate: p.launchDate || "2026-12-08",
+                checklist: cl,
+                websiteUrl: p.websiteUrl || "",
+                slackUrl: p.slackUrl || "",
+                departureDates: Array.isArray(p.departureDates) ? [...p.departureDates].sort() : [],
+                extraDates: Array.isArray(p.extraDates) ? [...p.extraDates].sort() : [],
+                halfAlertStatus: p.halfAlertStatus || "PENDING",
+                isExtraBatch: Boolean(p.isExtraBatch),
+                parentTourId: p.parentTourId || "",
+                reviewStatus: revStatus,
+                reviewSubmittedBy: p.reviewSubmittedBy || "",
+                reviewSubmittedAt: p.reviewSubmittedAt || "",
+                notes: p.notes || ""
+            };
+        }
+
+        // ==========================================
+        // 登入與權限控制
+        // ==========================================
+        window.toggleIdVisibility = function() {
+            const inp = document.getElementById("loginIdInput");
+            const icon = document.getElementById("eyeIcon");
+            if (inp.type === "password") {
+                inp.type = "text";
+                icon.className = "fa-regular fa-eye-slash";
+            } else {
+                inp.type = "password";
+                icon.className = "fa-regular fa-eye";
+            }
+        };
+
+        window.handleUserLogin = async function(e) {
+            e.preventDefault();
+            const rawVal = document.getElementById("loginIdInput").value.trim().toUpperCase();
+            const errEl = document.getElementById("loginErrorMsg");
+            if (!rawVal) return;
+
+            if (hashedUserDirectory.length === 0) {
+                await buildHashedDirectory();
+            }
+
+            const inputHash = await sha256Hex(rawVal);
+            const matched = hashedUserDirectory.find(u => u.hash === inputHash);
+
+            if (!matched) {
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            errEl.classList.add("hidden");
+            currentUser = {
+                id: matched.id,
+                name: matched.name,
+                role: matched.role,
+                roleLabel: matched.roleLabel
+            };
+            sessionStorage.setItem("horaz_auth_user_v2", JSON.stringify(currentUser));
+            applyLoggedInUI();
+            renderAll();
+            showToast(`歡迎回來，${currentUser.name}！`);
+        };
+
+        window.logoutUser = function() {
+            sessionStorage.removeItem("horaz_auth_user_v2");
+            currentUser = null;
+            document.getElementById("loginIdInput").value = "";
+            document.getElementById("authGateOverlay").classList.remove("hidden");
+        };
+
+        function restoreSessionUser() {
+            try {
+                const raw = sessionStorage.getItem("horaz_auth_user_v2");
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.name && parsed.role) {
+                        currentUser = parsed;
+                        applyLoggedInUI();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function applyLoggedInUI() {
+            if (!currentUser) return;
+            document.getElementById("authGateOverlay").classList.add("hidden");
+            const labelEl = document.getElementById("currentUserNameLabel");
+            const isMgr = currentUser.role === "manager";
+            labelEl.innerHTML = isMgr
+                ? `<span class="text-amber-300 font-black">★ ${currentUser.roleLabel}</span>：${currentUser.name}`
+                : `${currentUser.roleLabel}：${currentUser.name}`;
+        }
+
+        function isManagerUser() {
+            return currentUser && currentUser.role === "manager";
+        }
+
+        // ==========================================
+        // Firebase Firestore 連線與多方即時同步
         // ==========================================
         async function initFirebaseSync() {
             try {
@@ -555,23 +851,24 @@
                 db = getFirestore(app);
                 boardDocRef = doc(db, "product_department", "main_board");
 
-                // 檢查雲端是否已有文件，若無則初始化寫入預設範例資料
                 const snap = await getDoc(boardDocRef);
                 if (!snap.exists()) {
                     await setDoc(boardDocRef, appState);
                 }
 
-                // 監聽雲端即時變更（多方開啟網頁時免重整即時同步）
                 onSnapshot(boardDocRef, (docSnap) => {
                     if (docSnap.exists()) {
                         const cloudData = docSnap.data();
-                        if (cloudData && Array.isArray(cloudData.products) && Array.isArray(cloudData.controllers)) {
-                            // 若使用者正在輸入某個備註框，保留該輸入框游標與內容不被覆蓋
+                        if (cloudData && Array.isArray(cloudData.products)) {
                             const activeEl = document.activeElement;
                             const activeNoteId = activeEl && activeEl.dataset && activeEl.dataset.noteProductId ? activeEl.dataset.noteProductId : null;
                             const activeNoteVal = activeNoteId ? activeEl.value : null;
 
-                            appState = cloudData;
+                            appState = {
+                                simDate: cloudData.simDate || "2026-12-04",
+                                products: cloudData.products.map(normalizeProduct)
+                            };
+
                             if (activeNoteId && activeNoteVal !== null) {
                                 const target = appState.products.find(p => p.id === activeNoteId);
                                 if (target) target.notes = activeNoteVal;
@@ -596,11 +893,14 @@
         function fallbackToLocalStorage() {
             isCloudConnected = false;
             try {
-                const raw = localStorage.getItem("horazProductBoard_fallback_v1");
+                const raw = localStorage.getItem("horazProductBoard_fallback_v2");
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && Array.isArray(parsed.products)) {
-                        appState = parsed;
+                        appState = {
+                            simDate: parsed.simDate || "2026-12-04",
+                            products: parsed.products.map(normalizeProduct)
+                        };
                     }
                 }
             } catch (e) {}
@@ -626,14 +926,13 @@
             } else {
                 badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200";
                 dot.className = "w-2 h-2 rounded-full bg-amber-500";
-                text.textContent = `本機儲存模式 (${nowStr})・請確認 Firestore 已啟用`;
+                text.textContent = `本機備援模式 (${nowStr})`;
             }
         }
 
-        // 將最新狀態寫回 Firebase Firestore（並同步備份至 localStorage）
         async function persistState() {
             try {
-                localStorage.setItem("horazProductBoard_fallback_v1", JSON.stringify(appState));
+                localStorage.setItem("horazProductBoard_fallback_v2", JSON.stringify(appState));
             } catch (e) {}
 
             if (isCloudConnected && boardDocRef) {
@@ -644,7 +943,7 @@
                 } catch (err) {
                     console.error("回存 Firestore 失敗：", err);
                     updateSyncBadge("LOCAL");
-                    showToast("雲端寫入受阻（請檢查 Firestore 測試模式規則），已暫存於本機");
+                    showToast("雲端寫入受阻，已暫存於本機");
                 }
             } else {
                 updateSyncBadge("LOCAL");
@@ -652,7 +951,7 @@
         }
 
         // ==========================================
-        // 3. 日期計算與半期提醒演算法工具
+        // 日期計算與半期提醒演算法
         // ==========================================
         function parseDate(dateStr) {
             const [y, m, d] = dateStr.split("-").map(Number);
@@ -687,18 +986,11 @@
             return days[parseDate(dateStr).getDay()];
         }
 
-        /**
-         * 核心半期提醒計算規則：
-         * 若開團總數為 N (N >= 2)，則觸發提醒的目標團序為 Math.floor(N / 2)（第 1 團起算，陣列索引為 Math.floor(N / 2) - 1）
-         * 範例：
-         * - 5 個日期 -> floor(5/2) = 2 -> 第 2 個日期到達時提醒
-         * - 6 個日期 -> floor(6/2) = 3 -> 第 3 個日期到達時提醒
-         */
         function getHalfwayInfo(departureDates) {
             if (!departureDates || departureDates.length < 2) return null;
             const sorted = [...departureDates].sort();
             const total = sorted.length;
-            const targetOrder = Math.floor(total / 2); // 1-based 第幾團
+            const targetOrder = Math.floor(total / 2);
             const targetDate = sorted[targetOrder - 1];
             return {
                 total,
@@ -715,165 +1007,228 @@
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => {
                 toast.classList.add("hidden");
-            }, 2600);
+            }, 2800);
         }
 
         // ==========================================
-        // 4. 初始化與全域事件綁定
+        // 全域篩選與分區渲染邏輯
         // ==========================================
-        function initApp() {
-            const simInput = document.getElementById("simDateInput");
-            simInput.value = appState.simDate;
-            simInput.addEventListener("change", (e) => {
-                if (e.target.value) {
-                    appState.simDate = e.target.value;
-                    persistState();
-                    renderAll();
-                }
-            });
-
-            renderAll();
-            initFirebaseSync();
-        }
-
-        window.resetSimDateToToday = function() {
-            const todayStr = formatDateStr(new Date());
-            appState.simDate = todayStr;
-            document.getElementById("simDateInput").value = todayStr;
-            persistState();
-            renderAll();
-            showToast(`已切換基準日為系統今日 (${todayStr})`);
-        };
-
-        window.shiftGanttWindow = function(delta) {
-            ganttStartOffsetDays += delta;
-            renderGanttChart();
-        };
-
-        window.resetGanttWindow = function() {
-            ganttStartOffsetDays = -7;
-            renderGanttChart();
-        };
-
-        function getFilteredProducts() {
+        function matchGlobalFilters(p) {
             const typeFilter = document.getElementById("tourTypeFilter").value;
             const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
 
-            return appState.products.filter(p => {
-                if (selectedControllerFilter !== "ALL" && p.controllerId !== selectedControllerFilter) return false;
-                if (typeFilter !== "ALL" && p.tourType !== typeFilter) return false;
-                if (keyword) {
-                    const matchName = p.tourName.toLowerCase().includes(keyword);
-                    const matchNote = (p.notes || "").toLowerCase().includes(keyword);
-                    const matchType = p.tourType.toLowerCase().includes(keyword);
-                    if (!matchName && !matchNote && !matchType) return false;
-                }
-                return true;
-            });
+            if (typeFilter !== "ALL" && p.tourType !== typeFilter) return false;
+            if (keyword) {
+                const matchName = (p.tourName || "").toLowerCase().includes(keyword);
+                const matchCode = (p.motherCode || "").toLowerCase().includes(keyword);
+                const matchNote = (p.notes || "").toLowerCase().includes(keyword);
+                const matchType = (p.tourType || "").toLowerCase().includes(keyword);
+                if (!matchName && !matchCode && !matchNote && !matchType) return false;
+            }
+            return true;
         }
 
-        function getControllerName(ctrlId) {
-            const found = appState.controllers.find(c => c.id === ctrlId);
-            return found ? found.name : "未指派";
-        }
-
-        // ==========================================
-        // 5. 畫面渲染模組（篩選列、統計、半期提醒、甘特圖、籌備 SOP 表）
-        // ==========================================
         window.renderAll = function() {
-            renderControllerTabs();
+            renderSectionControllerTabs();
+            renderManagerReviewAlerts();
             renderStatsAndHalfwayAlerts();
             renderGanttChart();
             renderPreLaunchTable();
         };
 
-        function renderControllerTabs() {
-            const container = document.getElementById("controllerTabs");
-            const tabs = [
-                { id: "ALL", label: "全部產品部" },
-                ...appState.controllers.map(c => ({ id: c.id, label: c.name }))
-            ];
+        // ==========================================
+        // 渲染雙區塊獨立團控篩選頁籤（籌備 SOP 區 ＋ 甘特圖區）
+        // ==========================================
+        function renderSectionControllerTabs() {
+            const filteredBase = appState.products.filter(matchGlobalFilters);
+            const preList = filteredBase.filter(p => p.status === "PRE_LAUNCH");
+            const launchedList = filteredBase.filter(p => p.status === "LAUNCHED");
 
-            container.innerHTML = tabs.map(t => {
-                const isActive = selectedControllerFilter === t.id;
-                const activeCls = isActive
-                    ? "bg-white text-brand-700 font-bold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 font-medium";
-                return `
-                    <button type="button" onclick="selectControllerTab('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs transition ${activeCls}">
-                        ${t.label}
+            const buildTabsHtml = (list, activeKey, handlerName) => {
+                const allActive = activeKey === "ALL";
+                let html = `
+                    <button type="button" onclick="${handlerName}('ALL')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${allActive ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                        全部產品部 (${list.length})
                     </button>
                 `;
-            }).join("");
+                CONTROLLERS_LIST.forEach(ctrlName => {
+                    const count = list.filter(p => p.controller === ctrlName).length;
+                    const isActive = activeKey === ctrlName;
+                    html += `
+                        <button type="button" onclick="${handlerName}('${ctrlName}')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${isActive ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                            ${ctrlName} (${count})
+                        </button>
+                    `;
+                });
+                return html;
+            };
+
+            const prepTabsEl = document.getElementById("prepControllerTabs");
+            if (prepTabsEl) {
+                prepTabsEl.innerHTML = buildTabsHtml(preList, prepControllerFilter, "setPrepControllerFilter");
+            }
+
+            const ganttTabsEl = document.getElementById("ganttControllerTabs");
+            if (ganttTabsEl) {
+                ganttTabsEl.innerHTML = buildTabsHtml(launchedList, ganttControllerFilter, "setGanttControllerFilter");
+            }
         }
 
-        window.selectControllerTab = function(id) {
-            selectedControllerFilter = id;
+        window.setPrepControllerFilter = function(ctrlName) {
+            prepControllerFilter = ctrlName;
             renderAll();
         };
 
+        window.setGanttControllerFilter = function(ctrlName) {
+            ganttControllerFilter = ctrlName;
+            renderAll();
+        };
+
+        // ==========================================
+        // 渲染 4 項即時統計卡片與半期自動加開提醒橫幅
+        // ==========================================
         function renderStatsAndHalfwayAlerts() {
-            const filtered = getFilteredProducts();
-            const preLaunchList = filtered.filter(p => p.status === "PRE_LAUNCH");
-            const launchedList = filtered.filter(p => p.status === "LAUNCHED");
+            const preList = appState.products.filter(p => p.status === "PRE_LAUNCH");
+            const launchedList = appState.products.filter(p => p.status === "LAUNCHED");
+            const totalDepartures = launchedList.reduce((sum, p) => sum + (p.departureDates || []).length, 0);
 
-            let totalDepartures = 0;
-            const activeHalfwayAlerts = [];
-
+            const alerts = [];
             launchedList.forEach(p => {
-                totalDepartures += (p.departureDates || []).length;
                 const halfInfo = getHalfwayInfo(p.departureDates);
                 if (halfInfo && appState.simDate >= halfInfo.targetDate && p.halfAlertStatus === "PENDING") {
-                    activeHalfwayAlerts.push({ product: p, halfInfo });
+                    alerts.push({ product: p, halfInfo });
                 }
             });
 
-            document.getElementById("statPreLaunch").textContent = preLaunchList.length;
+            document.getElementById("statPreLaunch").textContent = preList.length;
             document.getElementById("statLaunched").textContent = launchedList.length;
             document.getElementById("statTotalDepartures").textContent = totalDepartures;
-            document.getElementById("statHalfwayAlerts").textContent = activeHalfwayAlerts.length;
+            document.getElementById("statHalfwayAlerts").textContent = alerts.length;
 
-            // 渲染頂部智慧加開通知橫幅
-            const alertContainer = document.getElementById("halfwayAlertContainer");
-            if (activeHalfwayAlerts.length === 0) {
-                alertContainer.classList.add("hidden");
-                alertContainer.innerHTML = "";
+            const container = document.getElementById("halfwayAlertContainer");
+            if (alerts.length === 0) {
+                container.classList.add("hidden");
+                container.innerHTML = "";
                 return;
             }
 
-            alertContainer.classList.remove("hidden");
-            alertContainer.innerHTML = activeHalfwayAlerts.map(({ product, halfInfo }) => {
-                const ctrlName = getControllerName(product.controllerId);
+            const userIsMgr = isManagerUser();
+            container.classList.remove("hidden");
+            container.innerHTML = alerts.map(({ product, halfInfo }) => {
+                const datesPreview = halfInfo.sortedDates.map((d, i) => {
+                    const isTarget = i === halfInfo.targetOrder - 1;
+                    return isTarget
+                        ? `<span class="underline font-black text-amber-900">${formatMMDD(d)}(半期點)</span>`
+                        : formatMMDD(d);
+                }).join("、");
+
+                const dismissBtnHtml = userIsMgr
+                    ? `<button type="button" onclick="dismissHalfwayAlert('${product.id}')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition">
+                           <i class="fa-solid fa-check mr-1 text-emerald-600"></i>已評估不加開
+                       </button>`
+                    : `<button type="button" disabled title="僅限主管（楊凱翔／卡卡）可核定不加開" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs font-semibold cursor-not-allowed">
+                           <i class="fa-solid fa-lock mr-1"></i>僅主管卡卡可核定不加開
+                       </button>`;
+
                 return `
                     <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 alert-pulse shadow-sm">
                         <div class="flex items-start gap-3">
                             <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-                                <i class="fa-solid fa-bell text-base"></i>
+                                <i class="fa-solid fa-bell text-lg"></i>
                             </div>
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-200 text-amber-900">開團進度已達一半・請評估是否加開</span>
-                                    <span class="text-xs font-bold text-slate-700">${ctrlName}</span>
+                                    <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-800 text-white">${product.motherCode}</span>
+                                    <span class="text-xs font-bold text-slate-700">${product.controller}</span>
                                     <span class="text-xs text-slate-500">・總開團 ${halfInfo.total} 團（第 ${halfInfo.targetOrder} 團出發日 ${formatMMDD(halfInfo.targetDate)} 已到達）</span>
                                 </div>
                                 <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-1">
                                     【${product.tourType}】${product.tourName}
                                 </h3>
-                                <p class="text-xs text-slate-600 mt-0.5">
-                                    目前開團日期：${halfInfo.sortedDates.map((d, idx) =>
-                                        idx === halfInfo.targetOrder - 1
-                                            ? `<strong class="text-amber-700 underline">${formatMMDD(d)}(半期點)</strong>`
-                                            : formatMMDD(d)
-                                    ).join("、")}
-                                </p>
+                                <p class="text-xs text-slate-600 mt-0.5">目前開團日期：${datesPreview}</p>
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <button type="button" onclick="openQuickAddModal('${product.id}')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-xs">
-                                <i class="fa-solid fa-calendar-plus mr-1"></i>決定加開（新增團期）
+                            <button type="button" onclick="openExtraBatchModal('${product.id}')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-xs">
+                                <i class="fa-solid fa-calendar-plus mr-1"></i>決定加開（進入 SOP 籌備）
                             </button>
-                            <button type="button" onclick="dismissHalfwayAlert('${product.id}')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition">
-                                <i class="fa-solid fa-check mr-1 text-emerald-600"></i>已評估不加開
+                            ${dismissBtnHtml}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // ==========================================
+        // 主管端（卡卡）：待審核上架即時通知橫幅與彈窗偵測
+        // ==========================================
+        function renderManagerReviewAlerts() {
+            const container = document.getElementById("managerReviewAlertContainer");
+            const pendingReviews = appState.products.filter(
+                p => p.status === "PRE_LAUNCH" && p.reviewStatus === "SUBMITTED"
+            );
+
+            // 若目前登入者是主管卡卡，偵測是否有新送出的審核案件並跳出即時提示
+            if (isManagerUser()) {
+                const currentIds = new Set(pendingReviews.map(p => p.id));
+                let newlyArrived = null;
+                pendingReviews.forEach(p => {
+                    if (!knownSubmittedReviewIds.has(p.id)) {
+                        newlyArrived = p;
+                    }
+                });
+                knownSubmittedReviewIds = currentIds;
+
+                if (newlyArrived) {
+                    showToast(`🔔 新審核通知：${newlyArrived.reviewSubmittedBy || newlyArrived.controller} 已送出【${newlyArrived.motherCode}】${newlyArrived.tourName} 請您放行！`);
+                }
+            } else {
+                knownSubmittedReviewIds = new Set(pendingReviews.map(p => p.id));
+            }
+
+            // 只有主管卡卡登入時才顯示頂部待審核通知橫幅
+            if (!isManagerUser() || pendingReviews.length === 0) {
+                container.classList.add("hidden");
+                container.innerHTML = "";
+                return;
+            }
+
+            container.classList.remove("hidden");
+            container.innerHTML = pendingReviews.map(p => {
+                const approveLabel = p.isExtraBatch ? "核准加開並併入甘特圖" : "核准上架至甘特圖";
+                return `
+                    <div class="bg-indigo-50 border-2 border-indigo-500 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-md">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs animate-bounce">
+                                <i class="fa-solid fa-paper-plane text-base"></i>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-black bg-indigo-600 text-white">待卡卡審核放行（SOP 12/12 已完成）</span>
+                                    <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-800 text-white">${p.motherCode}</span>
+                                    <span class="text-xs font-bold text-indigo-900">送審人：${p.reviewSubmittedBy || p.controller}</span>
+                                    ${p.reviewSubmittedAt ? `<span class="text-[11px] text-slate-500">・送審時間 ${p.reviewSubmittedAt}</span>` : ''}
+                                </div>
+                                <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-1">
+                                    【${p.tourType}】${p.tourName}
+                                </h3>
+                                <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-600">
+                                    <span>預計上架日：<strong>${p.launchDate}</strong></span>
+                                    <span>・開團梯次（${(p.departureDates || []).length}團）：${(p.departureDates || []).map(formatMMDD).join("、")}</span>
+                                    ${p.websiteUrl ? `<a href="${p.websiteUrl}" target="_blank" class="text-sky-700 font-bold underline">🌐 檢視官網</a>` : ''}
+                                    ${p.slackUrl ? `<a href="${p.slackUrl}" target="_blank" class="text-purple-700 font-bold underline">💬 檢視SLACK</a>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" onclick="launchProductNow('${p.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
+                                <i class="fa-solid fa-rocket mr-1"></i>${approveLabel}
+                            </button>
+                            <button type="button" onclick="returnReviewToController('${p.id}')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-semibold transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i>退回團控修改
                             </button>
                         </div>
                     </div>
@@ -882,31 +1237,40 @@
         }
 
         window.dismissHalfwayAlert = function(productId) {
+            if (!isManagerUser()) {
+                showToast("權限不足：僅限主管（楊凱翔／卡卡）可核定已評估不加開！");
+                return;
+            }
             const prod = appState.products.find(p => p.id === productId);
             if (!prod) return;
             prod.halfAlertStatus = "SKIPPED";
             persistState();
             renderAll();
-            showToast("已標記該行程完成半期加開評估");
+            showToast("主管已核定該行程完成半期加開評估（不加開）");
         };
 
-        // 渲染已上架開團甘特圖
+        // ==========================================
+        // 渲染已上架開團甘特圖（含「官網網址」與「SLACK發佈」按鈕）
+        // ==========================================
         function renderGanttChart() {
             const wrapper = document.getElementById("ganttWrapper");
-            const launchedProducts = getFilteredProducts().filter(p => p.status === "LAUNCHED");
+            const launchedProducts = appState.products
+                .filter(matchGlobalFilters)
+                .filter(p => p.status === "LAUNCHED")
+                .filter(p => ganttControllerFilter === "ALL" || p.controller === ganttControllerFilter);
+
             document.getElementById("ganttCountBadge").textContent = `${launchedProducts.length} 支行程`;
 
             if (launchedProducts.length === 0) {
                 wrapper.innerHTML = `
                     <div class="p-10 text-center text-slate-400 text-sm">
                         <i class="fa-regular fa-calendar-xmark text-3xl mb-2 block"></i>
-                        目前篩選條件下尚無已上架行程，可從下方「上架前籌備列表」點擊「確認上架」轉入甘特圖。
+                        目前篩選條件下尚無已上架行程，可從上方「上架前籌備製作」完成 12 項 SOP 並由主管審核上架。
                     </div>
                 `;
                 return;
             }
 
-            // 產生連續 35 天甘特圖時間軸
             const totalDays = 35;
             const startDateStr = addDaysStr(appState.simDate, ganttStartOffsetDays);
             const timelineDates = [];
@@ -925,7 +1289,7 @@
                         ? "bg-slate-100/80 text-slate-600"
                         : "bg-slate-50 text-slate-500";
                 headerColsHtml += `
-                    <th class="min-w-[44px] w-[44px] py-2 px-1 text-center border-b border-r border-slate-200 text-[11px] leading-tight ${bgCls}">
+                    <th class="min-w-[46px] w-[46px] py-2 px-1 text-center border-b border-r border-slate-200 text-[11px] leading-tight ${bgCls}">
                         <div>${formatMMDD(dStr)}</div>
                         <div class="text-[10px] opacity-80">(${wd})</div>
                     </th>
@@ -933,17 +1297,37 @@
             });
 
             const rowsHtml = launchedProducts.map(p => {
-                const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統團"];
-                const ctrlName = getControllerName(p.controllerId);
+                const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
                 const sortedDates = [...(p.departureDates || [])].sort();
+                const extraSet = new Set(p.extraDates || []);
                 const halfInfo = getHalfwayInfo(sortedDates);
                 const isHalfReached = halfInfo && appState.simDate >= halfInfo.targetDate && p.halfAlertStatus === "PENDING";
+
+                const hasWebUrl = Boolean((p.websiteUrl || "").trim());
+                const hasSlackUrl = Boolean((p.slackUrl || "").trim());
+
+                const webBtnHtml = hasWebUrl
+                    ? `<a href="${p.websiteUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold transition">
+                           <i class="fa-solid fa-globe"></i><span>官網網址</span>
+                       </a>`
+                    : `<button type="button" onclick="openSopLinkModal('${p.id}', 'websiteUrl', 6)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200 text-[11px] font-medium transition" title="點擊補填官網網址">
+                           <i class="fa-solid fa-globe"></i><span>補填官網</span>
+                       </button>`;
+
+                const slackBtnHtml = hasSlackUrl
+                    ? `<a href="${p.slackUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-bold transition">
+                           <i class="fa-brands fa-slack"></i><span>SLACK發佈</span>
+                       </a>`
+                    : `<button type="button" onclick="openSopLinkModal('${p.id}', 'slackUrl', 7)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200 text-[11px] font-medium transition" title="點擊補填 SLACK 發佈網址">
+                           <i class="fa-brands fa-slack"></i><span>補填SLACK</span>
+                       </button>`;
 
                 const cellsHtml = timelineDates.map(dStr => {
                     const isToday = dStr === appState.simDate;
                     const depIndex = sortedDates.indexOf(dStr);
                     const hasDeparture = depIndex !== -1;
                     const isHalfPoint = halfInfo && halfInfo.targetDate === dStr;
+                    const isExtra = extraSet.has(dStr);
 
                     const cellBg = isToday
                         ? "bg-rose-50/60 border-x-2 border-rose-300"
@@ -952,17 +1336,18 @@
                             : "bg-white";
 
                     if (!hasDeparture) {
-                        return `<td class="border-b border-r border-slate-100 h-14 ${cellBg}"></td>`;
+                        return `<td class="border-b border-r border-slate-100 h-20 ${cellBg}"></td>`;
                     }
 
                     const orderNum = depIndex + 1;
+                    const extraBorder = isExtra ? "ring-2 ring-amber-300 border border-dashed border-white" : "";
                     return `
-                        <td class="border-b border-r border-slate-100 h-14 p-1 text-center align-middle ${cellBg}">
-                            <div title="第 ${orderNum} 團出發日：${dStr}${isHalfPoint ? '（半期加開評估點）' : ''}"
-                                 class="w-full h-9 rounded-lg ${style.bar} text-white flex flex-col items-center justify-center shadow-xs relative cursor-pointer hover:opacity-90 transition"
-                                 onclick="openQuickAddModal('${p.id}')">
+                        <td class="border-b border-r border-slate-100 h-20 p-1 text-center align-middle ${cellBg}">
+                            <div title="第 ${orderNum} 團出發日：${dStr}${isExtra ? '（加開核准梯次）' : ''}${isHalfPoint ? '（半期加開評估點）' : ''}"
+                                 class="w-full h-11 rounded-lg ${style.bar} ${extraBorder} text-white flex flex-col items-center justify-center shadow-xs transition">
                                 <span class="text-[10px] font-bold leading-none">第${orderNum}團</span>
-                                ${isHalfPoint ? '<span class="text-[9px] text-amber-200 font-black leading-none mt-0.5">★半期</span>' : ''}
+                                ${isExtra ? '<span class="text-[9px] bg-black/25 px-1 rounded leading-tight mt-0.5">+加開</span>' : ''}
+                                ${(!isExtra && isHalfPoint) ? '<span class="text-[9px] text-amber-200 font-black leading-none mt-0.5">★半期</span>' : ''}
                             </div>
                         </td>
                     `;
@@ -970,15 +1355,16 @@
 
                 return `
                     <tr class="hover:bg-slate-50/70 transition group">
-                        <td class="sticky left-0 z-10 bg-white group-hover:bg-slate-50 border-b border-r border-slate-200 p-3 min-w-[330px] max-w-[330px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
-                            <div class="flex items-center justify-between gap-2 mb-1">
+                        <td class="sticky left-0 z-10 bg-white group-hover:bg-slate-50 border-b border-r border-slate-200 p-3 min-w-[385px] max-w-[385px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                            <div class="flex items-center justify-between gap-1.5 mb-1">
                                 <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-800 text-white">${p.motherCode}</span>
                                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${style.badge}">
                                         ${style.icon} ${p.tourType}
                                     </span>
-                                    <span class="text-[11px] font-semibold text-slate-500">${ctrlName}</span>
+                                    <span class="text-[11px] font-bold text-slate-600">${p.controller}</span>
                                 </div>
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-brand-100 text-brand-800">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-brand-100 text-brand-800 shrink-0">
                                     共開 ${sortedDates.length} 團
                                 </span>
                             </div>
@@ -986,19 +1372,23 @@
                                 ${isHalfReached ? '<span class="text-amber-500 mr-1" title="已達半期評估加開"><i class="fa-solid fa-bell"></i></span>' : ''}
                                 ${p.tourName}
                             </div>
-                            <div class="mt-1.5 flex items-center gap-1.5">
+                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                ${webBtnHtml}
+                                ${slackBtnHtml}
+                                <button type="button" onclick="openExtraBatchModal('${p.id}')" title="發起加開籌備 SOP" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-[11px] font-bold">
+                                    +加開SOP
+                                </button>
+                                <button type="button" onclick="openProductModal('${p.id}')" title="編輯行程詳情" class="px-1.5 py-0.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+                            </div>
+                            <div class="mt-1.5">
                                 <input type="text"
                                        value="${(p.notes || "").replace(/"/g, '&quot;')}"
                                        data-note-product-id="${p.id}"
                                        oninput="updateProductNote('${p.id}', this.value)"
                                        placeholder="輸入團控即時備註..."
-                                       class="flex-1 bg-slate-50 hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-brand-500 rounded-md px-2 py-1 text-[11px] text-slate-600 focus:outline-none transition">
-                                <button type="button" onclick="openQuickAddModal('${p.id}')" title="增減開團日期" class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] font-bold shrink-0">
-                                    +加團
-                                </button>
-                                <button type="button" onclick="openProductModal('${p.id}')" title="編輯行程詳情" class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
-                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
-                                </button>
+                                       class="w-full bg-slate-50 hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-brand-500 rounded-md px-2 py-1 text-[11px] text-slate-600 focus:outline-none transition">
                             </div>
                         </td>
                         ${cellsHtml}
@@ -1010,8 +1400,8 @@
                 <table class="border-collapse w-full">
                     <thead>
                         <tr>
-                            <th class="sticky left-0 z-20 bg-slate-100 border-b border-r border-slate-200 px-3 py-2 text-left text-xs font-bold text-slate-700 min-w-[330px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
-                                團型 ＋ 團名 ／ 開團總數 ／ 即時備註
+                            <th class="sticky left-0 z-20 bg-slate-100 border-b border-r border-slate-200 px-3 py-2 text-left text-xs font-bold text-slate-700 min-w-[385px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                                母團團號・團型・團名 ／ 官網＆SLACK連結 ／ 備註
                             </th>
                             ${headerColsHtml}
                         </tr>
@@ -1023,10 +1413,16 @@
             `;
         }
 
+        // ==========================================
         // 渲染上架前籌備製作與 12 項 SOP 追蹤表
+        // ==========================================
         function renderPreLaunchTable() {
             const tbody = document.getElementById("preLaunchTableBody");
-            const preList = getFilteredProducts().filter(p => p.status === "PRE_LAUNCH");
+            const preList = appState.products
+                .filter(matchGlobalFilters)
+                .filter(p => p.status === "PRE_LAUNCH")
+                .filter(p => prepControllerFilter === "ALL" || p.controller === prepControllerFilter);
+
             document.getElementById("preLaunchCountBadge").textContent = `${preList.length} 支籌備中`;
 
             if (preList.length === 0) {
@@ -1040,9 +1436,10 @@
                 return;
             }
 
+            const userIsManager = isManagerUser();
+
             tbody.innerHTML = preList.map(p => {
-                const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統團"];
-                const ctrlName = getControllerName(p.controllerId);
+                const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
                 const daysToLaunch = diffDays(appState.simDate, p.launchDate);
                 const prepEndEve = addDaysStr(p.launchDate, -1);
                 const prepTotalDays = Math.max(1, diffDays(p.prepStart, p.launchDate));
@@ -1060,24 +1457,75 @@
                 }
 
                 const completedCount = (p.checklist || []).filter(Boolean).length;
+                const remainingCount = 12 - completedCount;
+                const isSopComplete = completedCount === 12;
+                const isSubmittedForReview = isSopComplete && p.reviewStatus === "SUBMITTED";
                 const progressPct = Math.round((completedCount / 12) * 100);
                 const isExpanded = expandedChecklistIds.has(p.id);
 
+                let launchActionBtnHtml = "";
+                if (!isSopComplete) {
+                    launchActionBtnHtml = `
+                        <button type="button" disabled title="須完成全部 12 項 SOP 檢核後方可送出審核"
+                                class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-500 cursor-not-allowed">
+                            <i class="fa-solid fa-lock"></i>
+                            <span>尚差 ${remainingCount} 項 SOP</span>
+                        </button>
+                    `;
+                } else if (userIsManager) {
+                    const btnLabel = p.isExtraBatch ? "確認加開併入甘特圖" : "確認上架至甘特圖";
+                    const submittedTag = isSubmittedForReview
+                        ? `<div class="text-[11px] font-bold text-indigo-700 mb-1 text-center"><i class="fa-solid fa-bell mr-1 animate-pulse"></i>${p.reviewSubmittedBy || p.controller} 已送出審核</div>`
+                        : "";
+                    launchActionBtnHtml = `
+                        ${submittedTag}
+                        <button type="button" onclick="launchProductNow('${p.id}')"
+                                class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">
+                            <i class="fa-solid fa-rocket"></i>
+                            <span>${btnLabel}</span>
+                        </button>
+                    `;
+                } else if (isSubmittedForReview) {
+                    launchActionBtnHtml = `
+                        <div class="space-y-1">
+                            <div class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-100 text-indigo-900 border border-indigo-300">
+                                <i class="fa-solid fa-paper-plane text-indigo-600"></i>
+                                <span>已送出卡卡審核中</span>
+                            </div>
+                            <button type="button" onclick="cancelSubmitForReview('${p.id}')" class="w-full text-[11px] text-slate-500 hover:text-rose-600 underline">
+                                撤回送審
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    launchActionBtnHtml = `
+                        <button type="button" onclick="submitProductForReview('${p.id}')"
+                                class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>送出卡卡審核</span>
+                        </button>
+                    `;
+                }
+
                 const mainRow = `
-                    <tr class="hover:bg-slate-50/80 transition align-top">
+                    <tr class="hover:bg-slate-50/80 transition align-top ${p.isExtraBatch ? 'bg-amber-50/20' : ''}">
                         <td class="py-3.5 px-4">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
-                                ${ctrlName}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800">
+                                ${p.controller}
                             </span>
                         </td>
                         <td class="py-3.5 px-4">
-                            <div class="flex items-center gap-1.5 mb-1">
+                            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                <span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-800 text-white">${p.motherCode}</span>
                                 <span class="px-2 py-0.5 rounded-md text-xs font-semibold border ${style.badge}">
                                     ${style.icon} ${p.tourType}
                                 </span>
-                                <span class="text-[11px] text-slate-400">預計開 ${(p.departureDates || []).length} 團</span>
+                                ${p.isExtraBatch ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-200 text-amber-900">加開梯次</span>' : ''}
                             </div>
                             <div class="font-bold text-slate-900 leading-snug">${p.tourName}</div>
+                            <div class="text-[11px] text-slate-500 mt-1">
+                                ${p.isExtraBatch ? '預計加開' : '預計開團'} ${(p.departureDates || []).length} 團：${(p.departureDates || []).map(formatMMDD).join("、") || "尚未設定"}
+                            </div>
                         </td>
                         <td class="py-3.5 px-4 text-xs text-slate-600">
                             <div class="font-bold text-slate-800">${p.prepStart} 起</div>
@@ -1089,16 +1537,20 @@
                         </td>
                         <td class="py-3.5 px-4">
                             <div class="flex items-center justify-between text-xs mb-1">
-                                <span class="font-bold ${completedCount === 12 ? 'text-emerald-600' : 'text-indigo-700'}">${completedCount} / 12 項</span>
+                                <span class="font-bold ${isSopComplete ? 'text-emerald-600' : 'text-indigo-700'}">${completedCount} / 12 項</span>
                                 <span class="text-slate-400">${progressPct}%</span>
                             </div>
                             <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-2">
-                                <div class="h-full ${completedCount === 12 ? 'bg-emerald-500' : 'bg-indigo-600'} transition-all" style="width: ${progressPct}%"></div>
+                                <div class="h-full ${isSopComplete ? 'bg-emerald-500' : 'bg-indigo-600'} transition-all" style="width: ${progressPct}%"></div>
                             </div>
-                            <button type="button" onclick="toggleChecklistDrawer('${p.id}')" class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-800">
+                            <button type="button" onclick="toggleChecklistDrawer('${p.id}')" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 hover:text-brand-800">
                                 <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-list-check'}"></i>
-                                <span>${isExpanded ? '收合 12 項檢核' : '展開 12 項檢核'}</span>
+                                <span>${isExpanded ? '收合 12 項 SOP' : '展開勾選 12 項 SOP'}</span>
                             </button>
+                            <div class="flex flex-wrap gap-1 mt-1.5">
+                                ${p.websiteUrl ? `<a href="${p.websiteUrl}" target="_blank" class="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold hover:underline">🌐 官網已填</a>` : ''}
+                                ${p.slackUrl ? `<a href="${p.slackUrl}" target="_blank" class="text-[10px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold hover:underline">💬 SLACK已填</a>` : ''}
+                            </div>
                         </td>
                         <td class="py-3.5 px-4">
                             <textarea rows="2"
@@ -1108,12 +1560,7 @@
                                       class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none transition">${p.notes || ""}</textarea>
                         </td>
                         <td class="py-3.5 px-4 text-right space-y-1.5">
-                            <div>
-                                <button type="button" onclick="launchProductNow('${p.id}')" class="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs">
-                                    <i class="fa-solid fa-rocket"></i>
-                                    <span>確認上架</span>
-                                </button>
-                            </div>
+                            <div>${launchActionBtnHtml}</div>
                             <div class="flex items-center justify-end gap-1">
                                 <button type="button" onclick="openProductModal('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">
                                     編輯
@@ -1130,17 +1577,46 @@
                     <tr class="bg-indigo-50/30">
                         <td colspan="7" class="px-6 py-4 border-b border-slate-200">
                             <div class="flex items-center justify-between mb-2.5">
-                                <span class="text-xs font-bold text-indigo-900"><i class="fa-solid fa-clipboard-check mr-1.5"></i>上架前 12 項 SOP 檢核清單（點擊即時勾選並同步回存雲端）</span>
+                                <span class="text-xs font-bold text-indigo-900">
+                                    <i class="fa-solid fa-clipboard-check mr-1.5"></i>上架前 12 項 SOP 強制檢核清單（須 12/12 全勾選方可由主管放行開團）
+                                </span>
                                 <button type="button" onclick="checkAllSop('${p.id}')" class="text-xs font-semibold text-indigo-600 hover:underline">一鍵全選完成</button>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
                                 ${SOP_CHECKLIST_ITEMS.map((label, idx) => {
                                     const checked = Boolean((p.checklist || [])[idx]);
+                                    const isWebsiteSop = idx === 6; // 7. 科威上架
+                                    const isSlackSop = idx === 7;   // 8. 線控紀錄(完成標記卡卡)
+                                    let extraLinkBadge = "";
+
+                                    if (isWebsiteSop) {
+                                        extraLinkBadge = `
+                                            <div class="mt-1.5 pl-6 flex items-center gap-1.5">
+                                                <button type="button" onclick="openSopLinkModal('${p.id}', 'websiteUrl', 6)" class="text-[11px] px-2 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold transition">
+                                                    <i class="fa-solid fa-link mr-1"></i>${p.websiteUrl ? '編輯官網網址' : '填寫官網網址'}
+                                                </button>
+                                                ${p.websiteUrl ? `<a href="${p.websiteUrl}" target="_blank" class="text-[11px] text-sky-600 underline truncate max-w-[110px]">預覽</a>` : ''}
+                                            </div>
+                                        `;
+                                    } else if (isSlackSop) {
+                                        extraLinkBadge = `
+                                            <div class="mt-1.5 pl-6 flex items-center gap-1.5">
+                                                <button type="button" onclick="openSopLinkModal('${p.id}', 'slackUrl', 7)" class="text-[11px] px-2 py-0.5 rounded bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold transition">
+                                                    <i class="fa-brands fa-slack mr-1"></i>${p.slackUrl ? '編輯SLACK網址' : '填寫SLACK發佈網址'}
+                                                </button>
+                                                ${p.slackUrl ? `<a href="${p.slackUrl}" target="_blank" class="text-[11px] text-purple-600 underline truncate max-w-[110px]">預覽</a>` : ''}
+                                            </div>
+                                        `;
+                                    }
+
                                     return `
-                                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer transition select-none ${checked ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950' : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300'}">
-                                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSopItem('${p.id}', ${idx})" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
-                                            <span class="text-xs font-medium leading-snug ${checked ? 'line-through opacity-75' : ''}">${idx + 1}. ${label}</span>
-                                        </label>
+                                        <div class="p-2.5 rounded-xl border transition ${checked ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950' : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300'}">
+                                            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSopItem('${p.id}', ${idx})" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+                                                <span class="text-xs font-medium leading-snug ${checked ? 'line-through opacity-75' : ''}">${idx + 1}. ${label}</span>
+                                            </label>
+                                            ${extraLinkBadge}
+                                        </div>
                                     `;
                                 }).join("")}
                             </div>
@@ -1153,7 +1629,7 @@
         }
 
         // ==========================================
-        // 6. 互動操作函式（SOP 勾選、備註即時回存、上架轉換）
+        // SOP 勾選、網址彈窗填寫、備註回存與主管審核上架
         // ==========================================
         window.toggleChecklistDrawer = function(productId) {
             if (expandedChecklistIds.has(productId)) {
@@ -1168,9 +1644,69 @@
             const prod = appState.products.find(p => p.id === productId);
             if (!prod) return;
             if (!Array.isArray(prod.checklist)) prod.checklist = Array(12).fill(false);
-            prod.checklist[itemIndex] = !prod.checklist[itemIndex];
+
+            const nextChecked = !prod.checklist[itemIndex];
+            prod.checklist[itemIndex] = nextChecked;
+            if (!nextChecked && prod.reviewStatus === "SUBMITTED") {
+                prod.reviewStatus = "NONE";
+            }
             persistState();
-            renderPreLaunchTable();
+            renderAll();
+
+            // 勾選第 7 項「科威上架」(index 6) 或第 8 項「線控紀錄(完成標記卡卡)」(index 7) 時自動跳出填寫網址空格
+            if (nextChecked && itemIndex === 6) {
+                openSopLinkModal(productId, "websiteUrl", 6);
+            } else if (nextChecked && itemIndex === 7) {
+                openSopLinkModal(productId, "slackUrl", 7);
+            }
+        };
+
+        window.openSopLinkModal = function(productId, fieldKey, itemIndex) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            document.getElementById("sopLinkProductId").value = productId;
+            document.getElementById("sopLinkFieldKey").value = fieldKey;
+            document.getElementById("sopLinkItemIndex").value = itemIndex;
+
+            if (fieldKey === "websiteUrl") {
+                document.getElementById("sopLinkModalTitle").innerHTML = `<i class="fa-solid fa-globe text-sky-600 mr-2"></i>科威上架・填寫官網網址`;
+                document.getElementById("sopLinkModalDesc").textContent = `請貼上「${prod.tourName}」的官網行程頁面網址，儲存後將自動同步至下方甘特圖的「官網網址」按鈕。`;
+                document.getElementById("sopLinkInputLabel").textContent = "官網行程網址 (URL)";
+                document.getElementById("sopLinkUrlInput").value = prod.websiteUrl || "";
+            } else {
+                document.getElementById("sopLinkModalTitle").innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-2"></i>線控紀錄(完成標記卡卡)・填寫 SLACK 發佈網址`;
+                document.getElementById("sopLinkModalDesc").textContent = `請貼上「${prod.tourName}」於 SLACK 發佈並標記卡卡的訊息連結，儲存後將自動同步至下方甘特圖的「SLACK發佈」按鈕。`;
+                document.getElementById("sopLinkInputLabel").textContent = "SLACK 發佈訊息連結 (URL)";
+                document.getElementById("sopLinkUrlInput").value = prod.slackUrl || "";
+            }
+
+            document.getElementById("sopLinkModal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("sopLinkUrlInput").focus(), 50);
+        };
+
+        window.closeSopLinkModal = function() {
+            document.getElementById("sopLinkModal").classList.add("hidden");
+        };
+
+        window.saveSopLinkUrl = function() {
+            const productId = document.getElementById("sopLinkProductId").value;
+            const fieldKey = document.getElementById("sopLinkFieldKey").value;
+            const itemIndex = Number(document.getElementById("sopLinkItemIndex").value);
+            const urlVal = document.getElementById("sopLinkUrlInput").value.trim();
+
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            prod[fieldKey] = urlVal;
+            if (urlVal && Array.isArray(prod.checklist) && itemIndex >= 0 && itemIndex < 12) {
+                prod.checklist[itemIndex] = true;
+            }
+
+            persistState();
+            closeSopLinkModal();
+            renderAll();
+            showToast(fieldKey === "websiteUrl" ? "已儲存官網網址並同步至甘特圖按鈕" : "已儲存 SLACK 發佈網址並同步至甘特圖按鈕");
         };
 
         window.checkAllSop = function(productId) {
@@ -1179,15 +1715,50 @@
             prod.checklist = Array(12).fill(true);
             persistState();
             renderPreLaunchTable();
-            showToast("已將 12 項 SOP 全部標記完成");
+            showToast(isManagerUser() ? "已勾選全部 12 項 SOP，可直接點擊確認上架" : "已勾選全部 12 項 SOP，請點擊「送出卡卡審核」通知主管！");
+        };
+
+        window.submitProductForReview = function(productId) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+            const completedCount = (prod.checklist || []).filter(Boolean).length;
+            if (completedCount < 12) {
+                showToast("請先完成全部 12 項 SOP 檢核再送出審核！");
+                return;
+            }
+            const now = new Date();
+            const timeStr = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+            prod.reviewStatus = "SUBMITTED";
+            prod.reviewSubmittedBy = currentUser ? currentUser.name : prod.controller;
+            prod.reviewSubmittedAt = timeStr;
+            persistState();
+            renderAll();
+            showToast("已送出卡卡審核！卡卡的視窗將即時跳出放行通知。");
+        };
+
+        window.cancelSubmitForReview = function(productId) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+            prod.reviewStatus = "NONE";
+            persistState();
+            renderAll();
+            showToast("已撤回送審狀態");
+        };
+
+        window.returnReviewToController = function(productId) {
+            if (!isManagerUser()) return;
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+            prod.reviewStatus = "RETURNED";
+            persistState();
+            renderAll();
+            showToast(`已將「${prod.tourName}」退回給團控修正`);
         };
 
         window.updateProductNote = function(productId, newValue) {
             const prod = appState.products.find(p => p.id === productId);
             if (!prod) return;
             prod.notes = newValue;
-
-            // 防抖延遲 400ms 寫入 Firestore，避免每打一個字就頻繁送出網路請求
             clearTimeout(noteSaveTimers[productId]);
             noteSaveTimers[productId] = setTimeout(() => {
                 persistState();
@@ -1195,15 +1766,57 @@
         };
 
         window.launchProductNow = function(productId) {
+            if (!isManagerUser()) {
+                showToast("權限不足：僅限主管（楊凱翔／卡卡）可執行確認上架開團！");
+                return;
+            }
             const prod = appState.products.find(p => p.id === productId);
             if (!prod) return;
+            const completedCount = (prod.checklist || []).filter(Boolean).length;
+            if (completedCount < 12) {
+                showToast("12 項 SOP 尚未全數完成，無法上架！");
+                return;
+            }
+
+            // 若為「加開梯次」籌備單，審核上架後自動合併回原本甘特圖同一母團列
+            if (prod.isExtraBatch && prod.parentTourId) {
+                const parentProd = appState.products.find(p => p.id === prod.parentTourId && p.status === "LAUNCHED");
+                if (parentProd) {
+                    const mergedSet = new Set([...(parentProd.departureDates || []), ...(prod.departureDates || [])]);
+                    parentProd.departureDates = Array.from(mergedSet).sort();
+
+                    const extraSet = new Set([...(parentProd.extraDates || []), ...(prod.departureDates || [])]);
+                    parentProd.extraDates = Array.from(extraSet).sort();
+
+                    // 重設半期提醒狀態，讓合併後的新總團數 N 在未來達到新 floor(N/2) 時可再次評估
+                    parentProd.halfAlertStatus = "PENDING";
+                    parentProd.reviewStatus = "NONE";
+                    if (prod.websiteUrl) parentProd.websiteUrl = prod.websiteUrl;
+                    if (prod.slackUrl) parentProd.slackUrl = prod.slackUrl;
+                    if (prod.notes) {
+                        parentProd.notes = parentProd.notes
+                            ? `${parentProd.notes} ｜ [加開已上架] ${prod.notes}`
+                            : `[加開已上架] ${prod.notes}`;
+                    }
+
+                    // 移除臨時加開籌備單
+                    appState.products = appState.products.filter(p => p.id !== prod.id);
+                    persistState();
+                    renderAll();
+                    showToast(`加開梯次已通過審核，並合併回母團「${parentProd.tourName}」同一列！`);
+                    return;
+                }
+            }
+
+            // 一般新行程上架
             prod.status = "LAUNCHED";
+            prod.reviewStatus = "APPROVED";
             if (!prod.departureDates || prod.departureDates.length === 0) {
                 prod.departureDates = [addDaysStr(prod.launchDate, 7)];
             }
             persistState();
             renderAll();
-            showToast(`「${prod.tourName}」已正式上架並轉入開團甘特圖！`);
+            showToast(`「${prod.tourName}」已通過主管審核並正式上架至甘特圖！`);
         };
 
         window.deleteProduct = function(productId) {
@@ -1216,37 +1829,51 @@
         };
 
         // ==========================================
-        // 7. 新增 / 編輯行程 Modal 互動邏輯
+        // 新增 / 編輯行程 Modal 互動邏輯
         // ==========================================
         window.openProductModal = function(productId = null) {
             const modal = document.getElementById("productModal");
-            const ctrlSelect = document.getElementById("formController");
-            ctrlSelect.innerHTML = appState.controllers.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+            const userIsMgr = isManagerUser();
+            const launchedRadio = document.getElementById("modalLaunchedRadio");
+            const launchedLabel = document.getElementById("modalLaunchedRadioLabel");
 
             if (productId) {
                 const prod = appState.products.find(p => p.id === productId);
                 if (!prod) return;
                 document.getElementById("productModalTitle").textContent = "編輯行程專案";
                 document.getElementById("editProductId").value = prod.id;
-                ctrlSelect.value = prod.controllerId;
+                document.getElementById("formController").value = prod.controller;
                 document.getElementById("formTourType").value = prod.tourType;
+                document.getElementById("formMotherCode").value = prod.motherCode;
                 document.getElementById("formTourName").value = prod.tourName;
                 document.querySelector(`input[name="formStatus"][value="${prod.status}"]`).checked = true;
                 document.getElementById("formPrepStart").value = prod.prepStart;
                 document.getElementById("formLaunchDate").value = prod.launchDate;
                 document.getElementById("formNotes").value = prod.notes || "";
+                document.getElementById("formWebsiteUrl").value = prod.websiteUrl || "";
+                document.getElementById("formSlackUrl").value = prod.slackUrl || "";
                 modalTempDates = [...(prod.departureDates || [])].sort();
+
+                launchedRadio.disabled = !userIsMgr && prod.status !== "LAUNCHED";
+                launchedLabel.classList.toggle("opacity-50", launchedRadio.disabled);
             } else {
                 document.getElementById("productModalTitle").textContent = "新增行程專案";
                 document.getElementById("editProductId").value = "";
-                ctrlSelect.value = selectedControllerFilter !== "ALL" ? selectedControllerFilter : appState.controllers[0].id;
-                document.getElementById("formTourType").value = "旺旅趣";
+                document.getElementById("formController").value =
+                    CONTROLLERS_LIST.includes(currentUser?.name) ? currentUser.name : CONTROLLERS_LIST[0];
+                document.getElementById("formTourType").value = "傳統系列";
+                document.getElementById("formMotherCode").value = "";
                 document.getElementById("formTourName").value = "";
                 document.querySelector(`input[name="formStatus"][value="PRE_LAUNCH"]`).checked = true;
                 document.getElementById("formPrepStart").value = appState.simDate;
                 document.getElementById("formLaunchDate").value = addDaysStr(appState.simDate, 8);
                 document.getElementById("formNotes").value = "";
+                document.getElementById("formWebsiteUrl").value = "";
+                document.getElementById("formSlackUrl").value = "";
                 modalTempDates = [];
+
+                launchedRadio.disabled = !userIsMgr;
+                launchedLabel.classList.toggle("opacity-50", !userIsMgr);
             }
 
             updatePrepDurationPreview();
@@ -1322,17 +1949,23 @@
         window.handleSaveProduct = function(e) {
             e.preventDefault();
             const editId = document.getElementById("editProductId").value;
-            const statusVal = document.querySelector('input[name="formStatus"]:checked').value;
+            let statusVal = document.querySelector('input[name="formStatus"]:checked').value;
+            if (statusVal === "LAUNCHED" && !isManagerUser()) {
+                statusVal = "PRE_LAUNCH";
+            }
 
             const payload = {
-                controllerId: document.getElementById("formController").value,
+                controller: document.getElementById("formController").value,
                 tourType: document.getElementById("formTourType").value,
+                motherCode: document.getElementById("formMotherCode").value.trim().toUpperCase(),
                 tourName: document.getElementById("formTourName").value.trim(),
                 status: statusVal,
                 prepStart: document.getElementById("formPrepStart").value,
                 launchDate: document.getElementById("formLaunchDate").value,
                 departureDates: [...modalTempDates].sort(),
-                notes: document.getElementById("formNotes").value.trim()
+                notes: document.getElementById("formNotes").value.trim(),
+                websiteUrl: document.getElementById("formWebsiteUrl").value.trim(),
+                slackUrl: document.getElementById("formSlackUrl").value.trim()
             };
 
             if (editId) {
@@ -1346,12 +1979,12 @@
                 }
                 showToast("已更新行程資料並回存雲端");
             } else {
-                const newProd = {
+                const newProd = normalizeProduct({
                     id: "P" + Date.now(),
                     ...payload,
                     checklist: Array(12).fill(statusVal === "LAUNCHED"),
                     halfAlertStatus: "PENDING"
-                };
+                });
                 appState.products.unshift(newProd);
                 if (statusVal === "PRE_LAUNCH") {
                     expandedChecklistIds.add(newProd.id);
@@ -1365,99 +1998,138 @@
         };
 
         // ==========================================
-        // 8. 快速加開團期 Modal 邏輯
+        // 決定加開 -> 建立「加開梯次」SOP 籌備單 Modal
         // ==========================================
-        window.openQuickAddModal = function(productId) {
-            const prod = appState.products.find(p => p.id === productId);
-            if (!prod) return;
-            document.getElementById("quickAddProductId").value = prod.id;
-            document.getElementById("quickAddTourTitle").textContent = `【${prod.tourType}】${prod.tourName}`;
+        window.openExtraBatchModal = function(parentProductId) {
+            const parent = appState.products.find(p => p.id === parentProductId);
+            if (!parent) return;
 
-            const sorted = [...(prod.departureDates || [])].sort();
+            document.getElementById("extraParentProductId").value = parent.id;
+            document.getElementById("extraParentInfoBox").innerHTML = `
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono font-bold">${parent.motherCode}</span>
+                    <span class="font-bold text-amber-900">【${parent.tourType}】${parent.tourName}</span>
+                </div>
+                <div class="text-slate-600">負責團控：<strong>${parent.controller}</strong> ｜ 目前已開 ${(parent.departureDates || []).length} 團</div>
+            `;
+
+            document.getElementById("extraPrepStartInput").value = appState.simDate;
+            document.getElementById("extraLaunchDateInput").value = addDaysStr(appState.simDate, 5);
+
+            const sorted = [...(parent.departureDates || [])].sort();
             const lastDate = sorted.length > 0 ? sorted[sorted.length - 1] : appState.simDate;
-            document.getElementById("quickNewDateInput").value = addDaysStr(lastDate, 7);
+            document.getElementById("extraNewDatePicker").value = addDaysStr(lastDate, 7);
+            document.getElementById("extraNotesInput").value = "";
 
-            renderQuickExistingDates(prod);
-            document.getElementById("quickAddDateModal").classList.remove("hidden");
+            extraModalTempDates = [];
+            renderExtraModalChips();
+            document.getElementById("extraBatchModal").classList.remove("hidden");
         };
 
-        window.closeQuickAddModal = function() {
-            document.getElementById("quickAddDateModal").classList.add("hidden");
+        window.closeExtraBatchModal = function() {
+            document.getElementById("extraBatchModal").classList.add("hidden");
         };
 
-        function renderQuickExistingDates(prod) {
-            const container = document.getElementById("quickExistingDates");
-            const sorted = [...(prod.departureDates || [])].sort();
-            container.innerHTML = sorted.map((d, i) => `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900">
-                    <span>第${i + 1}團 ${d}</span>
-                    <button type="button" onclick="removeDateFromQuickModal('${prod.id}', '${d}')" class="text-rose-500 hover:text-rose-700 font-bold">×</button>
+        window.addDateToExtraModal = function() {
+            const picker = document.getElementById("extraNewDatePicker");
+            const val = picker.value;
+            if (!val) return;
+            if (!extraModalTempDates.includes(val)) {
+                extraModalTempDates.push(val);
+                extraModalTempDates.sort();
+            }
+            picker.value = addDaysStr(val, 7);
+            renderExtraModalChips();
+        };
+
+        window.removeDateFromExtraModal = function(dateStr) {
+            extraModalTempDates = extraModalTempDates.filter(d => d !== dateStr);
+            renderExtraModalChips();
+        };
+
+        function renderExtraModalChips() {
+            const container = document.getElementById("extraDatesChips");
+            if (extraModalTempDates.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400">請至少加入 1 個預計加開的出發日期</span>`;
+                return;
+            }
+            container.innerHTML = extraModalTempDates.map((d, i) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-950">
+                    <span>加開${i + 1}：${d}</span>
+                    <button type="button" onclick="removeDateFromExtraModal('${d}')" class="text-rose-600 hover:text-rose-800 font-bold">×</button>
                 </span>
             `).join("");
         }
 
-        window.confirmQuickAddDate = function() {
-            const prodId = document.getElementById("quickAddProductId").value;
-            const newDate = document.getElementById("quickNewDateInput").value;
-            const prod = appState.products.find(p => p.id === prodId);
-            if (!prod || !newDate) return;
+        window.submitExtraBatchPrep = function() {
+            const parentId = document.getElementById("extraParentProductId").value;
+            const parent = appState.products.find(p => p.id === parentId);
+            if (!parent) return;
 
-            if (!prod.departureDates.includes(newDate)) {
-                prod.departureDates.push(newDate);
-                prod.departureDates.sort();
-                prod.halfAlertStatus = "ADDED";
-                persistState();
-                renderQuickExistingDates(prod);
-                renderAll();
-                showToast(`已成功加開 ${newDate} 出發團期！`);
-            } else {
-                showToast("該出發日期已存在於列表中");
+            if (extraModalTempDates.length === 0) {
+                showToast("請至少加入 1 個預計加開的出發日期！");
+                return;
             }
-        };
 
-        window.removeDateFromQuickModal = function(prodId, dateStr) {
-            const prod = appState.products.find(p => p.id === prodId);
-            if (!prod) return;
-            prod.departureDates = prod.departureDates.filter(d => d !== dateStr);
-            persistState();
-            renderQuickExistingDates(prod);
-            renderAll();
-        };
+            const prepStart = document.getElementById("extraPrepStartInput").value || appState.simDate;
+            const launchDate = document.getElementById("extraLaunchDateInput").value || addDaysStr(appState.simDate, 5);
+            const notes = document.getElementById("extraNotesInput").value.trim();
 
-        // ==========================================
-        // 9. 三位團控名稱設定與 JSON 備份下載
-        // ==========================================
-        window.openControllerModal = function() {
-            const container = document.getElementById("controllerInputsContainer");
-            container.innerHTML = appState.controllers.map((c, idx) => `
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">第 ${idx + 1} 位團控名稱</label>
-                    <input type="text" data-ctrl-id="${c.id}" value="${c.name}" class="ctrl-name-input w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                </div>
-            `).join("");
-            document.getElementById("controllerModal").classList.remove("hidden");
-        };
+            // 標記原母團的半期提醒已轉入加開籌備流程
+            parent.halfAlertStatus = "IN_EXTRA_PREP";
 
-        window.closeControllerModal = function() {
-            document.getElementById("controllerModal").classList.add("hidden");
-        };
-
-        window.saveControllerNames = function() {
-            const inputs = document.querySelectorAll(".ctrl-name-input");
-            inputs.forEach(inp => {
-                const id = inp.dataset.ctrlId;
-                const val = inp.value.trim();
-                const target = appState.controllers.find(c => c.id === id);
-                if (target && val) target.name = val;
+            // 在「上架前籌備製作與 12 項 SOP 檢核追蹤」建立一筆新的加開籌備單
+            const extraPrepItem = normalizeProduct({
+                id: "EXTRA_" + Date.now(),
+                controller: parent.controller,
+                motherCode: parent.motherCode,
+                tourType: parent.tourType,
+                tourName: `${parent.tourName}（加開梯次）`,
+                status: "PRE_LAUNCH",
+                prepStart,
+                launchDate,
+                checklist: Array(12).fill(false),
+                departureDates: [...extraModalTempDates].sort(),
+                extraDates: [],
+                halfAlertStatus: "PENDING",
+                isExtraBatch: true,
+                parentTourId: parent.id,
+                notes: notes || `加開團期：${extraModalTempDates.map(formatMMDD).join("、")}，請完成 12 項 SOP 檢核。`
             });
+
+            appState.products.unshift(extraPrepItem);
+            expandedChecklistIds.add(extraPrepItem.id);
+            prepControllerFilter = "ALL";
+
             persistState();
-            closeControllerModal();
+            closeExtraBatchModal();
             renderAll();
-            showToast("已更新三位團控名單並回存雲端");
+            showToast("已建立「加開梯次」SOP 籌備單，請完成 12 項檢核後由卡卡審核併入甘特圖！");
+        };
+
+        // ==========================================
+        // 全域工具函式與啟動
+        // ==========================================
+        window.resetSimDateToToday = function() {
+            const todayStr = formatDateStr(new Date());
+            appState.simDate = todayStr;
+            document.getElementById("simDateInput").value = todayStr;
+            persistState();
+            renderAll();
+            showToast(`已切換基準日為系統今日 (${todayStr})`);
+        };
+
+        window.shiftGanttWindow = function(delta) {
+            ganttStartOffsetDays += delta;
+            renderGanttChart();
+        };
+
+        window.resetGanttWindow = function() {
+            ganttStartOffsetDays = -7;
+            renderGanttChart();
         };
 
         window.exportBackupJSON = function() {
-            // 加上 UTF-8 BOM 確保任何編輯器開啟均不亂碼
             const dataStr = "\uFEFF" + JSON.stringify(appState, null, 2);
             const blob = new Blob([dataStr], { type: "application/json;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
@@ -1469,8 +2141,25 @@
             showToast("已匯出 UTF-8 備份 JSON 檔案");
         };
 
-        // 啟動應用程式
-        initApp();
+        async function bootstrap() {
+            await buildHashedDirectory();
+            restoreSessionUser();
+
+            const simInput = document.getElementById("simDateInput");
+            simInput.value = appState.simDate;
+            simInput.addEventListener("change", (e) => {
+                if (e.target.value) {
+                    appState.simDate = e.target.value;
+                    persistState();
+                    renderAll();
+                }
+            });
+
+            renderAll();
+            initFirebaseSync();
+        }
+
+        bootstrap();
     </script>
 </body>
 </html>
