@@ -105,14 +105,14 @@
                         <i class="fa-solid fa-compass text-lg"></i>
                     </div>
                     <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-base sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</span>
                             <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
                                 <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                                <span id="syncStatusText">連線雲端中...</span>
+                                <span id="syncStatusText">連線同步中...</span>
                             </span>
                         </div>
-                        <p class="text-xs text-slate-500 mt-0.5">母團號追蹤・12 項 SOP 強制檢核・開團甘特圖・半期加開自動提醒</p>
+                        <p class="text-[11px] text-slate-500">產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台</p>
                     </div>
                 </div>
             </div>
@@ -353,8 +353,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">母團團號 <span class="text-rose-500">*</span></label>
-                        <input type="text" id="formMotherCode" required placeholder="例如：TW261201A" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">母團團號 <span id="formMotherCodeReqMark" class="text-rose-500 hidden">*</span><span id="formMotherCodeOptHint" class="text-[11px] font-normal text-slate-400">（籌備中選填，送審前必填）</span></label>
+                        <input type="text" id="formMotherCode" placeholder="例如：TW261201A" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
                 </div>
 
@@ -368,14 +368,14 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">專案階段</label>
                     <div class="grid grid-cols-2 gap-3">
                         <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50/50">
-                            <input type="radio" name="formStatus" value="PRE_LAUNCH" checked class="text-indigo-600 focus:ring-indigo-500">
+                            <input type="radio" name="formStatus" value="PRE_LAUNCH" checked onchange="syncMotherCodeRequirement()" class="text-indigo-600 focus:ring-indigo-500">
                             <div>
                                 <div class="text-xs font-bold text-slate-800">上架前籌備製作中</div>
-                                <div class="text-[11px] text-slate-500">需完成 12/12 項 SOP 並經主管審核</div>
+                                <div class="text-[11px] text-slate-500">母團團號可先免填，完成 12/12 SOP 後送審</div>
                             </div>
                         </label>
                         <label id="modalLaunchedRadioLabel" class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50/50">
-                            <input type="radio" name="formStatus" id="modalLaunchedRadio" value="LAUNCHED" class="text-emerald-600 focus:ring-emerald-500">
+                            <input type="radio" name="formStatus" id="modalLaunchedRadio" value="LAUNCHED" onchange="syncMotherCodeRequirement()" class="text-emerald-600 focus:ring-emerald-500">
                             <div>
                                 <div class="text-xs font-bold text-slate-800">已正式上架（顯示於甘特圖）</div>
                                 <div class="text-[11px] text-slate-500" id="modalLaunchedRadioHint">僅限主管權限可直接設定</div>
@@ -1596,6 +1596,12 @@
                 showToast("請先完成全部 12 項 SOP 勾選後再送出審核！");
                 return;
             }
+            if (!(prod.motherCode || "").trim()) {
+                showToast("⚠️ 尚未填寫「母團團號」！請先補填母團團號並儲存後再送出審核。");
+                openProductModal(prod.id);
+                setTimeout(() => document.getElementById("formMotherCode")?.focus(), 100);
+                return;
+            }
             const now = new Date();
             const timeStr = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
             prod.reviewStatus = "SUBMITTED";
@@ -1635,6 +1641,12 @@
 
             if (prod.checklist.filter(Boolean).length < 12) {
                 showToast("尚有未完成的 SOP 項目，無法放行上架！");
+                return;
+            }
+            if (!(prod.motherCode || "").trim()) {
+                showToast("⚠️ 尚未填寫「母團團號」，請先補填完整團號後再放行上架！");
+                openProductModal(prod.id);
+                setTimeout(() => document.getElementById("formMotherCode")?.focus(), 100);
                 return;
             }
 
@@ -1927,9 +1939,24 @@
                 modalTempDates = [];
             }
 
+            syncMotherCodeRequirement();
             updatePrepDurationPreview();
             renderModalDepartureChips();
             modal.classList.remove("hidden");
+        };
+
+        window.syncMotherCodeRequirement = function() {
+            const selectedStatus = document.querySelector('input[name="formStatus"]:checked')?.value || "PRE_LAUNCH";
+            const isLaunched = selectedStatus === "LAUNCHED";
+            const inputEl = document.getElementById("formMotherCode");
+            const reqMark = document.getElementById("formMotherCodeReqMark");
+            const optHint = document.getElementById("formMotherCodeOptHint");
+            if (!inputEl) return;
+            inputEl.required = isLaunched;
+            if (reqMark) reqMark.classList.toggle("hidden", !isLaunched);
+            if (optHint) {
+                optHint.textContent = isLaunched ? "（正式上架必填）" : "（籌備中選填，送審上架前必填）";
+            }
         };
 
         window.closeProductModal = function() {
@@ -2000,6 +2027,12 @@
             const slackUrl = (document.getElementById("formSlackUrl").value || "").trim();
             const selectedStatus = document.querySelector('input[name="formStatus"]:checked')?.value || "PRE_LAUNCH";
             const finalStatus = (selectedStatus === "LAUNCHED" && isManager()) ? "LAUNCHED" : "PRE_LAUNCH";
+
+            if (finalStatus === "LAUNCHED" && !motherCode) {
+                showToast("⚠️ 選擇「已正式上架（顯示於甘特圖）」時，必須填寫母團團號！");
+                document.getElementById("formMotherCode")?.focus();
+                return;
+            }
 
             if (editId) {
                 const prod = appState.products.find(p => p.id === editId);
