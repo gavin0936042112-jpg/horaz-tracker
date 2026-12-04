@@ -2238,14 +2238,62 @@
             return `${y}-${mo}-${d}`;
         }
 
+        // RFC 4180 標準表格解析器（支援 CSV 雙引號內含換行符號與 Excel Tab 分隔）
+        function parseSpreadsheetRows(rawText) {
+            const rows = [];
+            let currentRow = [];
+            let currentField = "";
+            let inQuotes = false;
+            const delimiter = rawText.includes("\t") ? "\t" : ",";
+
+            for (let i = 0; i < rawText.length; i++) {
+                const ch = rawText[i];
+                const nextCh = rawText[i + 1];
+
+                if (inQuotes) {
+                    if (ch === '"' && nextCh === '"') {
+                        currentField += '"';
+                        i++;
+                    } else if (ch === '"') {
+                        inQuotes = false;
+                    } else {
+                        currentField += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === delimiter) {
+                        currentRow.push(currentField);
+                        currentField = "";
+                    } else if (ch === "\r" && nextCh === "\n") {
+                        currentRow.push(currentField);
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentField = "";
+                        i++;
+                    } else if (ch === "\n" || ch === "\r") {
+                        currentRow.push(currentField);
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentField = "";
+                    } else {
+                        currentField += ch;
+                    }
+                }
+            }
+            if (currentField.length > 0 || currentRow.length > 0) {
+                currentRow.push(currentField);
+                rows.push(currentRow);
+            }
+            return rows.filter(r => r.some(cell => (cell || "").trim().length > 0));
+        }
+
         window.previewBatchImportData = function() {
             const rawText = document.getElementById("batchImportTextarea").value || "";
-            const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
+            const rows = parseSpreadsheetRows(rawText);
             const mergedMap = new Map();
 
-            lines.forEach((line, idx) => {
-                // 支援 Tab (Excel 直接複製貼上) 或逗號 (CSV) 分隔，保留空白儲存格位置
-                const cols = line.includes("\t") ? line.split("\t") : line.split(",");
+            rows.forEach((cols, idx) => {
                 if (cols.length < 4) return;
 
                 const col0 = (cols[0] || "").trim();
@@ -2257,26 +2305,34 @@
                 const motherCode = col1 || `IMP${Date.now()}${idx}`;
                 const rawType = (cols[2] || "").trim();
                 const tourType = TOUR_TYPE_STYLES[rawType] ? rawType : "傳統系列";
-                const tourName = (cols[3] || "").trim();
+                // 將儲存格內多餘的換行符號整理為單一空格
+                const tourName = (cols[3] || "").replace(/\s*\r?\n\s*/g, " ").trim();
                 if (!tourName) return;
 
-                // 智慧判斷第 5 欄（index 4）是「備註」還是「出發日期」：
-                // 若第 5 欄本身就是日期格式（例如團控沒放備註欄直接放出發日期1），則從第 5 欄起全部視為日期欄；否則第 5 欄為備註，第 6 欄（index 5）起往右每一欄為出發日期
-                const col4Raw = (cols[4] || "").trim();
-                const col4IsDate = Boolean(normalizeDateToken(col4Raw));
-                const notes = col4IsDate ? "" : col4Raw;
-                const dateStartColIdx = col4IsDate ? 4 : 5;
-
+                // 掃描第 5 欄（index 4）起的所有欄位：自動辨識日期欄與文字備註欄
                 const parsedDates = [];
-                for (let c = dateStartColIdx; c < cols.length; c++) {
-                    const cellVal = (cols[c] || "").trim();
+                const noteFragments = [];
+                for (let c = 4; c < cols.length; c++) {
+                    const cellVal = (cols[c] || "").replace(/\s*\r?\n\s*/g, " ").trim();
                     if (!cellVal) continue;
-                    // 每欄預期為單一日期，若單格內仍有多個日期也兼容拆分
-                    cellVal.split(/[\/、,;；\s]+/).forEach(tok => {
+
+                    // 不可包含斜線 '/' 作為分隔符，否則會將 YYYY/MM/DD 切斷成年月日三段
+                    const tokens = cellVal.split(/[、,;；\s]+/).filter(Boolean);
+                    let cellHasDate = false;
+                    tokens.forEach(tok => {
                         const dNorm = normalizeDateToken(tok);
-                        if (dNorm) parsedDates.push(dNorm);
+                        if (dNorm) {
+                            parsedDates.push(dNorm);
+                            cellHasDate = true;
+                        }
                     });
+
+                    // 若該格不是日期且非純金額數字，保留作為備註
+                    if (!cellHasDate && !/^\d+$/.test(cellVal)) {
+                        noteFragments.push(cellVal);
+                    }
                 }
+                const notes = noteFragments.join("｜");
 
                 // 若同一個母團團號在 Excel 裡分成多列，自動合併出發日期
                 if (mergedMap.has(motherCode)) {
