@@ -510,6 +510,34 @@
                 </p>
             </div>
 
+            <!-- 自訂 Slack 發佈文案模板（雲端全產品部共用） -->
+            <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-3.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="slackMessageTemplateInput" class="text-xs font-bold text-purple-950">
+                        <i class="fa-solid fa-pen-nib text-purple-600 mr-1"></i>自訂 Slack 開案通知文案模板（雲端同步共用）
+                    </label>
+                    <button type="button" onclick="resetSlackMessageTemplate()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 text-purple-800 border border-purple-300 text-[11px] font-bold transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i>恢復預設模板
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 text-[11px]">
+                    <span class="text-purple-800 font-semibold mr-1">點擊插入變數：</span>
+                    <button type="button" onclick="insertSlackTemplateVar('{標題}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{標題}</button>
+                    <button type="button" onclick="insertSlackTemplateVar('{負責團控}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{負責團控}</button>
+                    <button type="button" onclick="insertSlackTemplateVar('{團型分類}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{團型分類}</button>
+                    <button type="button" onclick="insertSlackTemplateVar('{母團團號}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{母團團號}</button>
+                    <button type="button" onclick="insertSlackTemplateVar('{行程團名}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{行程團名}</button>
+                    <button type="button" onclick="insertSlackTemplateVar('{預計上架日}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{預計上架日}</button>
+                    <button type="button" onclick="insertSlackTemplateVar('{製作起日}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{製作起日}</button>
+                    <button type="button" onclick="insertSlackTemplateVar('{開團日期}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{開團日期}</button>
+                    <button type="button" onclick="insertSlackTemplateVar('{團控備註}')" class="px-1.5 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 font-mono text-purple-900">{團控備註}</button>
+                </div>
+                <textarea id="slackMessageTemplateInput" rows="7" placeholder="輸入自訂 Slack 發佈文案格式..." class="w-full bg-white border border-purple-300 rounded-xl p-3 text-xs font-mono text-slate-800 leading-relaxed focus:ring-2 focus:ring-purple-500 focus:outline-none"></textarea>
+                <p class="text-[11px] text-purple-800">
+                    💡 提示：Slack 粗體語法請在 <code>*文字*</code> 前後保留半形空格（例如 <code>• *負責團控* ：{負責團控}</code>），即可正常顯示粗體字樣。
+                </p>
+            </div>
+
             <div id="slackTestResultBox" class="hidden rounded-xl p-3 text-xs border"></div>
 
             <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -924,11 +952,24 @@
         };
 
         // 全域執行狀態（Bot Token 已安全儲存於 Cloudflare Worker Secret，前端不留存任何明文金鑰）
+        const DEFAULT_SLACK_TEMPLATE = [
+            "{標題}",
+            "• *負責團控* ：{負責團控}",
+            "• *團型分類* ：{團型分類}",
+            "• *母團團號* ：{母團團號}",
+            "• *行程團名* ： *{行程團名}*",
+            "• *預計上架日* ：{預計上架日}（製作起日：{製作起日}）",
+            "• *開團日期* ：{開團日期}",
+            "• *團控備註* ：{團控備註}",
+            "👉 請相關夥伴與卡卡於此則討論串追蹤後續進度！"
+        ].join("\n");
+
         const DEFAULT_SLACK_CONFIG = {
             workspaceUrl: "https://shallweogo.slack.com",
             channelId: "C0A3CJJLVGT",
             botToken: "",
-            proxyUrl: "https://horaz-slack-proxy.gavin0936042112.workers.dev"
+            proxyUrl: "https://horaz-slack-proxy.gavin0936042112.workers.dev",
+            messageTemplate: DEFAULT_SLACK_TEMPLATE
         };
 
         let appState = JSON.parse(JSON.stringify(INITIAL_DATA));
@@ -2299,10 +2340,11 @@
         // ==========================================
         window.openSlackSettingsModal = function() {
             const cfg = appState.slackConfig || DEFAULT_SLACK_CONFIG;
-            document.getElementById("slackWorkspaceInput").value = cfg.workspaceUrl || "https://horaz.slack.com";
+            document.getElementById("slackWorkspaceInput").value = cfg.workspaceUrl || "https://shallweogo.slack.com";
             document.getElementById("slackChannelIdInput").value = cfg.channelId || "";
             document.getElementById("slackBotTokenInput").value = cfg.botToken || "";
             document.getElementById("slackProxyUrlInput").value = cfg.proxyUrl || "";
+            document.getElementById("slackMessageTemplateInput").value = cfg.messageTemplate || DEFAULT_SLACK_TEMPLATE;
             const resBox = document.getElementById("slackTestResultBox");
             if (resBox) resBox.classList.add("hidden");
             document.getElementById("slackSettingsModal").classList.remove("hidden");
@@ -2312,16 +2354,35 @@
             document.getElementById("slackSettingsModal").classList.add("hidden");
         };
 
+        window.resetSlackMessageTemplate = function() {
+            const ta = document.getElementById("slackMessageTemplateInput");
+            if (ta) ta.value = DEFAULT_SLACK_TEMPLATE;
+            showToast("已恢復預設 Slack 文案模板（記得按「儲存 Slack 設定」套用）");
+        };
+
+        window.insertSlackTemplateVar = function(varToken) {
+            const ta = document.getElementById("slackMessageTemplateInput");
+            if (!ta) return;
+            const start = ta.selectionStart || 0;
+            const end = ta.selectionEnd || 0;
+            const val = ta.value || "";
+            ta.value = val.slice(0, start) + varToken + val.slice(end);
+            ta.focus();
+            ta.selectionStart = ta.selectionEnd = start + varToken.length;
+        };
+
         window.saveSlackSettings = function() {
+            const tplVal = (document.getElementById("slackMessageTemplateInput").value || "").trim();
             appState.slackConfig = {
-                workspaceUrl: (document.getElementById("slackWorkspaceInput").value || "https://horaz.slack.com").trim().replace(/\/+$/, ""),
+                workspaceUrl: (document.getElementById("slackWorkspaceInput").value || "https://shallweogo.slack.com").trim().replace(/\/+$/, ""),
                 channelId: (document.getElementById("slackChannelIdInput").value || "").trim().toUpperCase(),
                 botToken: (document.getElementById("slackBotTokenInput").value || "").trim(),
-                proxyUrl: (document.getElementById("slackProxyUrlInput").value || "").trim()
+                proxyUrl: (document.getElementById("slackProxyUrlInput").value || "").trim(),
+                messageTemplate: tplVal || DEFAULT_SLACK_TEMPLATE
             };
             persistState();
             closeSlackSettingsModal();
-            showToast("已儲存 Slack 串接設定並同步至雲端！");
+            showToast("已儲存 Slack 串接與文案模板設定並同步至雲端！");
         };
 
         window.copyCloudflareWorkerCode = function() {
@@ -2458,19 +2519,25 @@
                     ? "📝 *【國內產品部・籌備行程更新】*"
                     : "🆕 *【國內產品部・新行程開案籌備】*";
 
-            const lines = [
-                headerTag,
-                `• *負責團控*：${prod.controller}`,
-                `• *團型分類*：${style.icon} ${prod.tourType}`,
-                `• *母團團號*：${prod.motherCode || "尚未編碼（籌備中）"}`,
-                `• *行程團名*：*${prod.tourName}*`,
-                `• *預計上架日*：${prod.launchDate}（製作起日：${prod.prepStart}）`,
-                `• *開團日期*：${datesStr}`,
-                prod.notes ? `• *團控備註*：${prod.notes}` : "",
-                `👉 請相關夥伴與卡卡於此則討論串追蹤後續進度！`
-            ].filter(Boolean).join("\n");
+            const template = (cfg.messageTemplate || DEFAULT_SLACK_TEMPLATE).trim();
+            const variables = {
+                "{標題}": headerTag,
+                "{負責團控}": prod.controller || "",
+                "{團型分類}": `${style.icon} ${prod.tourType}`,
+                "{母團團號}": prod.motherCode || "尚未編碼（籌備中）",
+                "{行程團名}": prod.tourName || "",
+                "{預計上架日}": prod.launchDate || "",
+                "{製作起日}": prod.prepStart || "",
+                "{開團日期}": datesStr,
+                "{團控備註}": prod.notes || "無"
+            };
 
-            return await sendMessageViaSlackApi(cfg, lines);
+            let messageText = template;
+            Object.entries(variables).forEach(([token, val]) => {
+                messageText = messageText.split(token).join(val);
+            });
+
+            return await sendMessageViaSlackApi(cfg, messageText);
         }
 
         // ==========================================
