@@ -4579,13 +4579,13 @@
                             const p = ev.prod;
                             const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
                             let chipCls = "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100";
-                            let tagHtml = `<span aria-hidden="true"></span>`;
+                            let tagHtml = "";
                             if (ev.kind === "UPCOMING_EXTRA") {
                                 chipCls = "bg-rose-50 border-rose-300 text-rose-950 hover:bg-rose-100";
-                                tagHtml = `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-rose-600 text-white shrink-0">${ev.label}</span>`;
+                                tagHtml = `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-rose-600 text-white shrink-0 ml-auto">${ev.label}</span>`;
                             } else if (ev.kind === "UPCOMING_NEW") {
                                 chipCls = "bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100";
-                                tagHtml = `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-500 text-white shrink-0">${ev.label}</span>`;
+                                tagHtml = `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-500 text-white shrink-0 ml-auto">${ev.label}</span>`;
                             }
 
                             return `
@@ -4593,8 +4593,8 @@
                                     title="點擊查看【${escapeHtml(p.tourName)}】詳情與複製官網連結"
                                     class="w-full text-left p-1.5 rounded-lg border ${chipCls} transition shadow-2xs space-y-0.5">
                                 <div class="flex items-center justify-between gap-1">
+                                    <span class="text-[10px] font-bold text-slate-600 truncate">${style.icon} ${escapeHtml(p.tourType)}</span>
                                     ${tagHtml}
-                                    <span class="text-[10px] font-bold text-slate-600 truncate ml-auto text-right">${style.icon} ${escapeHtml(p.tourType)}</span>
                                 </div>
                                 <div class="text-[11px] font-bold leading-snug line-clamp-2">${escapeHtml(p.tourName)}</div>
                             </button>`;
