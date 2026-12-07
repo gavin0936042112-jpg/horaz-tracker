@@ -2962,8 +2962,14 @@
                     });
                 });
 
-                // 依起始欄位與長度排序，進行不重疊軌道分層（Lane Packing）
-                weekSegments.sort((a, b) => (a.startCol - b.startCol) || (b.span - a.span));
+                // 依「預計上架日」由早到晚優先排序（第一行是最先要上架的），同一天上架再依起始欄與原有順序排列
+                weekSegments.sort((a, b) => {
+                    const launchA = a.prod.launchDate || "9999-12-31";
+                    const launchB = b.prod.launchDate || "9999-12-31";
+                    if (launchA !== launchB) return launchA.localeCompare(launchB);
+                    if (a.startCol !== b.startCol) return a.startCol - b.startCol;
+                    return b.span - a.span;
+                });
                 const lanes = [];
                 weekSegments.forEach(seg => {
                     let placedLane = -1;
