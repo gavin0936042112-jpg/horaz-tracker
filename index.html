@@ -144,6 +144,12 @@
                     <span>備份</span>
                 </button>
 
+                <!-- 產品上架排程月曆彈窗按鈕 -->
+                <button type="button" onclick="openLaunchScheduleModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-300 text-indigo-800 hover:bg-indigo-100 transition shadow-xs">
+                    <i class="fa-regular fa-calendar-days text-indigo-600"></i>
+                    <span>產品上架排程</span>
+                </button>
+
                 <!-- Slack 頻道自動推播設定 -->
                 <button type="button" onclick="openSlackSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100 transition shadow-xs">
                     <i class="fa-brands fa-slack text-purple-600"></i>
@@ -777,6 +783,95 @@
     </div>
 
     <!-- ==========================================
+         產品上架排程行事曆彈跳視窗（週一至週日・製作期與預計上架日視覺月曆）
+    =========================================== -->
+    <div id="launchScheduleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-[1440px] w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <!-- 彈窗頂部標題與控制列 -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-gradient-to-r from-indigo-50/80 via-white to-emerald-50/60 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-regular fa-calendar-days text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-base sm:text-lg font-black text-slate-900">產品上架排程行事曆（週一至週日）</h3>
+                            <span id="scheduleMonthSummaryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">本月 0 支預計上架</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">專注呈現尚未正式上架的「製作期間」與「預計上架日」（正式上架後即自動移出行事曆），點擊行程可直接編輯</p>
+                    </div>
+                </div>
+
+                <!-- 月份切換與篩選控制 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="scheduleControllerFilter" onchange="renderLaunchScheduleCalendar()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="ALL">全部團控（籌備中）</option>
+                        <option value="張仟汶">張仟汶</option>
+                        <option value="譚　珍">譚　珍</option>
+                        <option value="黃秀紜">黃秀紜</option>
+                    </select>
+
+                    <!-- 手動一鍵推播週報至 Slack 團控頻道按鈕 -->
+                    <button type="button" onclick="sendWeeklyScheduleReportToSlack('THIS_WEEK', false)" class="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1" title="手動立即發送本週（週一至週日）製作與預計上架彙整至 Slack">
+                        <i class="fa-brands fa-slack"></i>
+                        <span>推播本週排程</span>
+                    </button>
+                    <button type="button" onclick="sendWeeklyScheduleReportToSlack('NEXT_WEEK', false)" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1" title="手動立即發送下週（下週一至下週日）製作與預計上架彙整至 Slack">
+                        <i class="fa-brands fa-slack"></i>
+                        <span>推播下週排程</span>
+                    </button>
+
+                    <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 gap-1">
+                        <button type="button" onclick="shiftScheduleMonth(-1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <span id="scheduleCurrentMonthLabel" class="px-3 text-xs sm:text-sm font-black text-slate-900 min-w-[110px] text-center">2026年 12月</span>
+                        <button type="button" onclick="shiftScheduleMonth(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                        <button type="button" onclick="resetScheduleMonthToSimDate()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">
+                            基準月
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="closeLaunchScheduleModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center ml-1">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 圖例說明列 -->
+            <div class="px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="inline-flex items-center gap-1.5 font-bold text-slate-700">
+                        <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-black">🚀 預計上架日</span>
+                        <span>預計正式上架當天</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-slate-700">
+                        <span class="px-2 py-0.5 rounded bg-indigo-100 border-l-4 border-indigo-600 text-indigo-900 text-[10px] font-bold">製作期間色帶</span>
+                        <span>自製作起日至預計上架日前夕（單行完整呈現，多團製作與上架皆全部展開）</span>
+                    </span>
+                </div>
+                <span class="text-slate-500">自動推播：每週一推播本週、每週四推播下週 ｜ 基準今日：<strong class="text-rose-600" id="scheduleSimDateHint">2026-12-04</strong></span>
+            </div>
+
+            <!-- 週一至週日星期表頭 -->
+            <div class="grid grid-cols-7 bg-slate-100 border-b border-slate-200 text-center text-xs font-black text-slate-700 shrink-0">
+                <div class="py-2 border-r border-slate-200">週一</div>
+                <div class="py-2 border-r border-slate-200">週二</div>
+                <div class="py-2 border-r border-slate-200">週三</div>
+                <div class="py-2 border-r border-slate-200">週四</div>
+                <div class="py-2 border-r border-slate-200">週五</div>
+                <div class="py-2 border-r border-slate-200 text-indigo-700 bg-indigo-50/40">週六</div>
+                <div class="py-2 text-rose-600 bg-rose-50/40">週日</div>
+            </div>
+
+            <!-- 月曆網格主體（跨日連續長條圖週列容器） -->
+            <div id="launchScheduleCalendarGrid" class="flex-1 overflow-y-auto divide-y divide-slate-300 bg-white"></div>
+        </div>
+    </div>
+
+    <!-- ==========================================
          Firebase SDK 與完整互動系統邏輯
     =========================================== -->
     <script type="module">
@@ -935,13 +1030,19 @@
         let noteSaveTimers = {};
         let knownSubmittedReviewIds = new Set();
         let bgSyncTimer = null;
+        let scheduleViewYear = 2026;
+        let scheduleViewMonth = 12;
+        let autoWeeklyReportLock = false;
 
-        // 個人化已讀留言狀態追蹤（依目前登入使用者 ID 獨立儲存最後已讀留言數）
+        // ==========================================
+        // 個人化未讀留言狀態追蹤（每人獨立儲存於本機 localStorage）
+        // ==========================================
         function getUserReadStorageKey() {
-            return currentUser ? `horaz_msg_read_counts_${currentUser.id}` : "horaz_msg_read_counts_guest";
+            const uid = currentUser ? currentUser.id : "GUEST";
+            return `horaz_msg_read_map_v1_${uid}`;
         }
 
-        function getUserReadMap() {
+        function loadUserReadMap() {
             try {
                 const raw = localStorage.getItem(getUserReadStorageKey());
                 return raw ? JSON.parse(raw) : {};
@@ -952,8 +1053,8 @@
 
         function setProductReadCount(productId, count) {
             try {
-                const map = getUserReadMap();
-                map[productId] = count;
+                const map = loadUserReadMap();
+                map[productId] = Number(count) || 0;
                 localStorage.setItem(getUserReadStorageKey(), JSON.stringify(map));
             } catch (e) {}
         }
@@ -961,8 +1062,8 @@
         function getUnreadMessageCount(prod) {
             const history = Array.isArray(prod.noteHistory) ? prod.noteHistory : [];
             if (history.length === 0) return 0;
-            const readMap = getUserReadMap();
-            const lastReadCount = typeof readMap[prod.id] === "number" ? readMap[prod.id] : 0;
+            const readMap = loadUserReadMap();
+            const lastReadCount = Number(readMap[prod.id] || 0);
             return Math.max(0, history.length - lastReadCount);
         }
 
@@ -1082,12 +1183,10 @@
                         batchBtn.classList.add("hidden");
                     }
                 }
-                startBackgroundSlackPolling();
             } else {
                 if (gate) gate.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
                 if (batchBtn) batchBtn.classList.add("hidden");
-                if (bgSyncTimer) clearInterval(bgSyncTimer);
             }
         }
 
@@ -1141,11 +1240,13 @@
             inputEl.value = "";
             applyLoggedInUserUI();
             renderAll();
+            startBackgroundSlackPolling();
             showToast(`歡迎回來，${matched.name}！`);
         };
 
         window.logoutUser = function() {
             currentUser = null;
+            if (bgSyncTimer) clearInterval(bgSyncTimer);
             try {
                 sessionStorage.removeItem("horaz_auth_user_id");
             } catch (e) {}
@@ -1189,7 +1290,8 @@
                         appState = {
                             simDate: parsed.simDate || INITIAL_DATA.simDate,
                             products: parsed.products.map(normalizeProduct),
-                            slackConfig: { ...DEFAULT_SLACK_CONFIG, ...(parsed.slackConfig || {}) }
+                            slackConfig: { ...DEFAULT_SLACK_CONFIG, ...(parsed.slackConfig || {}) },
+                            weeklyReportLog: parsed.weeklyReportLog || {}
                         };
                         return true;
                     }
@@ -1207,6 +1309,7 @@
                         simDate: appState.simDate,
                         products: appState.products,
                         slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
+                        weeklyReportLog: appState.weeklyReportLog || {},
                         updatedAt: new Date().toISOString()
                     });
                 } catch (err) {
@@ -1235,6 +1338,7 @@
                         simDate: appState.simDate,
                         products: appState.products.map(normalizeProduct),
                         slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
+                        weeklyReportLog: {},
                         updatedAt: new Date().toISOString()
                     });
                 }
@@ -1248,6 +1352,7 @@
                             appState.simDate = data.simDate || appState.simDate;
                             appState.products = data.products.map(normalizeProduct);
                             appState.slackConfig = { ...DEFAULT_SLACK_CONFIG, ...(data.slackConfig || {}) };
+                            appState.weeklyReportLog = data.weeklyReportLog || appState.weeklyReportLog || {};
                             saveToLocalCache();
 
                             const simInput = document.getElementById("simDateInput");
@@ -1266,11 +1371,14 @@
                             knownSubmittedReviewIds = new Set(currentSubmitted.map(p => p.id));
 
                             renderAll();
+                            const schedModal = document.getElementById("launchScheduleModal");
+                            if (schedModal && !schedModal.classList.contains("hidden")) {
+                                renderLaunchScheduleCalendar();
+                            }
 
-                            const histModal = document.getElementById("messageHistoryModal");
-                            const activePid = document.getElementById("msgHistoryProductId")?.value;
-                            if (histModal && !histModal.classList.contains("hidden") && activePid) {
-                                renderMessageHistoryTimeline(activePid);
+                            // 雲端同步就緒後，檢查是否為週一或週四自動推播時機
+                            if (currentUser) {
+                                checkAndRunAutoWeeklySlackReport();
                             }
                         }
                     }
@@ -1364,6 +1472,7 @@
             document.getElementById("statTotalDepartures").textContent = totalDepartures;
             document.getElementById("statHalfwayAlerts").textContent = halfwayTriggeredItems.length;
 
+            // 1. 主管專屬待審核上架橫幅
             const reviewContainer = document.getElementById("managerReviewAlertContainer");
             const submittedItems = preLaunchItems.filter(p => p.reviewStatus === "SUBMITTED");
             if (reviewContainer) {
@@ -1391,7 +1500,7 @@
                                         <span>預計開團（${p.departureDates.length} 團）：${p.departureDates.map(formatMD).join("、") || "待補檔期"}</span>
                                         ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold hover:bg-sky-200"><i class="fa-solid fa-globe"></i>預覽官網</a>` : ""}
                                         ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold hover:bg-purple-200"><i class="fa-brands fa-slack"></i>SLACK籌備</a>` : ""}
-                                        ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold hover:bg-indigo-200"><i class="fa-brands fa-slack"></i>SLACK開團</a>` : ""}
+                                        ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold hover:bg-indigo-200"><i class="fa-solid fa-rocket"></i>SLACK開團</a>` : ""}
                                     </div>
                                 </div>
                             </div>
@@ -1411,6 +1520,7 @@
                 }
             }
 
+            // 2. 半期自動加開評估通知橫幅
             const halfContainer = document.getElementById("halfwayAlertContainer");
             if (halfContainer) {
                 if (halfwayTriggeredItems.length > 0) {
@@ -1500,9 +1610,6 @@
                 const isExpanded = expandedChecklistIds.has(p.id);
                 const prepDays = Math.max(1, diffDays(p.prepStart, p.launchDate));
                 const countdown = diffDays(appState.simDate, p.launchDate);
-                const historyList = Array.isArray(p.noteHistory) ? p.noteHistory : [];
-                const latestMsg = historyList.length > 0 ? historyList[historyList.length - 1] : null;
-                const unreadCount = getUnreadMessageCount(p);
 
                 let countdownHtml = "";
                 if (countdown > 0) {
@@ -1542,6 +1649,30 @@
                 }
 
                 const webUrl = buildOfficialWebsiteUrl(p.motherCode);
+                const historyList = Array.isArray(p.noteHistory) ? p.noteHistory : [];
+                const latestMsg = historyList.length > 0 ? historyList[historyList.length - 1] : null;
+                const unreadCount = getUnreadMessageCount(p);
+
+                const latestPreviewHtml = latestMsg
+                    ? `<div onclick="openMessageHistoryModal('${p.id}')" title="點擊展開歷史留言板"
+                            class="cursor-pointer rounded-lg px-2.5 py-1.5 border text-[11px] flex items-center justify-between gap-2 transition ${unreadCount > 0 ? "bg-rose-50/90 border-rose-300 ring-1 ring-rose-300 hover:bg-rose-100/80" : "bg-slate-100/80 hover:bg-purple-50/80 border-slate-200/80"}">
+                            <div class="truncate ${unreadCount > 0 ? "text-rose-950 font-semibold" : "text-slate-700"}">
+                                ${unreadCount > 0 ? `<span class="inline-block w-2 h-2 rounded-full bg-rose-500 animate-ping mr-1.5"></span>` : ""}
+                                <span class="font-bold text-slate-900">${escapeHtml(latestMsg.sender)}：</span>${escapeHtml(latestMsg.text || (latestMsg.files?.length ? `📎 附件 (${latestMsg.files.length})` : ""))}
+                            </div>
+                            <span class="text-[10px] ${unreadCount > 0 ? "text-rose-600 font-bold" : "text-slate-400"} shrink-0 font-mono">${escapeHtml(latestMsg.timeShort || "")}</span>
+                       </div>`
+                    : (p.notes
+                        ? `<div class="rounded-lg bg-slate-100/60 px-2.5 py-1 border border-slate-200/60 text-[11px] text-slate-600 truncate">${escapeHtml(p.notes)}</div>`
+                        : "");
+
+                const historyBtnClass = unreadCount > 0
+                    ? "px-2.5 py-1 rounded-lg bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white border border-rose-500 text-[11px] font-black inline-flex items-center gap-1.5 shadow-sm animate-pulse transition"
+                    : "px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold inline-flex items-center gap-1 transition";
+
+                const historyBtnInner = unreadCount > 0
+                    ? `<i class="fa-solid fa-bell fa-shake"></i><span>歷史訊息 (${historyList.length})</span><span class="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[10px] font-black">${unreadCount} 未讀</span>`
+                    : `<i class="fa-solid fa-clock-rotate-left text-slate-500"></i><span>歷史訊息 (${historyList.length})</span>`;
 
                 const mainRow = `
                 <tr class="hover:bg-slate-50/80 align-top">
@@ -1561,7 +1692,7 @@
                         <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                             ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-semibold"><i class="fa-solid fa-globe"></i>官網網址</a>` : ""}
                             ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold"><i class="fa-brands fa-slack"></i>SLACK籌備</a>` : ""}
-                            ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold"><i class="fa-brands fa-slack"></i>SLACK開團</a>` : ""}
+                            ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold"><i class="fa-solid fa-rocket"></i>SLACK開團</a>` : ""}
                         </div>
                     </td>
                     <td class="py-3.5 px-4 text-xs">
@@ -1586,24 +1717,16 @@
                         </div>
                     </td>
                     <td class="py-3.5 px-4 space-y-1.5">
-                        <textarea id="noteInput_${p.id}" rows="2" onkeydown="handleInlineNoteKeydown(event, '${p.id}')" oninput="handleAutoSaveNote('${p.id}', this.value)"
-                                  placeholder="輸入留言（如：卡卡 請完成），按 Enter 丟進 SLACK 籌備討論串+歷史訊息..."
-                                  class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-purple-400 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none resize-none">${escapeHtml(p.notes)}</textarea>
-                        ${latestMsg ? `
-                        <div onclick="openMessageHistoryModal('${p.id}')" class="cursor-pointer flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-[11px] transition ${unreadCount > 0 ? "bg-rose-50 border border-rose-300 text-rose-950 font-semibold shadow-2xs" : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70"}">
-                            <span class="truncate">
-                                ${unreadCount > 0 ? `<span class="inline-block w-2 h-2 rounded-full bg-rose-500 animate-ping mr-1.5"></span>` : ""}
-                                <strong class="${unreadCount > 0 ? "text-rose-800" : "text-slate-800"}">${escapeHtml(latestMsg.sender)}：</strong>${escapeHtml(latestMsg.text || "📎 傳送附件")}
-                            </span>
-                            <span class="text-[10px] ${unreadCount > 0 ? "text-rose-600 font-bold" : "text-slate-400"} shrink-0">${escapeHtml(latestMsg.timeShort || "")}</span>
-                        </div>` : ""}
+                        <textarea id="noteInput_${p.id}" rows="2" onkeydown="handleInlineNoteKeydown(event, '${p.id}')"
+                                  placeholder="輸入留言（如：卡卡 請完成），按 Enter 丟進 SLACK 籌備討論串＋歷史訊息..."
+                                  class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-purple-400 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none resize-none"></textarea>
+                        ${latestPreviewHtml}
                         <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${unreadCount > 0 ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-sm ring-2 ring-rose-300 animate-pulse" : "bg-slate-100 hover:bg-slate-200 text-slate-700"}">
-                                <i class="fa-solid ${unreadCount > 0 ? "fa-bell" : "fa-clock-rotate-left"} ${unreadCount > 0 ? "text-white" : "text-slate-500"}"></i>
-                                <span>歷史訊息 (${historyList.length})</span>
-                                ${unreadCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[10px] font-black">${unreadCount} 未讀</span>` : ""}
+                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="${historyBtnClass}">
+                                ${historyBtnInner}
                             </button>
-                            <button type="button" onclick="sendInlineNoteToSlackThread('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold shadow-2xs transition">
+                            <button type="button" onclick="sendInlineNoteToSlackThread('${p.id}')"
+                                    class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-2xs transition">
                                 <i class="fa-brands fa-slack"></i>
                                 <span>丟進 SLACK 討論串</span>
                             </button>
@@ -1685,16 +1808,17 @@
                 return;
             }
 
-            // 第 8 項（index 7）：線控紀錄(完成標記卡卡) -> 填寫獨立的「SLACK開團」網址（slackLaunchUrl），預設拉空
+            // 第 8 項（index 7）：線控紀錄(完成標記卡卡) -> 彈窗填寫 SLACK 開團網址（預設拉空，與 SLACK 籌備網址分開）
             if (itemIdx === 7 && isChecked) {
                 document.getElementById("sopLinkProductId").value = productId;
                 document.getElementById("sopLinkFieldKey").value = "slackLaunchUrl";
                 document.getElementById("sopLinkItemIndex").value = "7";
                 document.getElementById("sopLinkModalTitle").textContent = "填寫 SLACK 開團網址（線控紀錄）";
-                document.getElementById("sopLinkModalDesc").textContent = "請貼上此行程「開團發佈」的 SLACK 訊息連結（與「SLACK籌備」為不同討論串），儲存後將顯示「🚀 SLACK開團」按鈕。";
+                document.getElementById("sopLinkModalDesc").textContent = "請貼上此行程正式開團於 SLACK 頻道發佈的訊息連結，儲存後將獨立顯示於「🚀 SLACK開團」按鈕。";
                 document.getElementById("sopLinkInputLabel").textContent = "SLACK 開團連結網址";
                 document.getElementById("sopLinkUrlInput").value = "";
                 document.getElementById("sopLinkModal").classList.remove("hidden");
+                setTimeout(() => document.getElementById("sopLinkUrlInput")?.focus(), 80);
                 renderPreLaunchTable();
                 return;
             }
@@ -1834,7 +1958,7 @@
         };
 
         // ==========================================
-        // 區塊二：已上架開團甘特圖渲染
+        // 區塊二：已上架開團甘特圖渲染（精簡左側卡片，僅保留留言板與快捷網址按鈕）
         // ==========================================
         window.renderGanttChart = function() {
             const wrapper = document.getElementById("ganttWrapper");
@@ -1908,8 +2032,17 @@
                 const extraSet = new Set(p.extraDates || []);
                 const halfInfo = getHalfwayInfo(p);
                 const webUrl = buildOfficialWebsiteUrl(p.motherCode);
-                const historyCount = Array.isArray(p.noteHistory) ? p.noteHistory.length : 0;
+                const msgCount = Array.isArray(p.noteHistory) ? p.noteHistory.length : 0;
                 const unreadCount = getUnreadMessageCount(p);
+
+                const ganttBoardBtnClass = unreadCount > 0
+                    ? "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white border border-rose-500 text-[11px] font-black shadow-sm animate-pulse transition"
+                    : "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold transition";
+
+                const ganttBoardBtnInner = unreadCount > 0
+                    ? `<i class="fa-solid fa-bell fa-shake"></i><span>留言板(${msgCount})</span><span class="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[9px] font-black">${unreadCount}未讀</span>`
+                    : `<i class="fa-solid fa-comments text-slate-500"></i><span>留言板(${msgCount})</span>`;
+
                 const dateRangeText = sortedDates.length > 0
                     ? (sortedDates.length === 1
                         ? `（${formatMD(sortedDates[0])}）`
@@ -1947,8 +2080,7 @@
 
                 return `
                 <div class="flex border-b border-slate-200 hover:bg-slate-50/60 transition">
-                    <!-- 左側固定行程資訊與網址按鈕區 -->
-                    <div class="w-[380px] sm:w-[440px] shrink-0 sticky left-0 z-10 bg-white border-r border-slate-200 p-3.5 space-y-2 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)]">
+                    <div class="w-[380px] sm:w-[430px] shrink-0 sticky left-0 z-10 bg-white border-r border-slate-200 p-3.5 space-y-2 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)]">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11px] font-bold">${escapeHtml(p.controller)}</span>
@@ -1968,15 +2100,12 @@
 
                         <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">${escapeHtml(p.tourName)}</div>
 
-                        <!-- 官網網址 & SLACK籌備 & SLACK開團 快捷按鈕 + 歷史留言板 + 手動決定加開鈕 + 共開團數區間 -->
                         <div class="flex flex-wrap items-center gap-1.5">
                             ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold transition"><i class="fa-solid fa-globe text-sky-600"></i>官網網址</a>` : ""}
                             ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold transition"><i class="fa-brands fa-slack text-purple-600"></i>SLACK籌備</a>` : ""}
-                            ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition"><i class="fa-brands fa-slack text-indigo-600"></i>SLACK開團</a>` : ""}
-                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${unreadCount > 0 ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-sm ring-2 ring-rose-300 animate-pulse" : "bg-slate-100 hover:bg-slate-200 text-slate-700"}">
-                                <i class="fa-solid ${unreadCount > 0 ? "fa-bell" : "fa-comments"} ${unreadCount > 0 ? "text-white" : "text-slate-500"}"></i>
-                                <span>留言板(${historyCount})</span>
-                                ${unreadCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[10px] font-black">${unreadCount} 未讀</span>` : ""}
+                            ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition"><i class="fa-solid fa-rocket text-indigo-600"></i>SLACK開團</a>` : ""}
+                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="${ganttBoardBtnClass}">
+                                ${ganttBoardBtnInner}
                             </button>
                             <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
                                 <i class="fa-solid fa-plus"></i>加開梯次
@@ -1985,7 +2114,6 @@
                         </div>
                     </div>
 
-                    <!-- 右側時間軸格子 -->
                     <div class="flex items-stretch">
                         ${timelineCells}
                     </div>
@@ -1995,7 +2123,7 @@
             wrapper.innerHTML = `
             <div class="inline-block min-w-full align-middle">
                 <div class="flex border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-xs">
-                    <div class="w-[380px] sm:w-[440px] shrink-0 sticky left-0 top-0 z-40 bg-slate-100 border-r border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 flex items-center justify-between">
+                    <div class="w-[380px] sm:w-[430px] shrink-0 sticky left-0 top-0 z-40 bg-slate-100 border-r border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 flex items-center justify-between">
                         <span>母團團號・團型・團名・快捷連結</span>
                         <span class="text-[11px] text-slate-500">基準日：${appState.simDate}</span>
                     </div>
@@ -2007,7 +2135,7 @@
                     ${rowsHtml}
                 </div>
             </div>`;
-        }
+        };
 
         window.toggleGanttHideEmptyDays = function() {
             ganttHideEmptyDays = !ganttHideEmptyDays;
@@ -2042,20 +2170,6 @@
             renderGanttChart();
         };
 
-        // ==========================================
-        // 即時備註自動回存 & 模擬基準日 & JSON 備份
-        // ==========================================
-        window.handleAutoSaveNote = function(productId, newVal) {
-            const prod = appState.products.find(p => p.id === productId);
-            if (!prod) return;
-            prod.notes = newVal;
-            saveToLocalCache();
-            clearTimeout(noteSaveTimers[productId]);
-            noteSaveTimers[productId] = setTimeout(() => {
-                persistState();
-            }, 600);
-        };
-
         window.resetSimDateToToday = function() {
             const todayStr = formatYMD(new Date());
             appState.simDate = todayStr;
@@ -2081,28 +2195,29 @@
         // 新增 / 編輯行程專案 Modal 操作
         // ==========================================
         window.refreshProductModalSlackLockState = function() {
-            const slackUrl = (document.getElementById("formSlackUrl")?.value || "").trim();
             const slackBox = document.getElementById("modalSlackAutoPostBox");
             const slackCb = document.getElementById("formAutoPostSlack");
             const slackLabel = document.getElementById("formAutoPostSlackLabel");
             const slackDesc = document.getElementById("formAutoPostSlackDesc");
-            if (!slackCb) return;
+            const hasUrl = Boolean((document.getElementById("formSlackUrl")?.value || "").trim());
+            const isEditing = Boolean(document.getElementById("editProductId")?.value);
 
-            if (slackUrl) {
+            if (hasUrl) {
                 slackCb.checked = false;
                 slackCb.disabled = true;
                 slackBox.className = "bg-slate-100 border border-slate-300 rounded-xl p-3 flex items-start gap-2.5 opacity-85";
                 slackLabel.className = "font-bold text-slate-700 cursor-not-allowed";
-                slackLabel.innerHTML = `<i class="fa-solid fa-lock text-purple-600 mr-1"></i>已發佈過 SLACK 籌備通知並鎖定單一討論串（不重複發新訊息）`;
+                slackLabel.innerHTML = `<i class="fa-solid fa-lock text-purple-600 mr-1"></i>已發佈過 Slack 籌備通知並鎖定單一討論串（不重複發新訊息）`;
                 slackDesc.className = "text-[11px] text-slate-600 mt-0.5";
-                slackDesc.textContent = "此專案已綁定專屬 SLACK 籌備連結，後續所有籌備進度更新請統一在原對話串回覆追蹤。";
+                slackDesc.textContent = "此專案已綁定專屬 SLACK 籌備訊息連結，後續所有進度更新請統一在原對話串回覆追蹤。";
             } else {
+                slackCb.checked = !isEditing;
                 slackCb.disabled = false;
                 slackBox.className = "bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5";
                 slackLabel.className = "font-bold text-purple-950 cursor-pointer";
                 slackLabel.innerHTML = `<i class="fa-brands fa-slack text-purple-600 mr-1"></i>儲存時同步發佈開案通知至 Slack 頻道，並自動抓回永久籌備網址`;
                 slackDesc.className = "text-[11px] text-purple-700 mt-0.5";
-                slackDesc.textContent = "僅限首次發佈，送出後將自動綁定該則 Slack 訊息並鎖定，避免重複洗版。";
+                slackDesc.textContent = "送出後將自動把該則 Slack 訊息連結寫入「💬 SLACK籌備」並鎖定單一討論串，後續更新不重複發佈。";
             }
         };
 
@@ -2135,7 +2250,6 @@
                 document.getElementById("formWebsiteUrlPreview").value = buildOfficialWebsiteUrl(prod.motherCode);
                 document.getElementById("formSlackUrl").value = prod.slackUrl || "";
                 document.getElementById("formSlackLaunchUrl").value = prod.slackLaunchUrl || "";
-                document.getElementById("formAutoPostSlack").checked = false;
 
                 const statusRadios = document.querySelectorAll('input[name="formStatus"]');
                 statusRadios.forEach(r => { r.checked = (r.value === prod.status); });
@@ -2154,7 +2268,6 @@
                 document.getElementById("formWebsiteUrlPreview").value = "";
                 document.getElementById("formSlackUrl").value = "";
                 document.getElementById("formSlackLaunchUrl").value = "";
-                document.getElementById("formAutoPostSlack").checked = true;
 
                 const statusRadios = document.querySelectorAll('input[name="formStatus"]');
                 statusRadios.forEach(r => { r.checked = (r.value === "PRE_LAUNCH"); });
@@ -2320,7 +2433,7 @@
                 const postRes = await postProjectToSlack(targetProductObj, Boolean(editId));
                 if (postRes.ok && postRes.permalink) {
                     targetProductObj.slackUrl = postRes.permalink;
-                    showToast("✅ 已儲存專案、推播至 Slack 頻道並自動綁定 SLACK籌備 網址！");
+                    showToast("✅ 已儲存專案、推播至 Slack 頻道並自動綁定籌備網址！");
                 } else {
                     showToast(`已儲存專案（Slack 推播提醒：${postRes.error || "尚未設定轉發網址或頻道 ID"}）`);
                 }
@@ -2336,6 +2449,245 @@
             persistState();
             closeProductModal();
             renderAll();
+            const schedModal = document.getElementById("launchScheduleModal");
+            if (schedModal && !schedModal.classList.contains("hidden")) {
+                renderLaunchScheduleCalendar();
+            }
+        };
+
+        // ==========================================
+        // 產品上架排程行事曆彈窗（週一至週日・製作期與預計上架日視覺化）
+        // ==========================================
+        window.openLaunchScheduleModal = function() {
+            const baseDate = parseYMD(appState.simDate);
+            scheduleViewYear = baseDate.getFullYear();
+            scheduleViewMonth = baseDate.getMonth() + 1;
+            const simHint = document.getElementById("scheduleSimDateHint");
+            if (simHint) simHint.textContent = appState.simDate;
+            renderLaunchScheduleCalendar();
+            document.getElementById("launchScheduleModal").classList.remove("hidden");
+        };
+
+        window.closeLaunchScheduleModal = function() {
+            document.getElementById("launchScheduleModal").classList.add("hidden");
+        };
+
+        window.shiftScheduleMonth = function(delta) {
+            let m = scheduleViewMonth + delta;
+            let y = scheduleViewYear;
+            while (m > 12) { m -= 12; y += 1; }
+            while (m < 1) { m += 12; y -= 1; }
+            scheduleViewYear = y;
+            scheduleViewMonth = m;
+            renderLaunchScheduleCalendar();
+        };
+
+        window.resetScheduleMonthToSimDate = function() {
+            const baseDate = parseYMD(appState.simDate);
+            scheduleViewYear = baseDate.getFullYear();
+            scheduleViewMonth = baseDate.getMonth() + 1;
+            renderLaunchScheduleCalendar();
+        };
+
+        window.renderLaunchScheduleCalendar = function() {
+            const grid = document.getElementById("launchScheduleCalendarGrid");
+            const monthLabel = document.getElementById("scheduleCurrentMonthLabel");
+            const summaryBadge = document.getElementById("scheduleMonthSummaryBadge");
+            if (!grid) return;
+
+            const ctrlFilter = document.getElementById("scheduleControllerFilter")?.value || "ALL";
+            if (monthLabel) {
+                monthLabel.textContent = `${scheduleViewYear}年 ${String(scheduleViewMonth).padStart(2, "0")}月`;
+            }
+
+            // 僅呈現尚未正式上架（PRE_LAUNCH）的製作期間與預計上架日；正式上架後自動移出行事曆
+            const filteredProducts = appState.products.filter(p => {
+                if (p.status !== "PRE_LAUNCH") return false;
+                if (ctrlFilter !== "ALL" && p.controller !== ctrlFilter) return false;
+                return Boolean(p.prepStart || p.launchDate);
+            });
+
+            const firstDayOfMonth = new Date(scheduleViewYear, scheduleViewMonth - 1, 1);
+            const mondayBasedOffset = (firstDayOfMonth.getDay() + 6) % 7;
+            const daysInMonth = new Date(scheduleViewYear, scheduleViewMonth, 0).getDate();
+            const totalWeeks = Math.ceil((mondayBasedOffset + daysInMonth) / 7);
+
+            const monthPrefix = `${scheduleViewYear}-${String(scheduleViewMonth).padStart(2, "0")}`;
+            const launchesThisMonth = filteredProducts.filter(p => (p.launchDate || "").startsWith(monthPrefix)).length;
+            const prepsThisMonth = filteredProducts.filter(p => {
+                const start = p.prepStart || p.launchDate;
+                const end = p.launchDate || p.prepStart;
+                const monthStart = `${monthPrefix}-01`;
+                const monthEnd = `${monthPrefix}-${String(daysInMonth).padStart(2, "0")}`;
+                return start <= monthEnd && end >= monthStart;
+            }).length;
+
+            if (summaryBadge) {
+                summaryBadge.textContent = `本月 ${launchesThisMonth} 支預計上架 ・ ${prepsThisMonth} 支製作排程`;
+            }
+
+            const weeksHtml = [];
+            for (let w = 0; w < totalWeeks; w++) {
+                // 建立本週（週一到週日，共 7 天）日期陣列
+                const weekDays = [];
+                for (let d = 0; d < 7; d++) {
+                    const cellDateObj = new Date(scheduleViewYear, scheduleViewMonth - 1, 1 - mondayBasedOffset + (w * 7) + d);
+                    const cellYmd = formatYMD(cellDateObj);
+                    const dayOfWeek = cellDateObj.getDay();
+                    weekDays.push({
+                        colIndex: d,
+                        dateObj: cellDateObj,
+                        ymd: cellYmd,
+                        isCurrentMonth: (cellDateObj.getMonth() + 1) === scheduleViewMonth,
+                        isToday: cellYmd === appState.simDate,
+                        isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
+                        dayOfWeek
+                    });
+                }
+
+                const weekStartYmd = weekDays[0].ymd;
+                const weekEndYmd = weekDays[6].ymd;
+
+                // 找出所有跨越本週的行程區間，並計算在該週的起始欄 (startCol: 0..6) 與跨越欄數 (span: 1..7)
+                const weekSegments = [];
+                filteredProducts.forEach(p => {
+                    const pStart = p.prepStart || p.launchDate;
+                    const pEnd = p.launchDate || p.prepStart;
+                    if (!pStart || !pEnd) return;
+                    if (pEnd < weekStartYmd || pStart > weekEndYmd) return;
+
+                    const clampedStart = pStart < weekStartYmd ? weekStartYmd : pStart;
+                    const clampedEnd = pEnd > weekEndYmd ? weekEndYmd : pEnd;
+
+                    const startCol = weekDays.findIndex(wd => wd.ymd === clampedStart);
+                    const endCol = weekDays.findIndex(wd => wd.ymd === clampedEnd);
+                    if (startCol === -1 || endCol === -1) return;
+
+                    weekSegments.push({
+                        prod: p,
+                        startCol,
+                        endCol,
+                        span: (endCol - startCol) + 1,
+                        startsHere: pStart >= weekStartYmd,
+                        endsLaunchHere: Boolean(p.launchDate && p.launchDate >= weekStartYmd && p.launchDate <= weekEndYmd)
+                    });
+                });
+
+                // 依起始欄位與長度排序，進行不重疊軌道分層（Lane Packing）
+                weekSegments.sort((a, b) => (a.startCol - b.startCol) || (b.span - a.span));
+                const lanes = [];
+                weekSegments.forEach(seg => {
+                    let placedLane = -1;
+                    for (let l = 0; l < lanes.length; l++) {
+                        if (lanes[l] < seg.startCol) {
+                            placedLane = l;
+                            lanes[l] = seg.endCol;
+                            break;
+                        }
+                    }
+                    if (placedLane === -1) {
+                        placedLane = lanes.length;
+                        lanes.push(seg.endCol);
+                    }
+                    seg.lane = placedLane;
+                });
+
+                // 底層 7 格日期格線背景
+                const bgColsHtml = weekDays.map(wd => {
+                    const bgCls = !wd.isCurrentMonth
+                        ? "bg-slate-50/70"
+                        : wd.isToday
+                            ? "bg-rose-50/45"
+                            : wd.isWeekend
+                                ? "bg-slate-50/40"
+                                : "bg-white";
+                    return `<div class="border-r border-slate-200/90 last:border-r-0 ${bgCls} ${wd.isToday ? "ring-2 ring-inset ring-rose-400" : ""}"></div>`;
+                }).join("");
+
+                // 頂部日期數字列
+                const dayNumbersHtml = weekDays.map(wd => {
+                    const dayNumHtml = wd.isToday
+                        ? `<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-rose-600 text-white text-xs font-black shadow-2xs">${wd.dateObj.getDate()} 今日</span>`
+                        : `<span class="text-xs font-bold ${wd.isCurrentMonth ? (wd.dayOfWeek === 0 ? "text-rose-600" : wd.dayOfWeek === 6 ? "text-indigo-600" : "text-slate-700") : "text-slate-400"}">${wd.dateObj.getDate() === 1 ? `${wd.dateObj.getMonth() + 1}/1` : wd.dateObj.getDate()}</span>`;
+                    return `<div class="px-2 pt-1.5 pb-1 flex items-center justify-between">${dayNumHtml}</div>`;
+                }).join("");
+
+                // 跨日長條圖軌道列（每一軌道使用 grid-cols-7，橫跨多欄完整顯示文字）
+                const totalLanes = Math.max(1, lanes.length);
+                const lanesHtml = [];
+                for (let l = 0; l < totalLanes; l++) {
+                    const laneSegs = weekSegments.filter(s => s.lane === l);
+                    if (laneSegs.length === 0) {
+                        lanesHtml.push(`<div class="h-7"></div>`);
+                        continue;
+                    }
+
+                    const trackItemsHtml = laneSegs.map(seg => {
+                        const p = seg.prod;
+                        const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                        const checkedCount = Array.isArray(p.checklist) ? p.checklist.filter(Boolean).length : 0;
+                        const shortCtrl = (p.controller || "").replace(/[\s\u3000]/g, "");
+                        const statusTag = `${checkedCount}/12`;
+
+                        const leftShape = seg.startsHere ? "rounded-l-xl border-l-4 border-indigo-600 pl-2" : "rounded-l-none border-l-2 border-dashed border-indigo-400 pl-2";
+                        const rightShape = seg.endsLaunchHere ? "rounded-r-xl pr-1" : "rounded-r-none border-r-2 border-dashed border-indigo-400 pr-2";
+                        const barSurface = seg.endsLaunchHere
+                            ? "bg-gradient-to-r from-indigo-100 via-indigo-50 to-amber-100 border-y border-r border-amber-400 text-slate-900"
+                            : "bg-indigo-100/90 hover:bg-indigo-200/80 border-y border-indigo-300 text-indigo-950";
+
+                        // 每一週長條都統一呈現：團控 + 團型 + 團名（空間不足時團名自動尾巴變 ...，游標移上顯示完整資訊）
+                        const leftContentHtml = `
+                            <span class="px-1.5 py-0.5 rounded bg-white/95 text-slate-800 border border-slate-200 text-[11px] font-bold shrink-0">${escapeHtml(shortCtrl)}</span>
+                            <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold shrink-0 ${style.badge}">${style.icon} ${escapeHtml(p.tourType)}</span>
+                            <span class="text-xs font-black text-slate-900 truncate min-w-0 flex-1">${escapeHtml(p.tourName)}</span>
+                        `;
+
+                        // 右側固定呈現 SOP 進度，並緊接最後的預計上架橘標（若該週為預計上架週）
+                        const rightBadgesHtml = `
+                            <span class="px-1.5 py-0.5 rounded bg-white/95 text-indigo-800 border border-indigo-200 text-[10px] font-bold shrink-0">SOP ${statusTag}</span>
+                            ${seg.endsLaunchHere ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black shadow-2xs shrink-0 inline-flex items-center gap-1">🚀 ${formatMD(p.launchDate)} 預計上架</span>` : ""}
+                        `;
+
+                        return `
+                        <div style="grid-column: ${seg.startCol + 1} / span ${seg.span};" class="px-1">
+                            <button type="button" onclick="openProductModal('${p.id}')"
+                                    title="【${escapeHtml(p.tourName)}】負責團控：${escapeHtml(p.controller)}｜團型：${escapeHtml(p.tourType)}｜製作起日：${escapeHtml(p.prepStart)}｜預計上架日：${escapeHtml(p.launchDate)}｜SOP進度：${statusTag}"
+                                    class="w-full h-8 ${leftShape} ${rightShape} ${barSurface} shadow-2xs hover:shadow transition flex items-center justify-between gap-2 text-left overflow-hidden">
+                                <div class="flex flex-nowrap items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                                    ${leftContentHtml}
+                                </div>
+                                <div class="flex flex-nowrap items-center gap-1.5 shrink-0">
+                                    ${rightBadgesHtml}
+                                </div>
+                            </button>
+                        </div>`;
+                    }).join("");
+
+                    lanesHtml.push(`
+                    <div class="grid grid-cols-7 items-stretch">
+                        ${trackItemsHtml}
+                    </div>`);
+                }
+
+                weeksHtml.push(`
+                <div class="relative min-h-[120px] flex flex-col">
+                    <!-- 底層 7 日格線背景 -->
+                    <div class="absolute inset-0 grid grid-cols-7 pointer-events-none">
+                        ${bgColsHtml}
+                    </div>
+                    <!-- 前景日期標題與跨日長條圖軌道 -->
+                    <div class="relative z-10 flex-1 flex flex-col pb-2">
+                        <div class="grid grid-cols-7">
+                            ${dayNumbersHtml}
+                        </div>
+                        <div class="space-y-1.5 mt-0.5">
+                            ${lanesHtml.join("")}
+                        </div>
+                    </div>
+                </div>`);
+            }
+
+            grid.innerHTML = weeksHtml.join("");
         };
 
         // ==========================================
@@ -2430,7 +2782,6 @@
                 fromSlack: false
             });
             prod.notes = msgText;
-            // 發送者自己剛發出的訊息自動標記為自己已讀
             setProductReadCount(prod.id, prod.noteHistory.length);
 
             await persistState();
@@ -2541,7 +2892,6 @@
             }, 25000);
         }
 
-        // 歷史訊息留言板彈窗操作
         window.openMessageHistoryModal = async function(productId) {
             const prod = appState.products.find(p => p.id === productId);
             if (!prod) return;
@@ -2559,7 +2909,6 @@
             }
 
             renderMessageHistoryTimeline(productId);
-            // 點開留言板即標記目前所有留言為該使用者已讀，並刷新按鈕消除紅點提醒
             setProductReadCount(prod.id, (prod.noteHistory || []).length);
             renderAll();
             document.getElementById("messageHistoryModal").classList.remove("hidden");
@@ -2885,6 +3234,119 @@
                 .replace(/\{團控備註\}/g, prod.notes || "無");
 
             return await sendMessageViaSlackApi(cfg, text);
+        }
+
+        // ==========================================
+        // 每週一（推播本週排程）＆ 每週四（推播下週排程）自動／手動 Slack 彙整週報
+        // ==========================================
+        function getMondayOfWeekYmd(ymd) {
+            const d = parseYMD(ymd);
+            const mondayOffset = (d.getDay() + 6) % 7;
+            d.setDate(d.getDate() - mondayOffset);
+            return formatYMD(d);
+        }
+
+        window.sendWeeklyScheduleReportToSlack = async function(mode = "THIS_WEEK", isAuto = false) {
+            const cfg = appState.slackConfig || DEFAULT_SLACK_CONFIG;
+            if (!cfg.channelId || !cfg.proxyUrl) {
+                if (!isAuto) showToast("請先在「Slack 串接」設定頻道 ID 與轉發網址！");
+                return false;
+            }
+
+            const baseMonday = getMondayOfWeekYmd(appState.simDate);
+            const targetMonday = mode === "NEXT_WEEK" ? addDaysStr(baseMonday, 7) : baseMonday;
+            const targetSunday = addDaysStr(targetMonday, 6);
+            const rangeLabel = `${formatMD(targetMonday)}（週一）～ ${formatMD(targetSunday)}（週日）`;
+
+            // 篩選所有尚未上架（PRE_LAUNCH）且落在此週區間內的製作或預計上架專案
+            const prepList = appState.products.filter(p => {
+                if (p.status !== "PRE_LAUNCH") return false;
+                const pStart = p.prepStart || p.launchDate;
+                const pEnd = p.launchDate || p.prepStart;
+                return pStart && pEnd && pStart <= targetSunday && pEnd >= targetMonday;
+            });
+
+            const launchList = appState.products.filter(p => {
+                if (p.status !== "PRE_LAUNCH") return false;
+                return p.launchDate && p.launchDate >= targetMonday && p.launchDate <= targetSunday;
+            }).sort((a, b) => (a.launchDate || "").localeCompare(b.launchDate || ""));
+
+            const titleLine = mode === "NEXT_WEEK"
+                ? `📅 *【國內產品部・下週製作與預計上架排程預告】*（${rangeLabel}）`
+                : `📅 *【國內產品部・本週製作與預計上架排程提醒】*（${rangeLabel}）`;
+
+            const prepLines = prepList.length > 0
+                ? prepList.map(p => {
+                    const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                    const mention = formatControllerSlackMention(p.controller);
+                    const sopDone = Array.isArray(p.checklist) ? p.checklist.filter(Boolean).length : 0;
+                    const launchHint = p.launchDate ? `，預計上架日：${formatMD(p.launchDate)}` : "";
+                    return `• ${mention}｜${style.icon} ${p.tourType}｜*${p.tourName}*（製作期：${formatMD(p.prepStart)}～${formatMD(p.launchDate)}${launchHint}，SOP ${sopDone}/12）`;
+                }).join("\n")
+                : "• （此週目前無排定製作中之行程）";
+
+            const launchLines = launchList.length > 0
+                ? launchList.map(p => {
+                    const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                    const mention = formatControllerSlackMention(p.controller);
+                    const sopDone = Array.isArray(p.checklist) ? p.checklist.filter(Boolean).length : 0;
+                    return `• 🚀 *${formatMD(p.launchDate)} 預計上架*｜${mention}｜${style.icon} ${p.tourType}｜*${p.tourName}*（SOP ${sopDone}/12）`;
+                }).join("\n")
+                : "• （此週目前無預計上架之行程）";
+
+            const fullMsg = [
+                titleLine,
+                "",
+                mode === "NEXT_WEEK" ? "*🛠️ 下週製作中產品清單：*" : "*🛠️ 本週製作中產品清單：*",
+                prepLines,
+                "",
+                mode === "NEXT_WEEK" ? "*🚀 下週預計上架日期與產品：*" : "*🚀 本週預計上架日期與產品：*",
+                launchLines,
+                "",
+                "👉 請各位團控夥伴依排程推進 SOP 檢核，完成 12/12 項後送出卡卡審核上架！"
+            ].join("\n");
+
+            const res = await sendMessageViaSlackApi(cfg, fullMsg);
+            if (res.ok) {
+                if (!isAuto) {
+                    showToast(`✅ 已成功將${mode === "NEXT_WEEK" ? "下週" : "本週"}排程週報推播至 Slack 團控頻道並標記團控！`);
+                }
+                return true;
+            } else {
+                if (!isAuto) showToast(`❌ 推播失敗：${res.error}`);
+                return false;
+            }
+        };
+
+        async function checkAndRunAutoWeeklySlackReport() {
+            if (autoWeeklyReportLock) return;
+            const todayObj = new Date();
+            const dayOfWeek = todayObj.getDay(); // 1 = 週一, 4 = 週四
+            if (dayOfWeek !== 1 && dayOfWeek !== 4) return;
+
+            const todayRealYmd = formatYMD(todayObj);
+            const mode = dayOfWeek === 1 ? "THIS_WEEK" : "NEXT_WEEK";
+            const logKey = `${todayRealYmd}_${mode}`;
+
+            if (!appState.weeklyReportLog) appState.weeklyReportLog = {};
+            if (appState.weeklyReportLog[logKey]) return;
+
+            autoWeeklyReportLock = true;
+            try {
+                // 先寫入雲端已推播紀錄，避免多位同仁同時開啟網頁時重複發送
+                appState.weeklyReportLog[logKey] = new Date().toISOString();
+                await persistState();
+
+                const sent = await sendWeeklyScheduleReportToSlack(mode, true);
+                if (sent) {
+                    showToast(`📣 今日為${dayOfWeek === 1 ? "週一" : "週四"}，已自動將${dayOfWeek === 1 ? "本週" : "下週"}製作與預計上架排程推播至 Slack 並標記團控！`);
+                } else {
+                    delete appState.weeklyReportLog[logKey];
+                    await persistState();
+                }
+            } finally {
+                autoWeeklyReportLock = false;
+            }
         }
 
         // ==========================================
@@ -3366,6 +3828,7 @@
 
             renderAll();
             initFirebaseSync();
+            if (currentUser) startBackgroundSlackPolling();
         }
 
         document.getElementById("formMotherCode").addEventListener("input", (e) => {
