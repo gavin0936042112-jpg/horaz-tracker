@@ -314,7 +314,7 @@
                         <span>尚未上架之新行程・預計開賣日</span>
                     </span>
                     <span class="inline-flex items-center gap-1.5 font-bold text-rose-900">
-                        <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">🔥 好評加開上架</span>
+                        <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">🔥 加開預計上架</span>
                         <span>尚未上架之加開梯次・預計開賣日</span>
                     </span>
                     <span class="inline-flex items-center gap-1.5 font-bold text-emerald-900">
@@ -4520,7 +4520,7 @@
                     pushDateEvent(p.launchDate, {
                         prod: p,
                         kind: salesCat,
-                        label: salesCat === "UPCOMING_EXTRA" ? "🔥 好評加開上架" : "🔜 新品即將上架"
+                        label: salesCat === "UPCOMING_EXTRA" ? "🔥 加開預計上架" : "🔜 新品即將上架"
                     });
                 }
 
@@ -4646,186 +4646,10 @@
                 } else {
                     statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-black">🚀 已正式上架開賣</span>`;
                 }
-                return true;
-            });
-        }
-
-        window.renderSalesPortal = function() {
-            const todayStr = formatYMD(new Date());
-            const todayHint = document.getElementById("salesTodayHint");
-            if (todayHint) todayHint.textContent = todayStr;
-
-            const monthLabel = document.getElementById("salesCurrentMonthLabel");
-            if (monthLabel) {
-                monthLabel.textContent = `${salesViewYear}年 ${String(salesViewMonth).padStart(2, "0")}月`;
-            }
-
-            // 統計數字
-            const allUpcoming = appState.products.filter(p => p.status === "PRE_LAUNCH");
-            const allLaunched = appState.products.filter(p => p.status === "LAUNCHED");
-            const allExtra = appState.products.filter(p => classifyProductForSales(p).endsWith("EXTRA"));
-
-            const statUp = document.getElementById("salesStatUpcoming");
-            const statLa = document.getElementById("salesStatLaunched");
-            const statEx = document.getElementById("salesStatExtra");
-            if (statUp) statUp.textContent = allUpcoming.length;
-            if (statLa) statLa.textContent = allLaunched.length;
-            if (statEx) statEx.textContent = allExtra.length;
-
-            const filteredList = getFilteredSalesProducts();
-
-            // 1. 建立每日事件對照表（即將上架日 ＋ 正式開團／熱銷加開出發日）
-            const eventsByDate = {};
-            const pushDateEvent = (ymd, evt) => {
-                if (!ymd) return;
-                if (!eventsByDate[ymd]) eventsByDate[ymd] = [];
-                eventsByDate[ymd].push(evt);
-            };
-
-            filteredList.forEach(p => {
-                const salesCat = classifyProductForSales(p);
-                const extraSet = new Set(p.extraDates || []);
-
-                if (p.status === "PRE_LAUNCH" && p.launchDate) {
-                    pushDateEvent(p.launchDate, {
-                        prod: p,
-                        kind: salesCat === "UPCOMING_EXTRA" ? "UPCOMING_EXTRA" : "UPCOMING_NEW",
-                        label: salesCat === "UPCOMING_EXTRA" ? "🔜 加開預計上架" : "🔜 新團預計上架"
-                    });
-                }
-
-                if (p.status === "LAUNCHED") {
-                    (p.departureDates || []).forEach(depYmd => {
-                        const isExtraDate = extraSet.has(depYmd) || salesCat === "LAUNCHED_EXTRA";
-                        pushDateEvent(depYmd, {
-                            prod: p,
-                            kind: isExtraDate ? "LAUNCHED_EXTRA" : "LAUNCHED_NEW",
-                            label: isExtraDate ? "🔥 熱銷加開出團" : "🚀 新開出團"
-                        });
-                    });
-                }
-            });
-
-            // 計算本月動態數
-            const monthPrefix = `${salesViewYear}-${String(salesViewMonth).padStart(2, "0")}`;
-            let monthEventCount = 0;
-            Object.keys(eventsByDate).forEach(k => {
-                if (k.startsWith(monthPrefix)) monthEventCount += eventsByDate[k].length;
-            });
-            const summaryBadge = document.getElementById("salesMonthSummaryBadge");
-            if (summaryBadge) summaryBadge.textContent = `本月 ${monthEventCount} 筆上架／出團動態`;
-
-            // 2. 渲染上半部銷售月曆（週一至週日）
-            const calGrid = document.getElementById("salesCalendarGrid");
-            if (calGrid) {
-                const firstDayOfMonth = new Date(salesViewYear, salesViewMonth - 1, 1);
-                const mondayBasedOffset = (firstDayOfMonth.getDay() + 6) % 7;
-                const daysInMonth = new Date(salesViewYear, salesViewMonth, 0).getDate();
-                const totalWeeks = Math.ceil((mondayBasedOffset + daysInMonth) / 7);
-
-                const weekRows = [];
-                for (let w = 0; w < totalWeeks; w++) {
-                    const cellsHtml = [];
-                    for (let d = 0; d < 7; d++) {
-                        const cellDateObj = new Date(salesViewYear, salesViewMonth - 1, 1 - mondayBasedOffset + (w * 7) + d);
-                        const cellYmd = formatYMD(cellDateObj);
-                        const isCurrentMonth = (cellDateObj.getMonth() + 1) === salesViewMonth;
-                        const isToday = cellYmd === todayStr;
-                        const isWeekend = d === 5 || d === 6;
-                        const dayEvents = eventsByDate[cellYmd] || [];
-
-                        const bgCls = !isCurrentMonth
-                            ? "bg-slate-50/70"
-                            : isToday
-                                ? "bg-rose-50/50 ring-2 ring-inset ring-rose-400"
-                                : isWeekend
-                                    ? "bg-slate-50/40"
-                                    : "bg-white";
-
-                        const dayNumHtml = isToday
-                            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black">${cellDateObj.getDate()} 今日</span>`
-                            : `<span class="text-xs font-bold ${isCurrentMonth ? (d === 6 ? "text-rose-600" : d === 5 ? "text-indigo-600" : "text-slate-700") : "text-slate-400"}">${cellDateObj.getDate() === 1 ? `${cellDateObj.getMonth() + 1}/1` : cellDateObj.getDate()}</span>`;
-
-                        const chipsHtml = dayEvents.map(ev => {
-                            const p = ev.prod;
-                            const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
-                            let chipCls = "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100";
-                            let tagCls = "bg-emerald-600 text-white";
-                            if (ev.kind.startsWith("UPCOMING")) {
-                                chipCls = "bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100";
-                                tagCls = "bg-amber-500 text-white";
-                            } else if (ev.kind === "LAUNCHED_EXTRA") {
-                                chipCls = "bg-rose-50 border-rose-300 text-rose-950 hover:bg-rose-100";
-                                tagCls = "bg-rose-600 text-white";
-                            }
-
-                            return `
-                            <button type="button" onclick="openSalesDetailModal('${p.id}')"
-                                    title="點擊查看【${escapeHtml(p.tourName)}】詳情與複製官網連結"
-                                    class="w-full text-left p-1.5 rounded-lg border ${chipCls} transition shadow-2xs space-y-0.5">
-                                <div class="flex items-center justify-between gap-1">
-                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-black ${tagCls} shrink-0">${ev.label}</span>
-                                    <span class="text-[10px] font-bold text-slate-600 truncate">${style.icon} ${escapeHtml(p.tourType)}</span>
-                                </div>
-                                <div class="text-[11px] font-bold leading-snug line-clamp-2">${escapeHtml(p.tourName)}</div>
-                            </button>`;
-                        }).join("");
-
-                        cellsHtml.push(`
-                        <div class="min-h-[125px] p-1.5 border-r border-slate-200 last:border-r-0 flex flex-col gap-1 ${bgCls}">
-                            <div class="flex items-center justify-between px-0.5">${dayNumHtml}</div>
-                            <div class="space-y-1 flex-1">${chipsHtml}</div>
-                        </div>`);
-                    }
-                    weekRows.push(`<div class="grid grid-cols-7">${cellsHtml.join("")}</div>`);
-                }
-                calGrid.innerHTML = weekRows.join("");
-            }
-
-            // 3. 渲染下半部可一鍵複製官網網址之業務銷售行程總表
-            const tbody = document.getElementById("salesItineraryTableBody");
-            const tableBadge = document.getElementById("salesTableCountBadge");
-            if (tableBadge) tableBadge.textContent = `共 ${filteredList.length} 支行程`;
-
-            if (!tbody) return;
-            if (filteredList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">目前篩選條件下尚無符合的新開或加開行程。</td></tr>`;
-                return;
-            }
-
-            // 排序：已上架（熱銷加開優先）在前，即將上架（依預計上架日由近到遠）在後
-            const sortedForTable = [...filteredList].sort((a, b) => {
-                if (a.status !== b.status) return a.status === "LAUNCHED" ? -1 : 1;
-                if (a.status === "PRE_LAUNCH") {
-                    return (a.launchDate || "9999-12-31").localeCompare(b.launchDate || "9999-12-31");
-                }
-                const aExtra = classifyProductForSales(a) === "LAUNCHED_EXTRA" ? 0 : 1;
-                const bExtra = classifyProductForSales(b) === "LAUNCHED_EXTRA" ? 0 : 1;
-                if (aExtra !== bExtra) return aExtra - bExtra;
-                return (b.launchDate || "").localeCompare(a.launchDate || "");
-            });
-
-            tbody.innerHTML = sortedForTable.map(p => {
-                const salesCat = classifyProductForSales(p);
-                const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
-                const webUrl = buildOfficialWebsiteUrl(p.motherCode);
-                const sortedDates = [...(p.departureDates || [])].sort();
-                const extraSet = new Set(p.extraDates || []);
-
-                let statusBadgeHtml = "";
-                if (salesCat === "UPCOMING_EXTRA") {
-                    statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black">🔜 加開即將上架</span>`;
-                } else if (salesCat === "UPCOMING_NEW") {
-                    statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 text-xs font-black">🔜 新團即將上架</span>`;
-                } else if (salesCat === "LAUNCHED_EXTRA") {
-                    statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-300 text-xs font-black">🔥 熱銷加開開賣</span>`;
-                } else {
-                    statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-black">🚀 已正式上架</span>`;
-                }
 
                 const dateDisplayHtml = p.status === "PRE_LAUNCH"
                     ? `<div class="space-y-1">
-                        <div class="text-xs font-black text-amber-800">預計上架日：${escapeHtml(p.launchDate || "待定")}</div>
+                        <div class="text-xs font-black ${salesCat === "UPCOMING_EXTRA" ? "text-rose-700" : "text-amber-800"}">預計上架日：${escapeHtml(p.launchDate || "待定")}</div>
                         <div class="text-[11px] text-slate-600">${sortedDates.length > 0 ? `預計開團：${sortedDates.map(formatMD).join("、")}` : "出發梯次確認中"}</div>
                        </div>`
                     : `<div class="space-y-1">
