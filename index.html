@@ -128,6 +128,31 @@
                     </button>
                 </div>
 
+                <!-- 右上角全局未讀訊息通知中心（整合製作期與已上架留言板） -->
+                <div class="relative" id="globalNotificationWrapper">
+                    <button type="button" id="globalNotifBellBtn" onclick="toggleGlobalNotifDropdown(event)"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-xs">
+                        <i id="globalNotifBellIcon" class="fa-solid fa-bell text-slate-500"></i>
+                        <span>訊息通知</span>
+                        <span id="globalNotifBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black">0</span>
+                    </button>
+
+                    <!-- 下拉未讀通知清單面板 -->
+                    <div id="globalNotifDropdown" class="hidden absolute right-0 mt-2 w-[340px] sm:w-[400px] bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-bell text-amber-400"></i>
+                                <span class="text-xs font-black tracking-wide">未讀留言通知中心</span>
+                                <span id="globalNotifHeaderCount" class="px-2 py-0.5 rounded-full bg-rose-600 text-[10px] font-black">0 則未讀</span>
+                            </div>
+                            <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-emerald-300 hover:text-emerald-200 underline">
+                                ✓ 全部標為已讀
+                            </button>
+                        </div>
+                        <div id="globalNotifListContainer" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100 bg-white"></div>
+                    </div>
+                </div>
+
                 <!-- 基準日期模擬器 -->
                 <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
                     <i class="fa-regular fa-calendar-check text-brand-600 text-xs"></i>
@@ -144,8 +169,8 @@
                     <span>備份</span>
                 </button>
 
-                <!-- 產品上架排程月曆彈窗按鈕 -->
-                <button type="button" onclick="openLaunchScheduleModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-300 text-indigo-800 hover:bg-indigo-100 transition shadow-xs">
+                <!-- 產品上架排程月曆彈窗按鈕（僅主管卡卡可見） -->
+                <button type="button" id="launchScheduleNavBtn" onclick="openLaunchScheduleModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-300 text-indigo-800 hover:bg-indigo-100 transition shadow-xs">
                     <i class="fa-regular fa-calendar-days text-indigo-600"></i>
                     <span>產品上架排程</span>
                 </button>
@@ -267,7 +292,7 @@
         <!-- ==========================================
              區塊二（下方）：已上架開團甘特圖（含獨立團控篩選頁籤與網址按鈕）
         =========================================== -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <section id="launchedGanttSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-slate-50/80">
                 <div class="space-y-2">
                     <div class="flex flex-wrap items-center gap-2">
@@ -496,6 +521,9 @@
                     </button>
                 </div>
             </div>
+
+            <!-- 雲端多人已讀狀態列（顯示 4 位同仁已讀時間與尚未讀取名單） -->
+            <div id="msgHistoryReadReceiptsBar" class="px-5 py-2.5 bg-indigo-50/75 border-b border-indigo-100 text-[11px] flex flex-wrap items-center justify-between gap-2 shrink-0"></div>
 
             <div id="msgHistoryTimeline" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/60 min-h-[260px]"></div>
 
@@ -782,6 +810,32 @@
         <span id="toastMessage">已儲存變更</span>
     </div>
 
+    <!-- 登入／即時新留言右上角輕量提醒小卡 -->
+    <div id="unreadLoginBannerPopup" class="fixed top-16 right-4 sm:right-6 z-50 hidden max-w-sm w-[calc(100vw-2rem)] bg-slate-900 text-white rounded-2xl shadow-2xl border border-rose-500/60 p-4 space-y-2.5 transition-all">
+        <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-bounce">
+                    <i class="fa-solid fa-bell"></i>
+                </span>
+                <div>
+                    <div class="text-xs font-black text-white" id="unreadPopupTitle">您有新的留言討論通知</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5" id="unreadPopupSummary">點擊下方按鈕快速檢視所有未讀留言</div>
+                </div>
+            </div>
+            <button type="button" onclick="dismissUnreadLoginPopup()" class="text-slate-400 hover:text-white text-xs p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="dismissUnreadLoginPopup()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold">
+                稍後再看
+            </button>
+            <button type="button" onclick="openNotifDropdownFromPopup()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold shadow-xs">
+                立即查看未讀清單
+            </button>
+        </div>
+    </div>
+
     <!-- ==========================================
          產品上架排程行事曆彈跳視窗（週一至週日・製作期與預計上架日視覺月曆）
     =========================================== -->
@@ -980,7 +1034,7 @@
 👉 請相關夥伴與卡卡於此則討論串追蹤後續進度！`;
 
         const INITIAL_DATA = {
-            simDate: "2026-12-04",
+            simDate: formatYMD(new Date()),
             products: [
                 {
                     id: "P001",
@@ -1001,6 +1055,7 @@
                     isExtraBatch: false,
                     parentTourId: "",
                     noteHistory: [],
+                    readBy: {},
                     notes: "前兩團毛孩家庭報名超熱烈，12/04第2團已滿車，評估1月加開寒假梯次。"
                 }
             ]
@@ -1030,13 +1085,23 @@
         let noteSaveTimers = {};
         let knownSubmittedReviewIds = new Set();
         let bgSyncTimer = null;
-        let scheduleViewYear = 2026;
-        let scheduleViewMonth = 12;
+        let scheduleViewYear = new Date().getFullYear();
+        let scheduleViewMonth = new Date().getMonth() + 1;
         let autoWeeklyReportLock = false;
+        let hasShownLoginUnreadPopup = false;
+        let lastKnownUnreadSignature = "";
+        let isUserManualSimDate = false;
 
         // ==========================================
-        // 個人化未讀留言狀態追蹤（每人獨立儲存於本機 localStorage）
+        // 雲端多人已讀狀態追蹤（同步寫入 Firebase 並相容本機備援）
         // ==========================================
+        const TEAM_READER_MEMBERS = [
+            { id: "MGR_KAKA", name: "楊凱翔（卡卡）", shortName: "卡卡" },
+            { id: "CTRL_1",   name: "張仟汶",         shortName: "仟汶" },
+            { id: "CTRL_2",   name: "譚　珍",         shortName: "譚珍" },
+            { id: "CTRL_3",   name: "黃秀紜",         shortName: "秀紜" }
+        ];
+
         function getUserReadStorageKey() {
             const uid = currentUser ? currentUser.id : "GUEST";
             return `horaz_msg_read_map_v1_${uid}`;
@@ -1051,21 +1116,283 @@
             }
         }
 
-        function setProductReadCount(productId, count) {
+        function formatNowShortTime() {
+            const now = new Date();
+            return `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        }
+
+        function setProductReadCount(productId, count, shouldPersistCloud = true) {
+            const numCount = Number(count) || 0;
             try {
                 const map = loadUserReadMap();
-                map[productId] = Number(count) || 0;
+                map[productId] = numCount;
                 localStorage.setItem(getUserReadStorageKey(), JSON.stringify(map));
             } catch (e) {}
+
+            if (currentUser) {
+                const prod = appState.products.find(p => p.id === productId);
+                if (prod) {
+                    if (!prod.readBy || typeof prod.readBy !== "object") prod.readBy = {};
+                    const prevRec = prod.readBy[currentUser.id];
+                    const changed = !prevRec || Number(prevRec.count || 0) !== numCount;
+                    prod.readBy[currentUser.id] = {
+                        userId: currentUser.id,
+                        userName: currentUser.name,
+                        count: numCount,
+                        lastReadAt: formatNowShortTime()
+                    };
+                    if (changed && shouldPersistCloud) {
+                        persistState();
+                    }
+                }
+            }
         }
 
         function getUnreadMessageCount(prod) {
             const history = Array.isArray(prod.noteHistory) ? prod.noteHistory : [];
             if (history.length === 0) return 0;
-            const readMap = loadUserReadMap();
-            const lastReadCount = Number(readMap[prod.id] || 0);
-            return Math.max(0, history.length - lastReadCount);
+
+            let cloudReadCount = 0;
+            if (currentUser && prod.readBy && prod.readBy[currentUser.id]) {
+                cloudReadCount = Number(prod.readBy[currentUser.id].count || 0);
+            }
+            const localMap = loadUserReadMap();
+            const localReadCount = Number(localMap[prod.id] || 0);
+            const effectiveReadCount = Math.max(cloudReadCount, localReadCount);
+            return Math.max(0, history.length - effectiveReadCount);
         }
+
+        function buildReadReceiptsSummary(prod) {
+            const history = Array.isArray(prod.noteHistory) ? prod.noteHistory : [];
+            const totalMsgs = history.length;
+            if (totalMsgs === 0) {
+                return { readMembers: [], unreadMembers: TEAM_READER_MEMBERS, badgeHtml: "" };
+            }
+
+            const readByObj = (prod.readBy && typeof prod.readBy === "object") ? prod.readBy : {};
+            const readMembers = [];
+            const unreadMembers = [];
+
+            TEAM_READER_MEMBERS.forEach(m => {
+                const rec = readByObj[m.id];
+                if (rec && Number(rec.count || 0) >= totalMsgs) {
+                    readMembers.push({ ...m, lastReadAt: rec.lastReadAt || "" });
+                } else {
+                    unreadMembers.push(m);
+                }
+            });
+
+            let badgeHtml = "";
+            if (readMembers.length === TEAM_READER_MEMBERS.length) {
+                badgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold" title="全員已讀最新留言"><i class="fa-solid fa-eye"></i>全員已讀</span>`;
+            } else if (readMembers.length > 0) {
+                const namesStr = readMembers.map(m => m.shortName).join("、");
+                const detailTip = readMembers.map(m => `${m.shortName}${m.lastReadAt ? `(${m.lastReadAt})` : ""}`).join("、");
+                badgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold" title="已讀人員：${escapeHtml(detailTip)}"><i class="fa-regular fa-eye text-slate-400"></i>${escapeHtml(namesStr)}已讀</span>`;
+            }
+
+            return { readMembers, unreadMembers, badgeHtml };
+        }
+
+        // ==========================================
+        // 右上角全局未讀訊息通知中心（製作期 ＋ 已上架統一彙整）
+        // ==========================================
+        function getAllUnreadNotificationItems() {
+            if (!currentUser) return [];
+            const items = [];
+            appState.products.forEach(p => {
+                const unreadCount = getUnreadMessageCount(p);
+                if (unreadCount <= 0) return;
+                const history = Array.isArray(p.noteHistory) ? p.noteHistory : [];
+                const latestMsg = history[history.length - 1] || {};
+                items.push({
+                    product: p,
+                    unreadCount,
+                    latestMsg,
+                    isLaunched: p.status === "LAUNCHED"
+                });
+            });
+            items.sort((a, b) => (b.latestMsg.timeFull || "").localeCompare(a.latestMsg.timeFull || ""));
+            return items;
+        }
+
+        function renderGlobalNotificationCenter(triggerPopup = false) {
+            const bellBtn = document.getElementById("globalNotifBellBtn");
+            const bellIcon = document.getElementById("globalNotifBellIcon");
+            const badge = document.getElementById("globalNotifBadge");
+            const headerCount = document.getElementById("globalNotifHeaderCount");
+            const listContainer = document.getElementById("globalNotifListContainer");
+            if (!bellBtn || !badge || !listContainer) return;
+
+            const unreadItems = getAllUnreadNotificationItems();
+            const totalUnreadMsgs = unreadItems.reduce((sum, it) => sum + it.unreadCount, 0);
+
+            if (totalUnreadMsgs > 0) {
+                bellBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-rose-500 to-amber-500 text-white border border-rose-500 hover:from-rose-600 hover:to-amber-600 transition shadow-sm";
+                bellIcon.className = "fa-solid fa-bell fa-shake text-white";
+                badge.textContent = totalUnreadMsgs;
+                badge.classList.remove("hidden");
+                if (headerCount) headerCount.textContent = `${unreadItems.length} 支行程・共 ${totalUnreadMsgs} 則未讀`;
+            } else {
+                bellBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-xs";
+                bellIcon.className = "fa-solid fa-bell text-slate-400";
+                badge.classList.add("hidden");
+                if (headerCount) headerCount.textContent = "目前無未讀";
+            }
+
+            if (unreadItems.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="py-10 px-4 text-center text-slate-400 space-y-1.5">
+                        <i class="fa-regular fa-circle-check text-2xl text-emerald-500"></i>
+                        <div class="text-xs font-bold text-slate-600">太棒了！所有留言皆已閱讀完畢</div>
+                        <div class="text-[11px]">當有新留言或 Slack 討論串回覆時會即時在此提醒</div>
+                    </div>`;
+            } else {
+                listContainer.innerHTML = unreadItems.map(it => {
+                    const p = it.product;
+                    const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                    const stageBadge = it.isLaunched
+                        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">🚀 已上架</span>`
+                        : `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-black">🛠️ 製作期</span>`;
+                    const previewText = it.latestMsg.text || (it.latestMsg.files?.length ? `📎 傳送了 ${it.latestMsg.files.length} 個附件` : "新留言通知");
+
+                    return `
+                    <button type="button" onclick="navigateToNotificationProduct('${p.id}')"
+                            class="w-full text-left px-4 py-3 hover:bg-rose-50/70 transition flex items-start justify-between gap-2.5 group">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                ${stageBadge}
+                                <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${style.badge}">${style.icon} ${escapeHtml(p.tourType)}</span>
+                                <span class="text-[11px] font-bold text-slate-600">${escapeHtml(p.controller)}</span>
+                            </div>
+                            <div class="text-xs font-black text-slate-900 group-hover:text-rose-700 truncate">${escapeHtml(p.tourName)}</div>
+                            <div class="text-[11px] text-slate-600 truncate">
+                                <span class="font-bold text-slate-800">${escapeHtml(it.latestMsg.sender || "同仁")}：</span>${escapeHtml(previewText)}
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end gap-1 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black">${it.unreadCount} 則未讀</span>
+                            <span class="text-[10px] text-slate-400 font-mono">${escapeHtml(it.latestMsg.timeShort || "")}</span>
+                        </div>
+                    </button>`;
+                }).join("");
+            }
+
+            // 登入當下或偵測到全新未讀留言時，自動顯示右上角輕量提醒小卡
+            const currentSig = unreadItems.map(i => `${i.product.id}:${i.unreadCount}`).join("|");
+            if (currentUser && totalUnreadMsgs > 0 && (triggerPopup || (!hasShownLoginUnreadPopup || (currentSig && currentSig !== lastKnownUnreadSignature)))) {
+                hasShownLoginUnreadPopup = true;
+                lastKnownUnreadSignature = currentSig;
+                const popup = document.getElementById("unreadLoginBannerPopup");
+                const pTitle = document.getElementById("unreadPopupTitle");
+                const pSum = document.getElementById("unreadPopupSummary");
+                if (popup && pTitle && pSum) {
+                    const firstItem = unreadItems[0];
+                    const stageTxt = firstItem.isLaunched ? "已上架" : "製作期";
+                    pTitle.textContent = `您有 ${unreadItems.length} 支行程（共 ${totalUnreadMsgs} 則）未讀新留言！`;
+                    pSum.textContent = `最新：【${stageTxt}・${firstItem.product.tourType}】${firstItem.product.tourName}`;
+                    popup.classList.remove("hidden");
+                    clearTimeout(popup._autoHideTimer);
+                    popup._autoHideTimer = setTimeout(() => {
+                        popup.classList.add("hidden");
+                    }, 9000);
+                }
+            } else if (totalUnreadMsgs === 0) {
+                lastKnownUnreadSignature = "";
+                document.getElementById("unreadLoginBannerPopup")?.classList.add("hidden");
+            }
+        }
+
+        window.toggleGlobalNotifDropdown = function(event) {
+            if (event) event.stopPropagation();
+            const dropdown = document.getElementById("globalNotifDropdown");
+            if (!dropdown) return;
+            dropdown.classList.toggle("hidden");
+            document.getElementById("unreadLoginBannerPopup")?.classList.add("hidden");
+        };
+
+        window.dismissUnreadLoginPopup = function() {
+            document.getElementById("unreadLoginBannerPopup")?.classList.add("hidden");
+        };
+
+        window.openNotifDropdownFromPopup = function() {
+            document.getElementById("unreadLoginBannerPopup")?.classList.add("hidden");
+            document.getElementById("globalNotifDropdown")?.classList.remove("hidden");
+        };
+
+        window.markAllNotificationsRead = function() {
+            const unreadItems = getAllUnreadNotificationItems();
+            if (unreadItems.length === 0) return;
+            unreadItems.forEach(it => {
+                const len = (it.product.noteHistory || []).length;
+                setProductReadCount(it.product.id, len, false);
+            });
+            persistState();
+            renderAll();
+            document.getElementById("globalNotifDropdown")?.classList.add("hidden");
+            showToast("✓ 已將所有留言全部標記為已讀！");
+        };
+
+        window.navigateToNotificationProduct = function(productId) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            document.getElementById("globalNotifDropdown")?.classList.add("hidden");
+            document.getElementById("unreadLoginBannerPopup")?.classList.add("hidden");
+
+            // 若目前篩選條件隱藏了該行程，自動切換成「全部產品部／全部團型」確保看得到
+            if (prod.status === "PRE_LAUNCH") {
+                if (prepControllerFilter !== "ALL" && prepControllerFilter !== prod.controller) {
+                    prepControllerFilter = "ALL";
+                }
+            } else {
+                if (ganttControllerFilter !== "ALL" && ganttControllerFilter !== prod.controller) {
+                    ganttControllerFilter = "ALL";
+                }
+                const ganttTypeEl = document.getElementById("ganttTourTypeFilter");
+                if (ganttTypeEl && ganttTypeEl.value !== "ALL" && ganttTypeEl.value !== prod.tourType) {
+                    ganttTypeEl.value = "ALL";
+                }
+                const ganttCodeEl = document.getElementById("ganttMotherCodeFilter");
+                if (ganttCodeEl && ganttCodeEl.value) {
+                    ganttCodeEl.value = "";
+                }
+            }
+
+            const globalTypeEl = document.getElementById("tourTypeFilter");
+            if (globalTypeEl && globalTypeEl.value !== "ALL" && globalTypeEl.value !== prod.tourType) {
+                globalTypeEl.value = "ALL";
+            }
+            const searchEl = document.getElementById("searchInput");
+            if (searchEl && searchEl.value) {
+                searchEl.value = "";
+            }
+
+            renderAll();
+
+            // 自動滾動定位到該行程並短暫高亮
+            setTimeout(() => {
+                const targetEl = document.getElementById(`productRow_${prod.id}`);
+                if (targetEl) {
+                    targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                    targetEl.classList.add("ring-2", "ring-rose-500", "bg-rose-50/60");
+                    setTimeout(() => {
+                        targetEl.classList.remove("ring-2", "ring-rose-500", "bg-rose-50/60");
+                    }, 2600);
+                }
+            }, 80);
+
+            // 直接開啟該行程留言板視窗（並自動標記為已讀）
+            openMessageHistoryModal(prod.id);
+        };
+
+        document.addEventListener("click", (e) => {
+            const wrapper = document.getElementById("globalNotificationWrapper");
+            const dropdown = document.getElementById("globalNotifDropdown");
+            if (wrapper && dropdown && !wrapper.contains(e.target)) {
+                dropdown.classList.add("hidden");
+            }
+        });
 
         // ==========================================
         // 輔助工具函式（日期運算、官方網址生成、資料正規化）
@@ -1156,6 +1483,7 @@
                 reviewSubmittedBy: p.reviewSubmittedBy || "",
                 reviewSubmittedAt: p.reviewSubmittedAt || "",
                 noteHistory: Array.isArray(p.noteHistory) ? p.noteHistory : [],
+                readBy: (p.readBy && typeof p.readBy === "object") ? p.readBy : {},
                 notes: p.notes || ""
             };
         }
@@ -1171,6 +1499,7 @@
             const gate = document.getElementById("authGateOverlay");
             const label = document.getElementById("currentUserNameLabel");
             const batchBtn = document.getElementById("batchImportNavBtn");
+            const scheduleBtn = document.getElementById("launchScheduleNavBtn");
             if (currentUser) {
                 if (gate) gate.classList.add("hidden");
                 if (label) {
@@ -1183,10 +1512,18 @@
                         batchBtn.classList.add("hidden");
                     }
                 }
+                if (scheduleBtn) {
+                    if (isManager()) {
+                        scheduleBtn.classList.remove("hidden");
+                    } else {
+                        scheduleBtn.classList.add("hidden");
+                    }
+                }
             } else {
                 if (gate) gate.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
                 if (batchBtn) batchBtn.classList.add("hidden");
+                if (scheduleBtn) scheduleBtn.classList.add("hidden");
             }
         }
 
@@ -1234,18 +1571,21 @@
 
             errEl.classList.add("hidden");
             currentUser = matched;
+            hasShownLoginUnreadPopup = false;
             try {
                 sessionStorage.setItem("horaz_auth_user_id", matched.id);
             } catch (e) {}
             inputEl.value = "";
             applyLoggedInUserUI();
             renderAll();
+            renderGlobalNotificationCenter(true);
             startBackgroundSlackPolling();
             showToast(`歡迎回來，${matched.name}！`);
         };
 
         window.logoutUser = function() {
             currentUser = null;
+            hasShownLoginUnreadPopup = false;
             if (bgSyncTimer) clearInterval(bgSyncTimer);
             try {
                 sessionStorage.removeItem("horaz_auth_user_id");
@@ -1288,7 +1628,7 @@
                     const parsed = JSON.parse(raw);
                     if (parsed && Array.isArray(parsed.products)) {
                         appState = {
-                            simDate: parsed.simDate || INITIAL_DATA.simDate,
+                            simDate: isUserManualSimDate ? (parsed.simDate || formatYMD(new Date())) : formatYMD(new Date()),
                             products: parsed.products.map(normalizeProduct),
                             slackConfig: { ...DEFAULT_SLACK_CONFIG, ...(parsed.slackConfig || {}) },
                             weeklyReportLog: parsed.weeklyReportLog || {}
@@ -1349,7 +1689,8 @@
                     if (docSnap.exists()) {
                         const data = docSnap.data();
                         if (data && Array.isArray(data.products)) {
-                            appState.simDate = data.simDate || appState.simDate;
+                            const realToday = formatYMD(new Date());
+                            appState.simDate = isUserManualSimDate ? (data.simDate || realToday) : realToday;
                             appState.products = data.products.map(normalizeProduct);
                             appState.slackConfig = { ...DEFAULT_SLACK_CONFIG, ...(data.slackConfig || {}) };
                             appState.weeklyReportLog = data.weeklyReportLog || appState.weeklyReportLog || {};
@@ -1371,6 +1712,11 @@
                             knownSubmittedReviewIds = new Set(currentSubmitted.map(p => p.id));
 
                             renderAll();
+                            const msgModal = document.getElementById("messageHistoryModal");
+                            const activeMsgPid = document.getElementById("msgHistoryProductId")?.value;
+                            if (msgModal && !msgModal.classList.contains("hidden") && activeMsgPid) {
+                                renderMessageHistoryTimeline(activeMsgPid);
+                            }
                             const schedModal = document.getElementById("launchScheduleModal");
                             if (schedModal && !schedModal.classList.contains("hidden")) {
                                 renderLaunchScheduleCalendar();
@@ -1674,8 +2020,10 @@
                     ? `<i class="fa-solid fa-bell fa-shake"></i><span>歷史訊息 (${historyList.length})</span><span class="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[10px] font-black">${unreadCount} 未讀</span>`
                     : `<i class="fa-solid fa-clock-rotate-left text-slate-500"></i><span>歷史訊息 (${historyList.length})</span>`;
 
+                const readReceipts = buildReadReceiptsSummary(p);
+
                 const mainRow = `
-                <tr class="hover:bg-slate-50/80 align-top">
+                <tr id="productRow_${p.id}" class="hover:bg-slate-50/80 align-top transition-colors">
                     <td class="py-3.5 px-4">
                         <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">${escapeHtml(p.controller)}</span>
                     </td>
@@ -1722,9 +2070,12 @@
                                   class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-purple-400 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none resize-none"></textarea>
                         ${latestPreviewHtml}
                         <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="${historyBtnClass}">
-                                ${historyBtnInner}
-                            </button>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="${historyBtnClass}">
+                                    ${historyBtnInner}
+                                </button>
+                                ${readReceipts.badgeHtml}
+                            </div>
                             <button type="button" onclick="sendInlineNoteToSlackThread('${p.id}')"
                                     class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-2xs transition">
                                 <i class="fa-brands fa-slack"></i>
@@ -2043,6 +2394,8 @@
                     ? `<i class="fa-solid fa-bell fa-shake"></i><span>留言板(${msgCount})</span><span class="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[9px] font-black">${unreadCount}未讀</span>`
                     : `<i class="fa-solid fa-comments text-slate-500"></i><span>留言板(${msgCount})</span>`;
 
+                const ganttReadReceipts = buildReadReceiptsSummary(p);
+
                 const dateRangeText = sortedDates.length > 0
                     ? (sortedDates.length === 1
                         ? `（${formatMD(sortedDates[0])}）`
@@ -2079,7 +2432,7 @@
                 }).join("");
 
                 return `
-                <div class="flex border-b border-slate-200 hover:bg-slate-50/60 transition">
+                <div id="productRow_${p.id}" class="flex border-b border-slate-200 hover:bg-slate-50/60 transition">
                     <div class="w-[380px] sm:w-[430px] shrink-0 sticky left-0 z-10 bg-white border-r border-slate-200 p-3.5 space-y-2 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)]">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-1.5">
@@ -2107,6 +2460,7 @@
                             <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="${ganttBoardBtnClass}">
                                 ${ganttBoardBtnInner}
                             </button>
+                            ${ganttReadReceipts.badgeHtml}
                             <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
                                 <i class="fa-solid fa-plus"></i>加開梯次
                             </button>
@@ -2172,6 +2526,7 @@
 
         window.resetSimDateToToday = function() {
             const todayStr = formatYMD(new Date());
+            isUserManualSimDate = false;
             appState.simDate = todayStr;
             const simInput = document.getElementById("simDateInput");
             if (simInput) simInput.value = todayStr;
@@ -2459,6 +2814,10 @@
         // 產品上架排程行事曆彈窗（週一至週日・製作期與預計上架日視覺化）
         // ==========================================
         window.openLaunchScheduleModal = function() {
+            if (!isManager()) {
+                showToast("僅限主管（卡卡）檢視");
+                return;
+            }
             const baseDate = parseYMD(appState.simDate);
             scheduleViewYear = baseDate.getFullYear();
             scheduleViewMonth = baseDate.getMonth() + 1;
@@ -2950,9 +3309,36 @@
         function renderMessageHistoryTimeline(productId) {
             const prod = appState.products.find(p => p.id === productId);
             const container = document.getElementById("msgHistoryTimeline");
+            const receiptsBar = document.getElementById("msgHistoryReadReceiptsBar");
             if (!prod || !container) return;
 
             const history = Array.isArray(prod.noteHistory) ? prod.noteHistory : [];
+
+            if (receiptsBar) {
+                if (history.length === 0) {
+                    receiptsBar.innerHTML = `<span class="text-slate-500"><i class="fa-regular fa-eye mr-1"></i>尚無留言紀錄，發送第一則留言後將自動追蹤 4 位同仁已讀狀態</span>`;
+                } else {
+                    const { readMembers, unreadMembers } = buildReadReceiptsSummary(prod);
+                    const readChips = readMembers.length > 0
+                        ? readMembers.map(m => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold"><i class="fa-solid fa-check text-[9px]"></i>${escapeHtml(m.shortName)}${m.lastReadAt ? ` <span class="text-[9px] font-mono opacity-75">${escapeHtml(m.lastReadAt)}</span>` : ""}</span>`).join(" ")
+                        : `<span class="text-slate-400">尚無</span>`;
+                    const unreadChips = unreadMembers.length > 0
+                        ? unreadMembers.map(m => `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">${escapeHtml(m.shortName)}</span>`).join(" ")
+                        : `<span class="text-emerald-700 font-bold">全員皆已讀 ✓</span>`;
+
+                    receiptsBar.innerHTML = `
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-black text-indigo-950"><i class="fa-solid fa-eye text-indigo-600 mr-1"></i>已讀：</span>
+                            ${readChips}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-bold text-slate-600">未讀：</span>
+                            ${unreadChips}
+                        </div>
+                    `;
+                }
+            }
+
             if (history.length === 0) {
                 container.innerHTML = `
                     <div class="h-full flex flex-col items-center justify-center text-center py-12 text-slate-400 space-y-2">
@@ -3535,6 +3921,7 @@
             renderStatsAndHalfwayAlerts();
             renderPreLaunchTable();
             renderGanttChart();
+            renderGlobalNotificationCenter(false);
         };
 
         // ==========================================
@@ -3816,10 +4203,13 @@
             await buildHashedDirectory();
             restoreSessionUser();
 
+            const todayRealStr = formatYMD(new Date());
+            appState.simDate = todayRealStr;
             const simInput = document.getElementById("simDateInput");
-            simInput.value = appState.simDate;
+            simInput.value = todayRealStr;
             simInput.addEventListener("change", (e) => {
                 if (e.target.value) {
+                    isUserManualSimDate = true;
                     appState.simDate = e.target.value;
                     persistState();
                     renderAll();
