@@ -4580,12 +4580,12 @@
                             const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
                             let chipCls = "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100";
                             let tagHtml = "";
-                            if (ev.kind === "UPCOMING_NEW") {
-                                chipCls = "bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100";
-                                tagHtml = `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-500 text-white shrink-0">${ev.label}</span>`;
-                            } else if (ev.kind === "UPCOMING_EXTRA") {
+                            if (ev.kind === "UPCOMING_EXTRA") {
                                 chipCls = "bg-rose-50 border-rose-300 text-rose-950 hover:bg-rose-100";
                                 tagHtml = `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-rose-600 text-white shrink-0">${ev.label}</span>`;
+                            } else if (ev.kind === "UPCOMING_NEW") {
+                                chipCls = "bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100";
+                                tagHtml = `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-500 text-white shrink-0">${ev.label}</span>`;
                             }
 
                             return `
