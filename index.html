@@ -177,11 +177,12 @@
                         <span>產品上架排程</span>
                     </button>
 
-                    <!-- 業務專屬分享連結與名單管控按鈕（僅主管卡卡可見） -->
-                    <button type="button" id="openSalesPortalNavBtn" onclick="switchInternalToSalesMode()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 border border-amber-600 text-white hover:bg-amber-600 transition shadow-xs" title="直接切換檢視業務銷售行事曆頁面">
+                    <!-- 業務銷售頁面快捷按鈕（所有產品部團控與主管皆可見） -->
+                    <button type="button" id="openSalesPortalNavBtn" onclick="switchInternalToSalesMode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 border border-amber-600 text-white hover:bg-amber-600 transition shadow-xs" title="直接切換檢視業務銷售行事曆頁面">
                         <i class="fa-solid fa-eye"></i>
                         <span>業務銷售頁面</span>
                     </button>
+                    <!-- 業務專屬分享連結與名單管控按鈕（僅主管卡卡可見） -->
                     <button type="button" id="copySalesShareLinkBtn" onclick="copySalesShareUrl()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 transition shadow-xs" title="複製業務專屬分享連結（?view=sales）">
                         <i class="fa-solid fa-share-nodes text-amber-600"></i>
                         <span>業務分享連結</span>
@@ -236,6 +237,12 @@
                     <option value="UPCOMING_NEW">🔜 新品即將上架預告</option>
                     <option value="UPCOMING_EXTRA">🔥 好評加開上架預告</option>
                     <option value="LAUNCHED">🚀 已正式上架開賣</option>
+                </select>
+                <select id="salesControllerFilter" onchange="renderSalesPortal()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
+                    <option value="ALL">全部團控</option>
+                    <option value="張仟汶">張仟汶</option>
+                    <option value="譚　珍">譚　珍</option>
+                    <option value="黃秀紜">黃秀紜</option>
                 </select>
                 <select id="salesTourTypeFilter" onchange="renderSalesPortal()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
                     <option value="ALL">全部 12 個團型分類</option>
@@ -1896,7 +1903,6 @@
             const label = document.getElementById("currentUserNameLabel");
             const batchBtn = document.getElementById("batchImportNavBtn");
             const scheduleBtn = document.getElementById("launchScheduleNavBtn");
-            const openSalesBtn = document.getElementById("openSalesPortalNavBtn");
             const copySalesBtn = document.getElementById("copySalesShareLinkBtn");
             const salesManageBtn = document.getElementById("salesManageNavBtn");
 
@@ -1953,7 +1959,7 @@
                     if (brandIconBox) brandIconBox.className = "w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0";
 
                     const mgrVisible = isManager();
-                    [batchBtn, scheduleBtn, openSalesBtn, copySalesBtn, salesManageBtn].forEach(btn => {
+                    [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn].forEach(btn => {
                         if (!btn) return;
                         if (mgrVisible) btn.classList.remove("hidden");
                         else btn.classList.add("hidden");
@@ -1962,7 +1968,7 @@
             } else {
                 if (gate) gate.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
-                [batchBtn, scheduleBtn, openSalesBtn, copySalesBtn, salesManageBtn].forEach(btn => btn?.classList.add("hidden"));
+                [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn].forEach(btn => btn?.classList.add("hidden"));
             }
         }
 
@@ -4464,6 +4470,7 @@
 
         function getFilteredSalesProducts() {
             const stageFilter = document.getElementById("salesStageFilter")?.value || "ALL";
+            const ctrlFilter = document.getElementById("salesControllerFilter")?.value || "ALL";
             const typeFilter = document.getElementById("salesTourTypeFilter")?.value || "ALL";
             const keyword = (document.getElementById("salesSearchInput")?.value || "").trim().toLowerCase();
 
@@ -4472,6 +4479,7 @@
                 if (stageFilter === "UPCOMING_NEW" && salesCat !== "UPCOMING_NEW") return false;
                 if (stageFilter === "UPCOMING_EXTRA" && salesCat !== "UPCOMING_EXTRA") return false;
                 if (stageFilter === "LAUNCHED" && salesCat !== "LAUNCHED") return false;
+                if (ctrlFilter !== "ALL" && p.controller !== ctrlFilter) return false;
                 if (typeFilter !== "ALL" && p.tourType !== typeFilter) return false;
                 if (keyword) {
                     const hay = `${p.motherCode} ${p.tourType} ${p.tourName} ${p.controller}`.toLowerCase();
