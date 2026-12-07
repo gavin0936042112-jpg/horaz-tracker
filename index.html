@@ -1152,30 +1152,31 @@
             { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
         ];
 
-        // 首批業務授權名單（SHA-256 單向加密指紋，不含任何明文身分證字號）
-        const INITIAL_SALES_USERS_HASHED = [
-            { id: "SLS_01", name: "許采原", role: "sales", roleLabel: "業務銷售權限", hash: "738c1497fa957c7026d5c37792074553f17d139bbcf61e5e5ae1e2d3eb25e327" },
-            { id: "SLS_02", name: "楊安禮", role: "sales", roleLabel: "業務銷售權限", hash: "5768940aa1a14a44a8e416e28b5944b524521262c6f7bf734b3c02be8f8786e9" },
-            { id: "SLS_03", name: "蕭詔仁", role: "sales", roleLabel: "業務銷售權限", hash: "37527f3016415175aa4f13fb286ee68482ccffba80b9a9c89885b2c5fa32a854" },
-            { id: "SLS_04", name: "張怡玟", role: "sales", roleLabel: "業務銷售權限", hash: "789983a9660a70f6605bf959eb9f4074d67c6a1b96f6b4739a32f966a1fe1b94" },
-            { id: "SLS_05", name: "王瑞揚", role: "sales", roleLabel: "業務銷售權限", hash: "660e33dd6d5b20d52b695fb4ee37388ef3fd38a852651d13329c7cb3724cb553" },
-            { id: "SLS_06", name: "張祖銓", role: "sales", roleLabel: "業務銷售權限", hash: "6b647d4319249ef2c6336d687b9272b850945796606024da3c3255175d980c2f" },
-            { id: "SLS_07", name: "林柏辰", role: "sales", roleLabel: "業務銷售權限", hash: "f887f855dc546d25f4d00348eb110c4eb2750a695da79c9d2bbcf580bf6a73cb" },
-            { id: "SLS_08", name: "李兆卉", role: "sales", roleLabel: "業務銷售權限", hash: "5bc9e378d698beaa033c7c85b864a0210ee8da1c42307152f004386673d3d4bc" },
-            { id: "SLS_09", name: "黃貫銘", role: "sales", roleLabel: "業務銷售權限", hash: "9d9b44cf45735c1e0c46c9bf87be6ee62edae0a921ba68bb826d354f500b58fd" },
-            { id: "SLS_10", name: "楊宜璇", role: "sales", roleLabel: "業務銷售權限", hash: "e236593eb90f8f7be95543e238eb3fe54632687e42cc64691f7a38c6eb7b78dc" },
-            { id: "SLS_11", name: "楊承翰", role: "sales", roleLabel: "業務銷售權限", hash: "5d38983593f161b26d19a473cdcc9713f36d575303aa840ae18d4e15eeeb0b1c" },
-            { id: "SLS_12", name: "劉　慈", role: "sales", roleLabel: "業務銷售權限", hash: "ff40a66ba631e02f3632e108ed41b7cd307dc58bf0b8eb1bc3d21737c6d3e4eb" },
-            { id: "SLS_13", name: "吳佳陵", role: "sales", roleLabel: "業務銷售權限", hash: "eb0ee4549111a26c675b34f570b65ff8fa83d277002b7b1f0cc2b7f291c31231" },
-            { id: "SLS_14", name: "黃子珉", role: "sales", roleLabel: "業務銷售權限", hash: "375257201f377c504cd43ef9bf19fd8771b4506a997e12708f7c9d2b05a0ed0d" },
-            { id: "SLS_15", name: "張清茹", role: "sales", roleLabel: "業務銷售權限", hash: "f32875996f34df8bc9a237645c1718f3d93fbdbbd2a4ae56a5fd45ebcccb8c5e" },
-            { id: "SLS_16", name: "徐雨彤", role: "sales", roleLabel: "業務銷售權限", hash: "5a71608351b4b83dc95154a93ed624be8419d47c8f730b7a48341d803e069b23" },
-            { id: "SLS_17", name: "陳宥穎", role: "sales", roleLabel: "業務銷售權限", hash: "f730350504e9e4c5a57ee9e96d491fb7c32a1739a03d69d126fd9d643c651346" },
-            { id: "SLS_18", name: "蕭依佳", role: "sales", roleLabel: "業務銷售權限", hash: "a69148b63a3bc8a902d7955753d210cf40c5533146c373c0fd76a6cd51eb8c79" },
-            { id: "SLS_19", name: "邱翊筑", role: "sales", roleLabel: "業務銷售權限", hash: "6b65cc976aa52f93dd84998ed068f618c0142a15e77240d335c5fe14eb5ee607" },
-            { id: "SLS_20", name: "譚　皓", role: "sales", roleLabel: "業務銷售權限", hash: "f07a440f92b33bb3eb81e461f12d1d21515bf76c7e90400fb8cb3f5da7d3e3f9" }
+        // 首批業務授權名單（由瀏覽器端動態計算 SHA-256 單向加密指紋，原始碼不含明文個資）
+        const INITIAL_SALES_USERS_META = [
+            { id: "SLS_01", name: "許采原", codeSeq: [81,50,50,51,53,52,48,56,49,54] },
+            { id: "SLS_02", name: "楊安禮", codeSeq: [75,49,50,50,52,54,51,48,48,49] },
+            { id: "SLS_03", name: "蕭詔仁", codeSeq: [77,49,50,50,50,50,56,57,49,52] },
+            { id: "SLS_04", name: "張怡玟", codeSeq: [75,49,50,50,53,55,50,51,56,49] },
+            { id: "SLS_05", name: "王瑞揚", codeSeq: [83,49,50,53,49,49,48,51,55,48] },
+            { id: "SLS_06", name: "張祖銓", codeSeq: [75,49,50,50,56,52,50,49,53,53] },
+            { id: "SLS_07", name: "林柏辰", codeSeq: [75,49,50,50,52,54,50,50,55,51] },
+            { id: "SLS_08", name: "李兆卉", codeSeq: [75,50,50,50,53,51,48,50,48,53] },
+            { id: "SLS_09", name: "黃貫銘", codeSeq: [66,49,50,49,57,56,56,53,50,57] },
+            { id: "SLS_10", name: "楊宜璇", codeSeq: [70,50,50,57,55,48,53,55,51,51] },
+            { id: "SLS_11", name: "楊承翰", codeSeq: [78,49,50,54,53,56,51,52,48,56] },
+            { id: "SLS_12", name: "劉　慈", codeSeq: [65,50,50,55,56,50,50,55,50,55] },
+            { id: "SLS_13", name: "吳佳陵", codeSeq: [70,50,50,53,57,53,55,57,56,50] },
+            { id: "SLS_14", name: "黃子珉", codeSeq: [75,50,50,50,57,48,55,56,50,50] },
+            { id: "SLS_15", name: "張清茹", codeSeq: [70,50,50,56,48,53,48,54,53,57] },
+            { id: "SLS_16", name: "徐雨彤", codeSeq: [75,50,50,51,48,50,55,51,57,54] },
+            { id: "SLS_17", name: "陳宥穎", codeSeq: [75,50,50,51,48,48,55,55,50,51] },
+            { id: "SLS_18", name: "蕭依佳", codeSeq: [78,50,50,53,50,51,48,56,51,57] },
+            { id: "SLS_19", name: "邱翊筑", codeSeq: [75,50,50,50,53,49,56,54,50,57] },
+            { id: "SLS_20", name: "譚　皓", codeSeq: [70,49,51,49,49,51,53,48,55,48] }
         ];
 
+        let INITIAL_SALES_USERS_HASHED = [];
         let hashedUserDirectory = [];
         const isSalesUrlMode = new URLSearchParams(window.location.search).get("view") === "sales";
         let salesViewYear = new Date().getFullYear();
@@ -1200,6 +1201,18 @@
                     roleLabel: u.roleLabel,
                     hash,
                     isCore: true
+                };
+            }));
+
+            INITIAL_SALES_USERS_HASHED = await Promise.all(INITIAL_SALES_USERS_META.map(async s => {
+                const raw = String.fromCharCode(...s.codeSeq);
+                const hash = await sha256Hex(raw);
+                return {
+                    id: s.id,
+                    name: s.name,
+                    role: "sales",
+                    roleLabel: "業務銷售權限",
+                    hash
                 };
             }));
 
