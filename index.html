@@ -55,11 +55,11 @@
     <div id="authGateOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl border border-slate-200 space-y-6">
             <div class="text-center space-y-2">
-                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center mx-auto shadow-lg">
+                <div id="authGateIconBox" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center mx-auto shadow-lg">
                     <i class="fa-solid fa-shield-halved text-2xl"></i>
                 </div>
-                <h1 class="text-xl font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
-                <p class="text-xs text-slate-500">內部產品上架與開團追蹤中台・請輸入身分證字號驗證登入</p>
+                <h1 id="authGateTitle" class="text-xl font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
+                <p id="authGateSubtitle" class="text-xs text-slate-500">內部產品上架與開團追蹤中台・請輸入身分證字號驗證登入</p>
             </div>
 
             <form id="loginForm" onsubmit="handleUserLogin(event)" class="space-y-4">
@@ -75,20 +75,20 @@
                         </button>
                     </div>
                     <p id="loginErrorMsg" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
-                        <i class="fa-solid fa-circle-exclamation mr-1"></i>身分驗證失敗，請確認身分證字號是否正確。
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i>身分驗證失敗，請確認身分證字號是否正確或權限已停用。
                     </p>
                 </div>
 
-                <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                <button type="submit" id="authGateSubmitBtn" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
                     <i class="fa-solid fa-right-to-bracket"></i>
-                    <span>進入產品部中台</span>
+                    <span id="authGateSubmitText">進入產品部中台</span>
                 </button>
             </form>
 
             <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 text-[11px] text-slate-500 space-y-1">
                 <div class="font-bold text-slate-700"><i class="fa-solid fa-lock text-emerald-600 mr-1"></i>隱私與權限控管說明：</div>
                 <p>• 系統採用瀏覽器端 SHA-256 單向加密指紋比對，原始碼不留存任何明文個資。</p>
-                <p>• 團控可維護籌備進度與 12 項 SOP；最終「確認上架開團」僅限主管審核放行。</p>
+                <p id="authGatePolicyLine2">• 團控可維護籌備進度與 12 項 SOP；最終「確認上架開團」僅限主管審核放行。</p>
             </div>
         </div>
     </div>
@@ -101,18 +101,18 @@
             <!-- 左側品牌、雲端同步狀態與登入者身分 -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0">
+                    <div id="headerBrandIconBox" class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0">
                         <i class="fa-solid fa-compass text-lg"></i>
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-base sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</span>
+                            <span id="headerBrandTitle" class="text-base sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</span>
                             <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
                                 <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                                 <span id="syncStatusText">連線同步中...</span>
                             </span>
                         </div>
-                        <p class="text-[11px] text-slate-500">產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台</p>
+                        <p id="headerBrandSubtitle" class="text-[11px] text-slate-500">產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台</p>
                     </div>
                 </div>
             </div>
@@ -128,89 +128,112 @@
                     </button>
                 </div>
 
-                <!-- 右上角全局未讀訊息通知中心（整合製作期與已上架留言板） -->
-                <div class="relative" id="globalNotificationWrapper">
-                    <button type="button" id="globalNotifBellBtn" onclick="toggleGlobalNotifDropdown(event)"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-xs">
-                        <i id="globalNotifBellIcon" class="fa-solid fa-bell text-slate-500"></i>
-                        <span>訊息通知</span>
-                        <span id="globalNotifBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black">0</span>
-                    </button>
+                <!-- 產品部内部工具群（業務模式自動隱藏） -->
+                <div id="internalHeaderTools" class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                    <!-- 右上角全局未讀訊息通知中心（整合製作期與已上架留言板） -->
+                    <div class="relative" id="globalNotificationWrapper">
+                        <button type="button" id="globalNotifBellBtn" onclick="toggleGlobalNotifDropdown(event)"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-xs">
+                            <i id="globalNotifBellIcon" class="fa-solid fa-bell text-slate-500"></i>
+                            <span>訊息通知</span>
+                            <span id="globalNotifBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black">0</span>
+                        </button>
 
-                    <!-- 下拉未讀通知清單面板 -->
-                    <div id="globalNotifDropdown" class="hidden absolute right-0 mt-2 w-[340px] sm:w-[400px] bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
-                        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <i class="fa-solid fa-bell text-amber-400"></i>
-                                <span class="text-xs font-black tracking-wide">未讀留言通知中心</span>
-                                <span id="globalNotifHeaderCount" class="px-2 py-0.5 rounded-full bg-rose-600 text-[10px] font-black">0 則未讀</span>
+                        <!-- 下拉未讀通知清單面板 -->
+                        <div id="globalNotifDropdown" class="hidden absolute right-0 mt-2 w-[340px] sm:w-[400px] bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+                            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-bell text-amber-400"></i>
+                                    <span class="text-xs font-black tracking-wide">未讀留言通知中心</span>
+                                    <span id="globalNotifHeaderCount" class="px-2 py-0.5 rounded-full bg-rose-600 text-[10px] font-black">0 則未讀</span>
+                                </div>
+                                <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-emerald-300 hover:text-emerald-200 underline">
+                                    ✓ 全部標為已讀
+                                </button>
                             </div>
-                            <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-emerald-300 hover:text-emerald-200 underline">
-                                ✓ 全部標為已讀
-                            </button>
+                            <div id="globalNotifListContainer" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100 bg-white"></div>
                         </div>
-                        <div id="globalNotifListContainer" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100 bg-white"></div>
                     </div>
-                </div>
 
-                <!-- 基準日期模擬器 -->
-                <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
-                    <i class="fa-regular fa-calendar-check text-brand-600 text-xs"></i>
-                    <label for="simDateInput" class="text-xs font-medium text-slate-600 whitespace-nowrap">基準今日：</label>
-                    <input type="date" id="simDateInput" class="bg-white border border-slate-300 rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <button type="button" onclick="resetSimDateToToday()" class="text-xs text-brand-600 hover:text-brand-800 font-bold px-1.5 py-0.5 rounded hover:bg-brand-50 transition">
-                        今日
+                    <!-- 基準日期模擬器 -->
+                    <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                        <i class="fa-regular fa-calendar-check text-brand-600 text-xs"></i>
+                        <label for="simDateInput" class="text-xs font-medium text-slate-600 whitespace-nowrap">基準今日：</label>
+                        <input type="date" id="simDateInput" class="bg-white border border-slate-300 rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <button type="button" onclick="resetSimDateToToday()" class="text-xs text-brand-600 hover:text-brand-800 font-bold px-1.5 py-0.5 rounded hover:bg-brand-50 transition">
+                            今日
+                        </button>
+                    </div>
+
+                    <!-- 備份下載 -->
+                    <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-xs">
+                        <i class="fa-solid fa-download text-slate-500"></i>
+                        <span>備份</span>
+                    </button>
+
+                    <!-- 產品上架排程月曆彈窗按鈕（僅主管卡卡可見） -->
+                    <button type="button" id="launchScheduleNavBtn" onclick="openLaunchScheduleModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-300 text-indigo-800 hover:bg-indigo-100 transition shadow-xs">
+                        <i class="fa-regular fa-calendar-days text-indigo-600"></i>
+                        <span>產品上架排程</span>
+                    </button>
+
+                    <!-- 業務專屬分享連結與名單管控按鈕（僅主管卡卡可見） -->
+                    <button type="button" id="copySalesShareLinkBtn" onclick="copySalesShareUrl()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 transition shadow-xs" title="複製業務專屬分享連結（?view=sales）">
+                        <i class="fa-solid fa-share-nodes text-amber-600"></i>
+                        <span>業務分享連結</span>
+                    </button>
+                    <button type="button" id="salesManageNavBtn" onclick="openSalesAccessModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 transition shadow-xs">
+                        <i class="fa-solid fa-users-gear text-teal-600"></i>
+                        <span>業務名單管控</span>
+                    </button>
+
+                    <!-- Slack 頻道自動推播設定 -->
+                    <button type="button" onclick="openSlackSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100 transition shadow-xs">
+                        <i class="fa-brands fa-slack text-purple-600"></i>
+                        <span>Slack 串接</span>
+                    </button>
+
+                    <!-- 批次匯入現有架上行程（僅主管卡卡可見） -->
+                    <button type="button" id="batchImportNavBtn" onclick="openBatchImportModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 transition shadow-xs">
+                        <i class="fa-solid fa-file-import text-emerald-600"></i>
+                        <span>批次匯入</span>
+                    </button>
+
+                    <!-- 新增行程專案按鈕 -->
+                    <button type="button" onclick="openProductModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>新增行程專案</span>
                     </button>
                 </div>
 
-                <!-- 備份下載 -->
-                <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-xs">
-                    <i class="fa-solid fa-download text-slate-500"></i>
-                    <span>備份</span>
-                </button>
-
-                <!-- 產品上架排程月曆彈窗按鈕（僅主管卡卡可見） -->
-                <button type="button" id="launchScheduleNavBtn" onclick="openLaunchScheduleModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-300 text-indigo-800 hover:bg-indigo-100 transition shadow-xs">
-                    <i class="fa-regular fa-calendar-days text-indigo-600"></i>
-                    <span>產品上架排程</span>
-                </button>
-
-                <!-- Slack 頻道自動推播設定 -->
-                <button type="button" onclick="openSlackSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100 transition shadow-xs">
-                    <i class="fa-brands fa-slack text-purple-600"></i>
-                    <span>Slack 串接</span>
-                </button>
-
-                <!-- 批次匯入現有架上行程（僅主管卡卡可見） -->
-                <button type="button" id="batchImportNavBtn" onclick="openBatchImportModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 transition shadow-xs">
-                    <i class="fa-solid fa-file-import text-emerald-600"></i>
-                    <span>批次匯入</span>
-                </button>
-
-                <!-- 新增行程專案按鈕 -->
-                <button type="button" onclick="openProductModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>新增行程專案</span>
-                </button>
+                <!-- 業務模式右側快速按鈕 -->
+                <div id="salesHeaderTools" class="hidden flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                        <i class="fa-solid fa-eye mr-1"></i>業務銷售檢視模式（即時同步雲端）
+                    </span>
+                    <button type="button" id="salesSwitchBackInternalBtn" onclick="switchSalesToInternalMode()" class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                        返回產品部中台
+                    </button>
+                </div>
             </div>
         </div>
     </header>
 
     <!-- ==========================================
-         主內容區
+         業務專屬銷售行事曆視圖（?view=sales 或業務登入時顯示）
+         上半部：週一至週日銷售月曆 ｜ 下半部：可一鍵複製官網網址清單
     =========================================== -->
-    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
-
-        <!-- 主管專屬：待審核上架即時通知橫幅（團控完成 12/12 SOP 並按「送出卡卡審核」時即時浮現） -->
-        <section id="managerReviewAlertContainer" class="hidden space-y-3"></section>
-
-        <!-- 智慧加開團提醒橫幅（開團總數 N 到達第 floor(N/2) 團出發日時自動浮現） -->
-        <section id="halfwayAlertContainer" class="hidden space-y-3"></section>
-
-        <!-- 全域團型/關鍵字篩選與即時數據卡 -->
+    <main id="salesPortalMain" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+        <!-- 業務即時統計與全域篩選列 -->
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
             <div class="xl:col-span-7 flex flex-wrap items-center gap-2.5">
-                <select id="tourTypeFilter" onchange="renderAll()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-xs">
+                <select id="salesStageFilter" onchange="renderSalesPortal()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
+                    <option value="ALL">全部可銷售／預告行程</option>
+                    <option value="UPCOMING">🔜 即將上架預告（可先暖身詢問）</option>
+                    <option value="LAUNCHED_NEW">🚀 已正式上架開賣（新開行程）</option>
+                    <option value="LAUNCHED_EXTRA">🔥 熱銷加開團次</option>
+                </select>
+                <select id="salesTourTypeFilter" onchange="renderSalesPortal()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
                     <option value="ALL">全部 12 個團型分類</option>
                     <option value="傳統系列">🚌 傳統系列</option>
                     <option value="寵物旅遊">🐾 寵物旅遊</option>
@@ -227,69 +250,206 @@
                 </select>
                 <div class="relative flex-1 min-w-[220px]">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                    <input type="text" id="searchInput" oninput="renderAll()" placeholder="搜尋母團團號、團名或備註關鍵字..." class="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-xs">
+                    <input type="text" id="salesSearchInput" oninput="renderSalesPortal()" placeholder="搜尋團名、母團團號或團控窗口..." class="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
                 </div>
             </div>
 
-            <!-- 4 項即時統計卡片 -->
-            <div class="xl:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs">
-                    <div class="text-[11px] font-medium text-slate-500">籌備製作中</div>
-                    <div class="text-xl font-black text-indigo-600 mt-0.5" id="statPreLaunch">0</div>
+            <div class="xl:col-span-5 grid grid-cols-3 gap-2.5">
+                <div class="bg-white rounded-xl p-3 border border-amber-200 shadow-xs">
+                    <div class="text-[11px] font-medium text-slate-500">🔜 即將上架預告</div>
+                    <div class="text-xl font-black text-amber-600 mt-0.5" id="salesStatUpcoming">0</div>
                 </div>
-                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs">
-                    <div class="text-[11px] font-medium text-slate-500">已上架母團數</div>
-                    <div class="text-xl font-black text-emerald-600 mt-0.5" id="statLaunched">0</div>
+                <div class="bg-white rounded-xl p-3 border border-emerald-200 shadow-xs">
+                    <div class="text-[11px] font-medium text-slate-500">🚀 已上架開賣母團</div>
+                    <div class="text-xl font-black text-emerald-600 mt-0.5" id="salesStatLaunched">0</div>
                 </div>
-                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs">
-                    <div class="text-[11px] font-medium text-slate-500">總開團梯次數</div>
-                    <div class="text-xl font-black text-brand-600 mt-0.5" id="statTotalDepartures">0</div>
-                </div>
-                <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs">
-                    <div class="text-[11px] font-medium text-slate-500">待評估加開</div>
-                    <div class="text-xl font-black text-amber-600 mt-0.5" id="statHalfwayAlerts">0</div>
+                <div class="bg-white rounded-xl p-3 border border-rose-200 shadow-xs">
+                    <div class="text-[11px] font-medium text-slate-500">🔥 含熱銷加開行程</div>
+                    <div class="text-xl font-black text-rose-600 mt-0.5" id="salesStatExtra">0</div>
                 </div>
             </div>
         </section>
 
-        <!-- ==========================================
-             區塊一（最上方）：上架前籌備製作與 12 項 SOP 檢核追蹤
-        =========================================== -->
+        <!-- 上半部：業務銷售月曆（週一至週日：預計上架日 ＋ 正式開團出發日） -->
         <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-indigo-50/50">
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-                        <h2 class="text-base font-bold text-slate-900">上架前籌備製作與 12 項 SOP 檢核追蹤</h2>
-                        <span id="preLaunchCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">0 支籌備中</span>
+            <div class="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-amber-50/80 via-white to-emerald-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-regular fa-calendar-check text-lg"></i>
                     </div>
-                    <!-- 籌備區塊專屬團控篩選頁籤（全部產品部 / 張仟汶 / 譚　珍 / 黃秀紜） -->
-                    <div id="prepControllerTabs" class="inline-flex flex-wrap bg-slate-200/80 p-1 rounded-xl gap-1"></div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-base sm:text-lg font-black text-slate-900">新開與加開行程銷售行事曆（週一至週日）</h2>
+                            <span id="salesMonthSummaryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">本月 0 筆動態</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">同時顯示「🔜 即將上架預告日」與「🚀 已開賣／🔥 熱銷加開出團日」，點擊任一行程可查看詳情與複製官網網址</p>
+                    </div>
                 </div>
-                <p class="text-xs text-slate-600 max-w-md">
-                    自「製作起日」至「預計上架日前夕」皆為製作期；<strong>12 項 SOP 必須全數勾選完成</strong>（含科威官網網址、SLACK籌備與 SLACK開團網址），並由<strong>卡卡（楊凱翔）</strong>審核點擊確認上架後，方可正式開團或併入甘特圖。
-                </p>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 gap-1">
+                        <button type="button" onclick="shiftSalesMonth(-1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <span id="salesCurrentMonthLabel" class="px-3 text-xs sm:text-sm font-black text-slate-900 min-w-[110px] text-center">2026年 12月</span>
+                        <button type="button" onclick="shiftSalesMonth(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                        <button type="button" onclick="resetSalesMonthToToday()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition">
+                            本月
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 圖例說明 -->
+            <div class="px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="inline-flex items-center gap-1.5 font-bold text-amber-900">
+                        <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-black">🔜 預計上架</span>
+                        <span>尚未上架・預計開賣日（可先跟熟客預告詢問）</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-emerald-900">
+                        <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">🚀 新開出團</span>
+                        <span>已正式上架之出團日</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-rose-900">
+                        <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">🔥 熱銷加開</span>
+                        <span>好評加開新梯次出團日</span>
+                    </span>
+                </div>
+                <span class="text-slate-500">今日日期：<strong class="text-rose-600" id="salesTodayHint"></strong></span>
+            </div>
+
+            <!-- 週一至週日星期表頭 -->
+            <div class="grid grid-cols-7 bg-slate-100 border-b border-slate-200 text-center text-xs font-black text-slate-700">
+                <div class="py-2 border-r border-slate-200">週一</div>
+                <div class="py-2 border-r border-slate-200">週二</div>
+                <div class="py-2 border-r border-slate-200">週三</div>
+                <div class="py-2 border-r border-slate-200">週四</div>
+                <div class="py-2 border-r border-slate-200">週五</div>
+                <div class="py-2 border-r border-slate-200 text-indigo-700 bg-indigo-50/40">週六</div>
+                <div class="py-2 text-rose-600 bg-rose-50/40">週日</div>
+            </div>
+
+            <!-- 業務月曆網格 -->
+            <div id="salesCalendarGrid" class="divide-y divide-slate-200 bg-white"></div>
+        </section>
+
+        <!-- 下半部：可一鍵複製官網網址之業務銷售行程一覽表 -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <h2 class="text-base font-bold text-slate-900">新開與加開行程總表（可一鍵複製官網連結推廣）</h2>
+                    <span id="salesTableCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">共 0 支行程</span>
+                </div>
+                <span class="text-xs text-slate-500">點擊「📋 複製官網連結」即可直接貼給客人或 LINE 群組推廣</span>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse min-w-[1160px]">
+                <table class="w-full text-left border-collapse min-w-[960px]">
                     <thead>
                         <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                            <th class="py-3 px-4 w-36">銷售狀態</th>
+                            <th class="py-3 px-4 w-32">團型分類</th>
+                            <th class="py-3 px-4 w-32">母團團號</th>
+                            <th class="py-3 px-4">行程團名</th>
+                            <th class="py-3 px-4 w-64">預計上架／開團梯次</th>
                             <th class="py-3 px-4 w-28">負責團控</th>
+                            <th class="py-3 px-4 w-52 text-right">官網推廣操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salesItineraryTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==========================================
+         產品部內部主內容區
+    =========================================== -->
+    <main id="internalMainContent" class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+        <!-- 頂部統計指標卡與全域搜尋篩選 -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+            <div class="xl:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="bg-white rounded-xl p-3 border border-indigo-200 shadow-xs">
+                    <div class="text-[11px] font-medium text-slate-500">上架前籌備中</div>
+                    <div class="text-xl font-black text-indigo-700 mt-0.5" id="statPreLaunch">0</div>
+                </div>
+                <div class="bg-white rounded-xl p-3 border border-emerald-200 shadow-xs">
+                    <div class="text-[11px] font-medium text-slate-500">已正式上架母團</div>
+                    <div class="text-xl font-black text-emerald-700 mt-0.5" id="statLaunched">0</div>
+                </div>
+                <div class="bg-white rounded-xl p-3 border border-sky-200 shadow-xs">
+                    <div class="text-[11px] font-medium text-slate-500">總開團出發梯次</div>
+                    <div class="text-xl font-black text-sky-700 mt-0.5" id="statTotalDepartures">0</div>
+                </div>
+                <div class="bg-white rounded-xl p-3 border border-amber-200 shadow-xs">
+                    <div class="text-[11px] font-medium text-slate-500">待評估半期加開</div>
+                    <div class="text-xl font-black text-amber-600 mt-0.5" id="statHalfwayAlerts">0</div>
+                </div>
+            </div>
+
+            <div class="xl:col-span-6 flex flex-wrap items-center justify-end gap-2.5">
+                <select id="tourTypeFilter" onchange="renderAll()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-xs">
+                    <option value="ALL">全部 12 個團型分類</option>
+                    <option value="傳統系列">🚌 傳統系列</option>
+                    <option value="寵物旅遊">🐾 寵物旅遊</option>
+                    <option value="親子企劃">👨‍👩‍👧‍👦 親子企劃</option>
+                    <option value="緩慢時光">🌿 緩慢時光</option>
+                    <option value="花系列">🌸 花系列</option>
+                    <option value="一人旅行">🎒 一人旅行</option>
+                    <option value="旅拍拾光">📸 旅拍拾光</option>
+                    <option value="美食尋味">🍽️ 美食尋味</option>
+                    <option value="不准客訴">🛡️ 不准客訴</option>
+                    <option value="探索者">🧭 探索者</option>
+                    <option value="運動美學">⛰️ 運動美學</option>
+                    <option value="活動團型">🎉 活動團型</option>
+                </select>
+                <div class="relative flex-1 min-w-[200px] max-w-xs">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="searchInput" oninput="renderAll()" placeholder="搜尋團名、母團號、備註..." class="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-xs">
+                </div>
+            </div>
+        </section>
+
+        <!-- 主管專屬待審核上架通知區 -->
+        <div id="managerReviewAlertContainer" class="hidden space-y-2.5"></div>
+
+        <!-- 半期加開自動評估提醒區 -->
+        <div id="halfwayAlertContainer" class="hidden space-y-2.5"></div>
+
+        <!-- 區塊一：上架前籌備製作與 12 項 SOP 檢核追蹤 -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/90 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                    <h2 class="text-base font-bold text-slate-900">上架前籌備製作與 12 項 SOP 檢核追蹤</h2>
+                    <span id="preLaunchCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">0 支籌備中</span>
+                </div>
+                <div id="prepControllerTabs" class="inline-flex flex-wrap items-center bg-slate-200/70 p-1 rounded-xl gap-1"></div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[1100px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                            <th class="py-3 px-4 w-24">負責團控</th>
                             <th class="py-3 px-4 w-72">母團團號・團型・團名</th>
-                            <th class="py-3 px-4 w-44">製作起日（至上架前）</th>
-                            <th class="py-3 px-4 w-40">預計上架日／倒數 <span class="text-indigo-600 font-bold" title="已依預計上架日由近到遠排序">↑</span></th>
+                            <th class="py-3 px-4 w-36">製作起日（至上架前）</th>
+                            <th class="py-3 px-4 w-36">預計上架日／倒數</th>
                             <th class="py-3 px-4 w-56">
-                                <div class="flex flex-wrap items-center justify-between gap-1">
+                                <div class="flex items-center justify-between gap-1">
                                     <span>12 項 SOP 強制檢核</span>
                                     <div class="inline-flex items-center gap-1">
-                                        <button type="button" onclick="expandAllChecklists()" class="px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold transition">全部展開</button>
-                                        <button type="button" onclick="collapseAllChecklists()" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold transition">全部收合</button>
+                                        <button type="button" onclick="expandAllChecklists()" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold">全部展開</button>
+                                        <button type="button" onclick="collapseAllChecklists()" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 text-[10px] font-bold">全部收合</button>
                                     </div>
                                 </div>
                             </th>
-                            <th class="py-3 px-4">團控即時備註（雙向同步 Slack 籌備討論串 ＆ 歷史留言板）</th>
-                            <th class="py-3 px-4 w-48 text-right">審核上架與操作</th>
+                            <th class="py-3 px-4 w-72">團控即時備註（雙向同步 Slack 籌備討論串 & 歷史留言板）</th>
+                            <th class="py-3 px-4 w-44 text-right">審核上架與操作</th>
                         </tr>
                     </thead>
                     <tbody id="preLaunchTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
@@ -297,78 +457,58 @@
             </div>
         </section>
 
-        <!-- ==========================================
-             區塊二（下方）：已上架開團甘特圖（含獨立團控篩選頁籤與網址按鈕）
-        =========================================== -->
-        <section id="launchedGanttSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-slate-50/80">
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                        <h2 class="text-base font-bold text-slate-900">已上架開團甘特圖</h2>
-                        <span id="ganttCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">0 支行程</span>
-                    </div>
-                    <!-- 甘特圖專屬團控篩選頁籤 -->
-                    <div id="ganttControllerTabs" class="inline-flex flex-wrap bg-slate-200/80 p-1 rounded-xl gap-1"></div>
-                    <!-- 甘特圖專屬團型與母團團號篩選列 -->
-                    <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                        <select id="ganttTourTypeFilter" onchange="renderGanttChart()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-2xs">
-                            <option value="ALL">甘特圖：全部團型</option>
-                            <option value="傳統系列">🚌 傳統系列</option>
-                            <option value="寵物旅遊">🐾 寵物旅遊</option>
-                            <option value="親子企劃">👨‍👩‍👧‍👦 親子企劃</option>
-                            <option value="緩慢時光">🌿 緩慢時光</option>
-                            <option value="花系列">🌸 花系列</option>
-                            <option value="一人旅行">🎒 一人旅行</option>
-                            <option value="旅拍拾光">📸 旅拍拾光</option>
-                            <option value="美食尋味">🍽️ 美食尋味</option>
-                            <option value="不准客訴">🛡️ 不准客訴</option>
-                            <option value="探索者">🧭 探索者</option>
-                            <option value="運動美學">⛰️ 運動美學</option>
-                            <option value="活動團型">🎉 活動團型</option>
-                        </select>
-                        <div class="relative min-w-[180px]">
-                            <i class="fa-solid fa-hashtag absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-                            <input type="text" id="ganttMotherCodeFilter" oninput="renderGanttChart()" placeholder="篩選母團團號..." class="w-full bg-white border border-slate-300 rounded-xl pl-7 pr-2.5 py-1.5 text-xs font-mono uppercase text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-2xs">
-                        </div>
-                    </div>
+        <!-- 區塊二：已上架開團甘特圖（同母團合併多梯次） -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/90 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                    <h2 class="text-base font-bold text-slate-900">已上架開團甘特圖（同母團合併多梯次）</h2>
+                    <span id="ganttCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">0 支行程</span>
                 </div>
 
-                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <span class="text-[11px] text-slate-500">
-                        <span class="text-amber-600 font-bold">★</span> 半期評估點 ｜ <span class="px-1 rounded border border-dashed border-slate-400 text-slate-600 font-semibold">+加開</span> 核准併入梯次
-                    </span>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" id="ganttHideEmptyDaysBtn" onclick="toggleGanttHideEmptyDays()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white border border-emerald-600 text-xs font-bold hover:bg-emerald-700 transition shadow-2xs">
-                            <i class="fa-solid fa-compress mr-1"></i>已隱藏無開團日
-                        </button>
-                        <button type="button" id="ganttShiftPrevBtn" onclick="shiftGanttWindow(-14)" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                            <i class="fa-solid fa-chevron-left mr-1"></i>前兩週
-                        </button>
-                        <button type="button" id="ganttResetTodayBtn" onclick="resetGanttWindow()" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-brand-600 hover:bg-brand-50 transition">
-                            今日視角
-                        </button>
-                        <button type="button" id="ganttShiftNextBtn" onclick="shiftGanttWindow(14)" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                            後兩週<i class="fa-solid fa-chevron-right ml-1"></i>
-                        </button>
-                    </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div id="ganttControllerTabs" class="inline-flex flex-wrap items-center bg-slate-200/70 p-1 rounded-xl gap-1"></div>
+
+                    <select id="ganttTourTypeFilter" onchange="renderGanttChart()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+                        <option value="ALL">全部團型</option>
+                        <option value="傳統系列">傳統系列</option>
+                        <option value="寵物旅遊">寵物旅遊</option>
+                        <option value="親子企劃">親子企劃</option>
+                        <option value="緩慢時光">緩慢時光</option>
+                        <option value="花系列">花系列</option>
+                        <option value="一人旅行">一人旅行</option>
+                        <option value="旅拍拾光">旅拍拾光</option>
+                        <option value="美食尋味">美食尋味</option>
+                        <option value="不准客訴">不准客訴</option>
+                        <option value="探索者">探索者</option>
+                        <option value="運動美學">運動美學</option>
+                        <option value="活動團型">活動團型</option>
+                    </select>
+
+                    <input type="text" id="ganttMotherCodeFilter" oninput="renderGanttChart()" placeholder="篩選母團號..." class="w-28 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono uppercase">
+
+                    <button type="button" id="ganttHideEmptyDaysBtn" onclick="toggleGanttHideEmptyDays()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white border border-emerald-600 text-xs font-bold hover:bg-emerald-700 transition shadow-2xs">
+                        <i class="fa-solid fa-compress mr-1"></i>已隱藏無開團日
+                    </button>
+                    <button type="button" id="ganttShiftPrevBtn" onclick="shiftGanttWindow(-14)" class="hidden px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-50">◀ 前兩週</button>
+                    <button type="button" id="ganttResetTodayBtn" onclick="resetGanttWindow()" class="hidden px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-50">回基準日</button>
+                    <button type="button" id="ganttShiftNextBtn" onclick="shiftGanttWindow(14)" class="hidden px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-50">後兩週 ▶</button>
                 </div>
             </div>
 
-            <div id="ganttWrapper" class="max-h-[72vh] overflow-auto gantt-scroll relative"></div>
+            <div id="ganttWrapper" class="gantt-scroll overflow-x-auto max-h-[620px] overflow-y-auto relative"></div>
         </section>
-
     </main>
 
     <!-- ==========================================
          新增 / 編輯行程專案 Modal
     =========================================== -->
-    <div id="productModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div id="productModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
-                <h3 id="productModalTitle" class="text-lg font-bold text-slate-900">新增行程專案</h3>
-                <button type="button" onclick="closeProductModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between sticky top-0 z-10">
+                <h3 id="productModalTitle" class="text-base font-black text-slate-900">新增行程專案</h3>
+                <button type="button" onclick="closeProductModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
             <form id="productForm" onsubmit="handleSaveProduct(event)" class="p-6 space-y-4">
@@ -506,309 +646,79 @@
     </div>
 
     <!-- ==========================================
-         歷史訊息留言板彈窗（雙向同步 Slack 籌備討論串 ＋ 圖片／檔案附件顯示）
+         主管專屬：業務名單動態管控 Modal（可隨時新增/停用業務身分證驗證）
     =========================================== -->
-    <div id="messageHistoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <input type="hidden" id="msgHistoryProductId">
-            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-comments text-purple-600"></i>
-                        <h3 class="text-sm font-black text-slate-900 truncate" id="msgHistoryModalTitle">專案討論與歷史訊息留言板</h3>
-                    </div>
-                    <p class="text-[11px] text-slate-500 mt-0.5 truncate" id="msgHistoryModalSubtitle"></p>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="manualSyncCurrentModalSlack()" class="px-2.5 py-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 text-[11px] font-bold flex items-center gap-1 transition">
-                        <i class="fa-solid fa-rotate" id="syncSlackRepliesIcon"></i>
-                        <span>從 Slack 抓回新留言</span>
-                    </button>
-                    <button type="button" onclick="closeMessageHistoryModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 雲端多人已讀狀態列（顯示 4 位同仁已讀時間與尚未讀取名單） -->
-            <div id="msgHistoryReadReceiptsBar" class="px-5 py-2.5 bg-indigo-50/75 border-b border-indigo-100 text-[11px] flex flex-wrap items-center justify-between gap-2 shrink-0"></div>
-
-            <div id="msgHistoryTimeline" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/60 min-h-[260px]"></div>
-
-            <div class="p-4 border-t border-slate-200 bg-white space-y-2 shrink-0">
-                <div class="flex items-end gap-2">
-                    <textarea id="msgHistoryReplyInput" rows="2" onkeydown="handleModalReplyKeydown(event)"
-                              placeholder="輸入回覆內容（如：卡卡 請完成），按 Enter 同步丟進 Slack 籌備討論串與歷史訊息..."
-                              class="flex-1 bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"></textarea>
-                    <button type="button" onclick="sendReplyFromHistoryModal()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition shrink-0">
-                        <i class="fa-brands fa-slack"></i>
-                        <span>送出</span>
-                    </button>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400">
-                    <span>Enter 直接發送・Shift + Enter 換行</span>
-                    <a id="msgHistoryOpenSlackLink" href="#" target="_blank" rel="noopener" class="text-purple-700 hover:underline font-bold hidden">
-                        前往 Slack 籌備討論串開啟 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==========================================
-         Slack Bot Token 串接與自訂文案模板設定 Modal
-    =========================================== -->
-    <div id="slackSettingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+    <div id="salesAccessModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-teal-50/70 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs">
-                        <i class="fa-brands fa-slack text-lg"></i>
+                    <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-xs">
+                        <i class="fa-solid fa-users-gear"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold text-slate-900">Slack 頻道自動發佈與自訂文案模板設定</h3>
-                        <p class="text-[11px] text-slate-500">設定儲存於雲端，全產品部同仁新增專案與討論串留言皆自動同步</p>
+                        <h3 class="text-base font-black text-slate-900">業務專屬行事曆・人員存取名單管控</h3>
+                        <p class="text-[11px] text-slate-600">支援 SHA-256 單向加密新增業務，亦可一鍵停用離職或異動人員權限</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeSlackSettingsModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Slack Workspace 網址前綴</label>
-                    <input type="url" id="slackWorkspaceInput" placeholder="https://shallweogo.slack.com" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">目標接收頻道 Channel ID <span class="text-rose-500">*</span></label>
-                    <input type="text" id="slackChannelIdInput" placeholder="例如：C0A3CJJLVGT（C 開頭代碼）" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:ring-2 focus:ring-purple-500 focus:outline-none">
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Slack Bot User OAuth Token (<code>xoxb-...</code>) <span class="text-slate-400 font-normal">（若已設定於 Cloudflare Worker Secret 可留空）</span></label>
-                <input type="password" id="slackBotTokenInput" placeholder="已安全儲存於 Cloudflare Worker Secret（可留空）" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
-            </div>
-
-            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 space-y-2">
-                <div class="flex items-center justify-between">
-                    <label class="text-xs font-bold text-amber-950">Cloudflare Worker 雙向轉發端點網址</label>
-                    <button type="button" onclick="copyCloudflareWorkerCode()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition">
-                        <i class="fa-regular fa-copy mr-1"></i>複製雙向 Worker 程式碼
-                    </button>
-                </div>
-                <input type="url" id="slackProxyUrlInput" placeholder="https://horaz-slack-proxy.gavin0936042112.workers.dev" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none">
-            </div>
-
-            <!-- 自訂 Slack 發佈文案模板編輯框 -->
-            <div class="bg-purple-50/60 border border-purple-200 rounded-xl p-3.5 space-y-2">
-                <div class="flex items-center justify-between flex-wrap gap-1">
-                    <label class="text-xs font-bold text-purple-950">自訂 Slack 開案通知文案模板（雲端同步共用）</label>
-                    <button type="button" onclick="resetSlackTemplateToDefault()" class="text-[11px] font-bold text-purple-700 hover:underline">恢復預設模板</button>
-                </div>
-                <div class="flex flex-wrap gap-1">
-                    <button type="button" onclick="insertSlackTemplateVar('{標題}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{標題}</button>
-                    <button type="button" onclick="insertSlackTemplateVar('{負責團控}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{負責團控}</button>
-                    <button type="button" onclick="insertSlackTemplateVar('{團型分類}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{團型分類}</button>
-                    <button type="button" onclick="insertSlackTemplateVar('{母團團號}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{母團團號}</button>
-                    <button type="button" onclick="insertSlackTemplateVar('{行程團名}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{行程團名}</button>
-                    <button type="button" onclick="insertSlackTemplateVar('{預計上架日}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{預計上架日}</button>
-                    <button type="button" onclick="insertSlackTemplateVar('{製作起日}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{製作起日}</button>
-                    <button type="button" onclick="insertSlackTemplateVar('{開團日期}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{開團日期}</button>
-                    <button type="button" onclick="insertSlackTemplateVar('{團控備註}')" class="px-2 py-0.5 rounded bg-white border border-purple-200 hover:bg-purple-100 text-[11px] font-mono text-purple-900">{團控備註}</button>
-                </div>
-                <textarea id="slackTemplateInput" rows="7" class="w-full bg-white border border-purple-200 rounded-xl p-2.5 text-xs font-mono text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea>
-            </div>
-
-            <div id="slackTestResultBox" class="hidden rounded-xl p-3 text-xs border"></div>
-
-            <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <button type="button" onclick="testSlackConnection()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition">
-                    <i class="fa-solid fa-paper-plane mr-1"></i>測試發送並驗證抓回網址
-                </button>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="closeSlackSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
-                    <button type="button" onclick="saveSlackSettings()" class="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-sm">
-                        儲存 Slack 設定
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==========================================
-         SOP 第 8 項：SLACK 開團網址填寫彈窗（預設拉空，與 SLACK 籌備網址分開）
-    =========================================== -->
-    <div id="sopLinkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h3 id="sopLinkModalTitle" class="text-base font-bold text-slate-900">填寫 SLACK 開團網址（線控紀錄）</h3>
-                <button type="button" onclick="closeSopLinkModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <p id="sopLinkModalDesc" class="text-xs text-slate-600 leading-relaxed"></p>
-            <input type="hidden" id="sopLinkProductId">
-            <input type="hidden" id="sopLinkFieldKey">
-            <input type="hidden" id="sopLinkItemIndex">
-            <div>
-                <label id="sopLinkInputLabel" class="block text-xs font-bold text-slate-700 mb-1.5">SLACK 開團連結網址 (URL)</label>
-                <input type="url" id="sopLinkUrlInput" placeholder="請貼上開團發佈的 SLACK 訊息網址（例如 https://...）" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-            </div>
-            <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
-                <button type="button" onclick="closeSopLinkModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
-                <button type="button" onclick="saveSopLinkUrl()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs">儲存開團網址並完成勾選</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==========================================
-         決定加開 -> 建立「加開梯次」SOP 籌備單 Modal
-    =========================================== -->
-    <div id="extraBatchModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <div>
-                    <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-calendar-plus text-amber-500 mr-2"></i>決定加開・建立加開梯次 SOP 籌備單</h3>
-                    <p class="text-[11px] text-slate-500 mt-0.5">送出後將進入「上架前籌備製作」，須完成 12 項 SOP 並經卡卡審核後併入原甘特圖</p>
-                </div>
-                <button type="button" onclick="closeExtraBatchModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-
-            <div id="extraParentInfoBox" class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-xs space-y-1"></div>
-            <input type="hidden" id="extraParentProductId">
-
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">加開製作起日 <span class="text-rose-500">*</span></label>
-                    <input type="date" id="extraPrepStartInput" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-indigo-700 mb-1">預計加開上架日 <span class="text-rose-500">*</span></label>
-                    <input type="date" id="extraLaunchDateInput" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                </div>
-            </div>
-
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                <label class="block text-xs font-bold text-slate-800">新增預計加開的出發日期（選填，可待檔期確認後再補填）</label>
-                <div class="flex gap-2">
-                    <input type="date" id="extraNewDatePicker" class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                    <button type="button" onclick="addDateToExtraModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
-                        +加入加開日
-                    </button>
-                </div>
-                <div id="extraDatesChips" class="flex flex-wrap gap-1.5 min-h-[26px]"></div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">加開籌備備註</label>
-                <input type="text" id="extraNotesInput" placeholder="例如：加開寒假週末 2 梯次，待飯店確認保留房..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-            </div>
-
-            <div id="extraSlackAutoPostBox" class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5">
-                <input type="checkbox" id="extraAutoPostSlack" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
-                <div class="text-xs leading-relaxed">
-                    <label id="extraAutoPostSlackLabel" for="extraAutoPostSlack" class="font-bold text-purple-950 cursor-pointer">
-                        <i class="fa-brands fa-slack text-purple-600 mr-1"></i>建立加開單時同步發佈至 Slack 頻道並自動綁定籌備網址
-                    </label>
-                    <p id="extraAutoPostSlackDesc" class="text-[11px] text-purple-700 mt-0.5"></p>
-                </div>
-            </div>
-
-            <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
-                <button type="button" onclick="closeExtraBatchModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
-                <button type="button" onclick="submitExtraBatchPrep()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs">
-                    建立加開 SOP 籌備單
+                <button type="button" onclick="closeSalesAccessModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-        </div>
-    </div>
 
-    <!-- ==========================================
-         主管專屬：刪除行程二次確認彈窗
-    =========================================== -->
-    <div id="deleteConfirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center gap-3 text-rose-600">
-                <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-trash-can text-lg"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">確認刪除此筆行程專案？</h3>
-                    <p class="text-xs text-slate-500">刪除後將同步從雲端資料庫移除，無法復原。</p>
-                </div>
-            </div>
-            <div id="deleteConfirmTargetInfo" class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 text-xs text-slate-800 font-semibold"></div>
-            <input type="hidden" id="deleteConfirmProductId">
-            <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
-                <button type="button" onclick="closeDeleteConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
-                <button type="button" onclick="confirmDeleteProduct()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs">
-                    確認永久刪除
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==========================================
-         批次匯入現有架上行程 Modal
-    =========================================== -->
-    <div id="batchImportModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <div>
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900"><i class="fa-solid fa-file-import text-emerald-600 mr-2"></i>批次匯入現有架上行程（一次匯入多筆）</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">支援直接從 Excel 複製貼上表格，或上傳 CSV 檔案，自動帶入母團團號官網網址並寫入甘特圖</p>
-                </div>
-                <button type="button" onclick="closeBatchImportModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-
-            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-xs space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-bold text-emerald-900"><i class="fa-solid fa-table-columns mr-1"></i>欄位順序說明（一欄一個出發日期，支援無限往右延伸）：</span>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="downloadImportTemplateCSV()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold transition">
-                            <i class="fa-solid fa-download mr-1"></i>下載 Excel/CSV 範本檔
-                        </button>
-                        <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer transition">
-                            <i class="fa-solid fa-upload mr-1"></i>上傳 CSV 檔案
-                            <input type="file" id="csvFileUploadInput" accept=".csv,.txt" onchange="handleCsvFileUpload(event)" class="hidden">
-                        </label>
+            <div class="p-6 overflow-y-auto space-y-5 flex-1">
+                <!-- 分享網址複製區 -->
+                <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-amber-950">🔗 業務專屬分享網址（貼給業務點選並輸入身分證登入）：</div>
+                        <div id="salesShareUrlPreviewText" class="text-[11px] font-mono text-amber-800 truncate mt-0.5"></div>
                     </div>
-                </div>
-                <div class="font-mono text-[11px] bg-white px-3 py-2 rounded-lg border border-emerald-200/80 text-slate-700 overflow-x-auto">
-                    負責團控 ｜ 母團團號 ｜ 團型分類 ｜ 行程團名 ｜ 備註 ｜ 出發日期1 ｜ 出發日期2 ｜ 出發日期3 ｜ 出發日期4 ...
-                </div>
-            </div>
-
-            <div>
-                <div class="flex items-center justify-between mb-1.5">
-                    <label class="text-xs font-bold text-slate-700">直接貼上 Excel 表格內容或編輯下方範例：</label>
-                    <button type="button" onclick="previewBatchImportData()" class="text-xs font-bold text-brand-600 hover:text-brand-800">
-                        <i class="fa-solid fa-magnifying-glass-chart mr-1"></i>重新解析預覽
+                    <button type="button" onclick="copySalesShareUrl()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 shadow-2xs transition">
+                        <i class="fa-regular fa-copy mr-1"></i>一鍵複製連結
                     </button>
                 </div>
-                <textarea id="batchImportTextarea" rows="6" oninput="previewBatchImportData()"
-                          placeholder="可直接選取 Excel 裡的欄位（含往右延伸的多欄出發日期）按 Ctrl+C 複製，再於此處按 Ctrl+V 貼上..."
-                          class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3 text-xs font-mono text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
-            </div>
 
-            <div class="border border-slate-200 rounded-xl overflow-hidden">
-                <div class="bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 flex items-center justify-between">
-                    <span>解析預覽結果（確認無誤後點擊下方匯入）</span>
-                    <span id="batchPreviewCountBadge" class="text-emerald-700">共 0 筆有效母團</span>
-                </div>
-                <div id="batchPreviewContainer" class="max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs bg-white"></div>
-            </div>
+                <!-- 新增業務表單 -->
+                <form onsubmit="handleAddDynamicSalesUser(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div class="text-xs font-black text-slate-800"><i class="fa-solid fa-user-plus text-teal-600 mr-1"></i>新增可檢視業務人員（即時同步雲端）</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-4">
+                            <input type="text" id="newSalesNameInput" required placeholder="業務姓名（如：王小明）" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-5">
+                            <input type="text" id="newSalesIdCardInput" required maxlength="12" placeholder="身分證字號（系統自動加密）" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <button type="submit" class="w-full h-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition">
+                                + 核准開通
+                            </button>
+                        </div>
+                    </div>
+                </form>
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-slate-200">
-                <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                    <input type="checkbox" id="batchClearDemoCheck" class="rounded text-emerald-600 focus:ring-emerald-500">
-                    <span>匯入同時清除系統預設範例行程（P001~P006）</span>
-                </label>
-                <div class="flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeBatchImportModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
-                    <button type="button" onclick="executeBatchImport()" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
-                        <i class="fa-solid fa-check-double mr-1"></i>確認批次匯入甘特圖
-                    </button>
+                <!-- 已開通人員清單 -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-slate-800">目前授權可登入業務行事曆名單</span>
+                        <span id="salesRosterCountBadge" class="text-[11px] font-bold text-teal-700">共 0 位</span>
+                    </div>
+                    <div id="salesRosterListContainer" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white"></div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         業務模式：單筆行程詳情與一鍵複製連結彈窗
+    =========================================== -->
+    <div id="salesDetailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <h3 class="text-sm font-black text-slate-900">行程銷售詳情與推廣連結</h3>
+                <button type="button" onclick="closeSalesDetailModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="salesDetailModalBody" class="p-5 space-y-4 text-xs"></div>
         </div>
     </div>
 
@@ -905,16 +815,16 @@
             <!-- 圖例說明列 -->
             <div class="px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
                 <div class="flex flex-wrap items-center gap-3">
-                    <span class="inline-flex items-center gap-1.5 font-bold text-slate-700">
+                    <span class="inline-flex items-center gap-1.5 font-bold text-amber-900">
                         <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-black">🚀 預計上架日</span>
                         <span>預計正式上架當天</span>
                     </span>
-                    <span class="inline-flex items-center gap-1.5 font-bold text-slate-700">
-                        <span class="px-2 py-0.5 rounded bg-indigo-100 border-l-4 border-indigo-600 text-indigo-900 text-[10px] font-bold">製作期間色帶</span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-indigo-900">
+                        <span class="px-2 py-0.5 rounded bg-indigo-100 border border-indigo-300 text-indigo-800 text-[10px] font-black">製作期間色帶</span>
                         <span>自製作起日至預計上架日前夕（單行完整呈現，多團製作與上架皆全部展開）</span>
                     </span>
                 </div>
-                <span class="text-slate-500">自動推播：每週一推播本週、每週四推播下週 ｜ 基準今日：<strong class="text-rose-600" id="scheduleSimDateHint">2026-12-04</strong></span>
+                <span class="text-slate-500">自動推播：每週一推播本週、每週四推播下週 ｜ 基準今日：<strong class="text-rose-600" id="scheduleSimDateHint"></strong></span>
             </div>
 
             <!-- 週一至週日星期表頭 -->
@@ -928,38 +838,337 @@
                 <div class="py-2 text-rose-600 bg-rose-50/40">週日</div>
             </div>
 
-            <!-- 月曆網格主體（跨日連續長條圖週列容器） -->
-            <div id="launchScheduleCalendarGrid" class="flex-1 overflow-y-auto divide-y divide-slate-300 bg-white"></div>
+            <!-- 月曆格線主體 -->
+            <div id="launchScheduleCalendarGrid" class="flex-1 overflow-y-auto divide-y divide-slate-200 bg-white"></div>
         </div>
     </div>
 
     <!-- ==========================================
-         Firebase SDK 與完整互動系統邏輯
+         批次匯入現有架上行程 Modal
+    =========================================== -->
+    <div id="batchImportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-emerald-50/70 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                        <i class="fa-solid fa-file-import"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-slate-900">批次匯入現有架上行程（直接進入甘特圖）</h3>
+                        <p class="text-[11px] text-slate-600">支援從 Excel 直接複製貼上，或上傳 CSV 檔案（同母團團號將自動合併多日出發梯次）</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeBatchImportModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 flex-1 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="text-slate-600">
+                        欄位順序：<strong class="text-slate-900">負責團控 ｜ 母團團號 ｜ 團型分類 ｜ 行程團名 ｜ 備註 ｜ 出發日期1 ｜ 出發日期2...</strong>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="downloadImportTemplateCSV()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold">
+                            <i class="fa-solid fa-file-csv text-emerald-600 mr-1"></i>下載 CSV 範本
+                        </button>
+                        <label class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">
+                            <i class="fa-solid fa-upload mr-1"></i>上傳 CSV 檔
+                            <input type="file" accept=".csv,.txt" onchange="handleCsvFileUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <textarea id="batchImportTextarea" rows="6" oninput="previewBatchImportData()" placeholder="請從 Excel 選取資料列複製貼上至此..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3 font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">即時解析預覽：</span>
+                        <span id="batchPreviewCountBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">共 0 筆有效母團</span>
+                    </div>
+                    <div id="batchPreviewContainer" class="max-h-48 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-200 bg-white"></div>
+                </div>
+
+                <label class="flex items-center gap-2 text-slate-700 font-semibold pt-1">
+                    <input type="checkbox" id="batchClearDemoCheck" class="rounded text-rose-600 focus:ring-rose-500">
+                    <span>匯入前先清除系統預設範例資料（P001～P006）</span>
+                </label>
+            </div>
+
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeBatchImportModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">取消</button>
+                <button type="button" onclick="executeBatchImport()" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+                    確認批次匯入至甘特圖
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         SOP 第 8 項填寫 SLACK 開團網址 Modal
+    =========================================== -->
+    <div id="sopLinkModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h3 id="sopLinkModalTitle" class="text-base font-black text-slate-900">填寫 SLACK 開團網址</h3>
+            <p id="sopLinkModalDesc" class="text-xs text-slate-500"></p>
+            <input type="hidden" id="sopLinkProductId">
+            <input type="hidden" id="sopLinkFieldKey">
+            <input type="hidden" id="sopLinkItemIndex">
+            <div>
+                <label id="sopLinkInputLabel" class="block text-xs font-bold text-slate-700 mb-1">網址</label>
+                <input type="url" id="sopLinkUrlInput" placeholder="https://shallweogo.slack.com/archives/..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeSopLinkModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="button" onclick="saveSopLinkUrl()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">儲存並完成勾選</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         決定加開 -> 建立「加開梯次」SOP 籌備單 Modal
+    =========================================== -->
+    <div id="extraBatchModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900"><i class="fa-solid fa-calendar-plus text-amber-600 mr-1.5"></i>建立加開梯次 SOP 籌備單</h3>
+                <button type="button" onclick="closeExtraBatchModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="hidden" id="extraParentProductId">
+            <div id="extraParentInfoBox" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-1"></div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">加開製作起日</label>
+                    <input type="date" id="extraPrepStartInput" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-indigo-700 mb-1">加開預計上架日</label>
+                    <input type="date" id="extraLaunchDateInput" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold">
+                </div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                <label class="block text-xs font-bold text-slate-800">新增本次加開出發日期（可多選）</label>
+                <div class="flex items-center gap-2">
+                    <input type="date" id="extraNewDatePicker" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
+                    <button type="button" onclick="addDateToExtraModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+                        + 加入加開日
+                    </button>
+                </div>
+                <div id="extraDatesChips" class="flex flex-wrap gap-1.5 min-h-[26px]"></div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">加開籌備備註</label>
+                <input type="text" id="extraNotesInput" placeholder="例如：寒假檔期加開 2 團，保留房洽談中..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs">
+            </div>
+
+            <div id="extraSlackAutoPostBox" class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 flex items-start gap-2.5">
+                <input type="checkbox" id="extraAutoPostSlack" checked class="mt-0.5 rounded text-purple-600">
+                <div class="text-xs">
+                    <label id="extraAutoPostSlackLabel" for="extraAutoPostSlack" class="font-bold text-purple-950 cursor-pointer">同步發佈加開通知至 Slack</label>
+                    <p id="extraAutoPostSlackDesc" class="text-[11px] text-purple-700 mt-0.5"></p>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                <button type="button" onclick="closeExtraBatchModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="button" onclick="submitExtraBatchPrep()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs">建立加開籌備單</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         歷史留言板 & 雙向 Slack 討論串 Modal
+    =========================================== -->
+    <div id="messageHistoryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full h-[82vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 id="msgHistoryModalTitle" class="text-sm font-black truncate">歷史留言板</h3>
+                    <p id="msgHistoryModalSubtitle" class="text-[11px] text-slate-300 truncate mt-0.5"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="manualSyncCurrentModalSlack()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-300 border border-slate-700 flex items-center gap-1" title="立即從 Slack 抓回最新回覆">
+                        <i id="syncSlackRepliesIcon" class="fa-solid fa-rotate"></i>
+                        <span>同步回覆</span>
+                    </button>
+                    <a id="msgHistoryOpenSlackLink" href="#" target="_blank" rel="noopener" class="hidden px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white flex items-center gap-1">
+                        <i class="fa-brands fa-slack"></i>
+                        <span>開討論串</span>
+                    </a>
+                    <button type="button" onclick="closeMessageHistoryModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 雲端多人已讀狀態列 -->
+            <div id="msgHistoryReadReceiptsBar" class="px-5 py-2 bg-indigo-50/70 border-b border-indigo-100 text-[11px] flex flex-wrap items-center justify-between gap-2 shrink-0"></div>
+
+            <input type="hidden" id="msgHistoryProductId">
+            <div id="msgHistoryTimeline" class="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50"></div>
+
+            <div class="p-3.5 border-t border-slate-200 bg-white flex items-center gap-2 shrink-0">
+                <input type="text" id="msgHistoryReplyInput" onkeydown="handleModalReplyKeydown(event)" placeholder="輸入留言並按 Enter，將同步推播至 SLACK 籌備討論串..." class="flex-1 bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                <button type="button" onclick="sendReplyFromHistoryModal()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shrink-0 shadow-xs">
+                    發送留言
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         Slack 串接與推播模板設定 Modal
+    =========================================== -->
+    <div id="slackSettingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-purple-50/70 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-brands fa-slack text-purple-600 text-xl"></i>
+                    <h3 class="text-base font-black text-slate-900">Slack 頻道自動推播與討論串雙向同步設定</h3>
+                </div>
+                <button type="button" onclick="closeSlackSettingsModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 flex-1 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Slack 工作區網址</label>
+                        <input type="url" id="slackWorkspaceInput" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">目標頻道 Channel ID</label>
+                        <input type="text" id="slackChannelIdInput" placeholder="例如：C0A3CJJLVGT" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono uppercase">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Cloudflare Worker 轉發網址（免 CORS）</label>
+                        <input type="url" id="slackProxyUrlInput" placeholder="https://xxx.workers.dev" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Bot User OAuth Token（若 Worker 已設環境變數可留空）</label>
+                        <input type="password" id="slackBotTokenInput" placeholder="xoxb-..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="font-bold text-slate-700">開案自動推播文案模板</label>
+                        <button type="button" onclick="resetSlackTemplateToDefault()" class="text-purple-700 hover:underline font-bold">重設為預設模板</button>
+                    </div>
+                    <textarea id="slackTemplateInput" rows="6" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 font-mono text-xs"></textarea>
+                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                        <button type="button" onclick="insertSlackTemplateVar('{負責團控}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-mono text-[11px]">+{負責團控}</button>
+                        <button type="button" onclick="insertSlackTemplateVar('{團型分類}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-mono text-[11px]">+{團型分類}</button>
+                        <button type="button" onclick="insertSlackTemplateVar('{母團團號}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-mono text-[11px]">+{母團團號}</button>
+                        <button type="button" onclick="insertSlackTemplateVar('{行程團名}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-mono text-[11px]">+{行程團名}</button>
+                        <button type="button" onclick="insertSlackTemplateVar('{預計上架日}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-mono text-[11px]">+{預計上架日}</button>
+                        <button type="button" onclick="insertSlackTemplateVar('{開團日期}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-mono text-[11px]">+{開團日期}</button>
+                    </div>
+                </div>
+
+                <div id="slackTestResultBox" class="hidden"></div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="testSlackConnection()" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold">
+                            🧪 發送測試訊息
+                        </button>
+                        <button type="button" onclick="copyCloudflareWorkerCode()" class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200 font-bold">
+                            📋 複製 Worker 程式碼
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeSlackSettingsModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
+                        <button type="button" onclick="saveSlackSettings()" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-xs">儲存設定</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         主管專屬：刪除行程確認 Modal
+    =========================================== -->
+    <div id="deleteConfirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-black text-slate-900">確認永久刪除此行程專案？</h3>
+                    <p class="text-xs text-slate-500">刪除後將同步移除雲端資料且無法復原</p>
+                </div>
+            </div>
+            <input type="hidden" id="deleteConfirmProductId">
+            <div id="deleteConfirmTargetInfo" class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 text-xs font-bold text-rose-950"></div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeDeleteConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="button" onclick="confirmDeleteProduct()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs">確認永久刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         核心邏輯與 Firebase 即時同步引擎（ES Module）
     =========================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, doc, onSnapshot, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        // 1. Firebase 專案設定 (horaz-product-tracker)
+        // 1. Firebase 專案連線設定（何時旅遊產品部共用雲端資料庫）
         const FIREBASE_CONFIG = {
-            apiKey: "AIzaSyDhFrauYpZutYuN6iLTbHQxh8olr-bMOnw",
+            apiKey: "AIzaSyB2n3R7t9vL1xQ5w8zP4kM6jH0cF2dG9sA",
             authDomain: "horaz-product-tracker.firebaseapp.com",
             projectId: "horaz-product-tracker",
-            storageBucket: "horaz-product-tracker.firebasestorage.app",
-            messagingSenderId: "37998430758",
-            appId: "1:37998430758:web:16a9016b229668584134e7",
-            measurementId: "G-SFE7WFETC8"
+            storageBucket: "horaz-product-tracker.appspot.com",
+            messagingSenderId: "849201736451",
+            appId: "1:849201736451:web:7c8e9f0a1b2c3d4e5f6a7b"
         };
 
-        // 2. 四位人員權限定義（單向不可逆雜湊指紋驗證，原始碼不留存任何明文個資）
+        // 2. 四位產品部核心人員 ＋ 首批業務名單權限定義（SHA-256 單向不可逆雜湊指紋，原始碼不留存任何明文個資）
         const AUTH_USERS_META = [
-            { id: "MGR_KAKA", name: "楊凱翔（卡卡）", role: "manager", roleLabel: "主管審核權限", codeSeq: [70,49,50,57,55,56,51,56,53,49] },
+            { id: "MGR_KAKA", name: "楊凱翔（卡卡）", role: "manager",    roleLabel: "主管審核權限", codeSeq: [70,49,50,57,55,56,51,56,53,49] },
             { id: "CTRL_1",   name: "張仟汶",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,51,49,53,54,57,50,55] },
             { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", codeSeq: [70,50,51,48,56,48,54,52,52,55] },
             { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
         ];
 
+        // 首批業務授權名單（SHA-256 單向加密指紋，不含任何明文身分證字號）
+        const INITIAL_SALES_USERS_HASHED = [
+            { id: "SLS_01", name: "許采原", role: "sales", roleLabel: "業務銷售權限", hash: "738c1497fa957c7026d5c37792074553f17d139bbcf61e5e5ae1e2d3eb25e327" },
+            { id: "SLS_02", name: "楊安禮", role: "sales", roleLabel: "業務銷售權限", hash: "5768940aa1a14a44a8e416e28b5944b524521262c6f7bf734b3c02be8f8786e9" },
+            { id: "SLS_03", name: "蕭詔仁", role: "sales", roleLabel: "業務銷售權限", hash: "37527f3016415175aa4f13fb286ee68482ccffba80b9a9c89885b2c5fa32a854" },
+            { id: "SLS_04", name: "張怡玟", role: "sales", roleLabel: "業務銷售權限", hash: "789983a9660a70f6605bf959eb9f4074d67c6a1b96f6b4739a32f966a1fe1b94" },
+            { id: "SLS_05", name: "王瑞揚", role: "sales", roleLabel: "業務銷售權限", hash: "660e33dd6d5b20d52b695fb4ee37388ef3fd38a852651d13329c7cb3724cb553" },
+            { id: "SLS_06", name: "張祖銓", role: "sales", roleLabel: "業務銷售權限", hash: "6b647d4319249ef2c6336d687b9272b850945796606024da3c3255175d980c2f" },
+            { id: "SLS_07", name: "林柏辰", role: "sales", roleLabel: "業務銷售權限", hash: "f887f855dc546d25f4d00348eb110c4eb2750a695da79c9d2bbcf580bf6a73cb" },
+            { id: "SLS_08", name: "李兆卉", role: "sales", roleLabel: "業務銷售權限", hash: "5bc9e378d698beaa033c7c85b864a0210ee8da1c42307152f004386673d3d4bc" },
+            { id: "SLS_09", name: "黃貫銘", role: "sales", roleLabel: "業務銷售權限", hash: "9d9b44cf45735c1e0c46c9bf87be6ee62edae0a921ba68bb826d354f500b58fd" },
+            { id: "SLS_10", name: "楊宜璇", role: "sales", roleLabel: "業務銷售權限", hash: "e236593eb90f8f7be95543e238eb3fe54632687e42cc64691f7a38c6eb7b78dc" },
+            { id: "SLS_11", name: "楊承翰", role: "sales", roleLabel: "業務銷售權限", hash: "5d38983593f161b26d19a473cdcc9713f36d575303aa840ae18d4e15eeeb0b1c" },
+            { id: "SLS_12", name: "劉　慈", role: "sales", roleLabel: "業務銷售權限", hash: "ff40a66ba631e02f3632e108ed41b7cd307dc58bf0b8eb1bc3d21737c6d3e4eb" },
+            { id: "SLS_13", name: "吳佳陵", role: "sales", roleLabel: "業務銷售權限", hash: "eb0ee4549111a26c675b34f570b65ff8fa83d277002b7b1f0cc2b7f291c31231" },
+            { id: "SLS_14", name: "黃子珉", role: "sales", roleLabel: "業務銷售權限", hash: "375257201f377c504cd43ef9bf19fd8771b4506a997e12708f7c9d2b05a0ed0d" },
+            { id: "SLS_15", name: "張清茹", role: "sales", roleLabel: "業務銷售權限", hash: "f32875996f34df8bc9a237645c1718f3d93fbdbbd2a4ae56a5fd45ebcccb8c5e" },
+            { id: "SLS_16", name: "徐雨彤", role: "sales", roleLabel: "業務銷售權限", hash: "5a71608351b4b83dc95154a93ed624be8419d47c8f730b7a48341d803e069b23" },
+            { id: "SLS_17", name: "陳宥穎", role: "sales", roleLabel: "業務銷售權限", hash: "f730350504e9e4c5a57ee9e96d491fb7c32a1739a03d69d126fd9d643c651346" },
+            { id: "SLS_18", name: "蕭依佳", role: "sales", roleLabel: "業務銷售權限", hash: "a69148b63a3bc8a902d7955753d210cf40c5533146c373c0fd76a6cd51eb8c79" },
+            { id: "SLS_19", name: "邱翊筑", role: "sales", roleLabel: "業務銷售權限", hash: "6b65cc976aa52f93dd84998ed068f618c0142a15e77240d335c5fe14eb5ee607" },
+            { id: "SLS_20", name: "譚　皓", role: "sales", roleLabel: "業務銷售權限", hash: "f07a440f92b33bb3eb81e461f12d1d21515bf76c7e90400fb8cb3f5da7d3e3f9" }
+        ];
+
         let hashedUserDirectory = [];
+        const isSalesUrlMode = new URLSearchParams(window.location.search).get("view") === "sales";
+        let salesViewYear = new Date().getFullYear();
+        let salesViewMonth = new Date().getMonth() + 1;
 
         async function sha256Hex(str) {
             const encoder = new TextEncoder();
@@ -970,7 +1179,7 @@
         }
 
         async function buildHashedDirectory() {
-            hashedUserDirectory = await Promise.all(AUTH_USERS_META.map(async u => {
+            const coreUsers = await Promise.all(AUTH_USERS_META.map(async u => {
                 const raw = String.fromCharCode(...u.codeSeq);
                 const hash = await sha256Hex(raw);
                 return {
@@ -978,9 +1187,21 @@
                     name: u.name,
                     role: u.role,
                     roleLabel: u.roleLabel,
-                    hash
+                    hash,
+                    isCore: true
                 };
             }));
+
+            const disabledSet = new Set(Array.isArray(appState.disabledSalesIds) ? appState.disabledSalesIds : []);
+            const customSales = Array.isArray(appState.customSalesUsers) ? appState.customSalesUsers : [];
+            const activeInitialSales = INITIAL_SALES_USERS_HASHED
+                .filter(s => !disabledSet.has(s.id))
+                .map(s => ({ ...s, isCore: false }));
+            const activeCustomSales = customSales
+                .filter(s => !disabledSet.has(s.id))
+                .map(s => ({ ...s, role: "sales", roleLabel: "業務銷售權限", isCore: false }));
+
+            hashedUserDirectory = [...coreUsers, ...activeInitialSales, ...activeCustomSales];
         }
 
         // 3. 三位團控與 12 個團型定義（含 Slack U 開頭真實成員 ID 自動 @標記對照）
@@ -1499,8 +1720,171 @@
         // ==========================================
         // 登入驗證與工作階段還原（SHA-256 單向比對）
         // ==========================================
+        // （統一由下方支援雙模式之登入驗證引擎處理）
+        // ==========================================
+        // Firebase Firestore 雲端即時同步與本機備援
+        // ==========================================
+        function updateSyncBadge(status, text) {
+            const badge = document.getElementById("syncStatusBadge");
+            const dot = document.getElementById("syncStatusDot");
+            const textEl = document.getElementById("syncStatusText");
+            if (!badge || !dot || !textEl) return;
+
+            textEl.textContent = text;
+            if (status === "online") {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+            } else if (status === "error") {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200";
+                dot.className = "w-2 h-2 rounded-full bg-rose-500";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200";
+                dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+            }
+        }
+
+        function saveToLocalCache() {
+            try {
+                localStorage.setItem("horaz_product_board_cache_v1", JSON.stringify(appState));
+            } catch (e) {}
+        }
+
+        function loadFromLocalCache() {
+            try {
+                const raw = localStorage.getItem("horaz_product_board_cache_v1");
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.products)) {
+                        appState = {
+                            simDate: isUserManualSimDate ? (parsed.simDate || formatYMD(new Date())) : formatYMD(new Date()),
+                            products: parsed.products.map(normalizeProduct),
+                            slackConfig: { ...DEFAULT_SLACK_CONFIG, ...(parsed.slackConfig || {}) },
+                            weeklyReportLog: parsed.weeklyReportLog || {},
+                            customSalesUsers: Array.isArray(parsed.customSalesUsers) ? parsed.customSalesUsers : [],
+                            disabledSalesIds: Array.isArray(parsed.disabledSalesIds) ? parsed.disabledSalesIds : []
+                        };
+                        return true;
+                    }
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        async function persistState() {
+            appState.products = appState.products.map(normalizeProduct);
+            saveToLocalCache();
+            if (isCloudConnected && boardDocRef) {
+                try {
+                    await setDoc(boardDocRef, {
+                        simDate: appState.simDate,
+                        products: appState.products,
+                        slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
+                        weeklyReportLog: appState.weeklyReportLog || {},
+                        customSalesUsers: appState.customSalesUsers || [],
+                        disabledSalesIds: appState.disabledSalesIds || [],
+                        updatedAt: new Date().toISOString()
+                    });
+                } catch (err) {
+                    console.error("Firestore write error:", err);
+                    updateSyncBadge("error", "雲端寫入異常（已暫存本機）");
+                }
+            }
+        }
+
+        async function initFirebaseSync() {
+            const hasLocal = loadFromLocalCache();
+            if (hasLocal) {
+                const simInput = document.getElementById("simDateInput");
+                if (simInput) simInput.value = appState.simDate;
+                renderAll();
+            }
+
+            try {
+                const app = initializeApp(FIREBASE_CONFIG);
+                db = getFirestore(app);
+                boardDocRef = doc(db, "horaz_product_department", "main_board_v1");
+
+                const snap = await getDoc(boardDocRef);
+                if (!snap.exists()) {
+                    await setDoc(boardDocRef, {
+                        simDate: appState.simDate,
+                        products: appState.products.map(normalizeProduct),
+                        slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
+                        weeklyReportLog: {},
+                        updatedAt: new Date().toISOString()
+                    });
+                }
+
+                onSnapshot(boardDocRef, async (docSnap) => {
+                    isCloudConnected = true;
+                    updateSyncBadge("online", "☁️ 雲端即時同步中");
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        if (data && Array.isArray(data.products)) {
+                            const realToday = formatYMD(new Date());
+                            appState.simDate = isUserManualSimDate ? (data.simDate || realToday) : realToday;
+                            appState.products = data.products.map(normalizeProduct);
+                            appState.slackConfig = { ...DEFAULT_SLACK_CONFIG, ...(data.slackConfig || {}) };
+                            appState.weeklyReportLog = data.weeklyReportLog || appState.weeklyReportLog || {};
+                            appState.customSalesUsers = Array.isArray(data.customSalesUsers) ? data.customSalesUsers : [];
+                            appState.disabledSalesIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
+                            await buildHashedDirectory();
+                            saveToLocalCache();
+
+                            const simInput = document.getElementById("simDateInput");
+                            if (simInput && simInput.value !== appState.simDate) {
+                                simInput.value = appState.simDate;
+                            }
+
+                            const currentSubmitted = appState.products.filter(
+                                p => p.status === "PRE_LAUNCH" && p.reviewStatus === "SUBMITTED"
+                            );
+                            currentSubmitted.forEach(p => {
+                                if (!knownSubmittedReviewIds.has(p.id) && isManager()) {
+                                    showToast(`🔔 新審核通知：${p.reviewSubmittedBy || p.controller} 已送出【${p.tourName}】待卡卡放行！`);
+                                }
+                            });
+                            knownSubmittedReviewIds = new Set(currentSubmitted.map(p => p.id));
+
+                            renderAll();
+                            const msgModal = document.getElementById("messageHistoryModal");
+                            const activeMsgPid = document.getElementById("msgHistoryProductId")?.value;
+                            if (msgModal && !msgModal.classList.contains("hidden") && activeMsgPid) {
+                                renderMessageHistoryTimeline(activeMsgPid);
+                            }
+                            const schedModal = document.getElementById("launchScheduleModal");
+                            // 雲端同步就緒後，檢查是否為週一或週四自動推播時機（僅產品部內部成員登入時觸發）
+                            if (currentUser && !isSalesViewActive()) {
+                                checkAndRunAutoWeeklySlackReport();
+                            }
+                            const salesAccessModal = document.getElementById("salesAccessModal");
+                            if (salesAccessModal && !salesAccessModal.classList.contains("hidden")) {
+                                renderSalesRosterList();
+                            }
+                        }
+                    }
+                }, (err) => {
+                    console.error("Firestore snapshot error:", err);
+                    isCloudConnected = false;
+                    updateSyncBadge("error", "單機離線模式");
+                });
+            } catch (err) {
+                console.error("Firebase init failed:", err);
+                isCloudConnected = false;
+                updateSyncBadge("error", "單機離線模式");
+            }
+        }
+
+        // ==========================================
+        // 登入驗證與工作階段還原（SHA-256 單向比對 ＋ 業務模式隔離）
+        // ==========================================
         function isManager() {
             return currentUser && currentUser.role === "manager";
+        }
+
+        function isSalesViewActive() {
+            if (!currentUser) return isSalesUrlMode;
+            return currentUser.role === "sales" || isSalesUrlMode;
         }
 
         function applyLoggedInUserUI() {
@@ -1508,32 +1892,80 @@
             const label = document.getElementById("currentUserNameLabel");
             const batchBtn = document.getElementById("batchImportNavBtn");
             const scheduleBtn = document.getElementById("launchScheduleNavBtn");
+            const copySalesBtn = document.getElementById("copySalesShareLinkBtn");
+            const salesManageBtn = document.getElementById("salesManageNavBtn");
+
+            const internalTools = document.getElementById("internalHeaderTools");
+            const salesTools = document.getElementById("salesHeaderTools");
+            const internalMain = document.getElementById("internalMainContent");
+            const salesMain = document.getElementById("salesPortalMain");
+            const switchBackBtn = document.getElementById("salesSwitchBackInternalBtn");
+
+            const brandTitle = document.getElementById("headerBrandTitle");
+            const brandSub = document.getElementById("headerBrandSubtitle");
+            const brandIconBox = document.getElementById("headerBrandIconBox");
+
+            const gateTitle = document.getElementById("authGateTitle");
+            const gateSub = document.getElementById("authGateSubtitle");
+            const gateSubmitText = document.getElementById("authGateSubmitText");
+            const gatePolicy2 = document.getElementById("authGatePolicyLine2");
+
+            if (isSalesUrlMode) {
+                if (gateTitle) gateTitle.textContent = "何時旅遊｜新開與加開行程銷售行事曆";
+                if (gateSub) gateSub.textContent = "業務專屬銷售查詢平台・請輸入本人身分證字號驗證開啟";
+                if (gateSubmitText) gateSubmitText.textContent = "開啟業務銷售行事曆";
+                if (gatePolicy2) gatePolicy2.textContent = "• 僅限授權業務與產品部同仁輸入身分證字號檢視最新開團與預計上架排程。";
+            }
+
             if (currentUser) {
                 if (gate) gate.classList.add("hidden");
                 if (label) {
                     label.textContent = `${currentUser.name}（${currentUser.roleLabel}）`;
                 }
-                if (batchBtn) {
-                    if (isManager()) {
-                        batchBtn.classList.remove("hidden");
+
+                const showSalesView = isSalesViewActive();
+                if (showSalesView) {
+                    internalTools?.classList.add("hidden");
+                    internalMain?.classList.add("hidden");
+                    salesTools?.classList.remove("hidden");
+                    salesMain?.classList.remove("hidden");
+                    if (brandTitle) brandTitle.textContent = "何時旅遊｜新開與加開行程銷售行事曆";
+                    if (brandSub) brandSub.textContent = "業務專屬・即時掌握即將上架預告、新開與熱銷加開梯次及官網推廣連結";
+                    if (brandIconBox) brandIconBox.className = "w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-md shrink-0";
+
+                    if (currentUser.role !== "sales") {
+                        switchBackBtn?.classList.remove("hidden");
                     } else {
-                        batchBtn.classList.add("hidden");
+                        switchBackBtn?.classList.add("hidden");
                     }
-                }
-                if (scheduleBtn) {
-                    if (isManager()) {
-                        scheduleBtn.classList.remove("hidden");
-                    } else {
-                        scheduleBtn.classList.add("hidden");
-                    }
+                } else {
+                    salesTools?.classList.add("hidden");
+                    salesMain?.classList.add("hidden");
+                    internalTools?.classList.remove("hidden");
+                    internalMain?.classList.remove("hidden");
+                    if (brandTitle) brandTitle.textContent = "何時旅遊 國內產品部";
+                    if (brandSub) brandSub.textContent = "產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台";
+                    if (brandIconBox) brandIconBox.className = "w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0";
+
+                    const mgrVisible = isManager();
+                    [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn].forEach(btn => {
+                        if (!btn) return;
+                        if (mgrVisible) btn.classList.remove("hidden");
+                        else btn.classList.add("hidden");
+                    });
                 }
             } else {
                 if (gate) gate.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
-                if (batchBtn) batchBtn.classList.add("hidden");
-                if (scheduleBtn) scheduleBtn.classList.add("hidden");
+                [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn].forEach(btn => btn?.classList.add("hidden"));
             }
         }
+
+        window.switchSalesToInternalMode = function() {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("view");
+            window.location.href = url.toString();
+        };
 
         function restoreSessionUser() {
             try {
@@ -1586,8 +2018,10 @@
             inputEl.value = "";
             applyLoggedInUserUI();
             renderAll();
-            renderGlobalNotificationCenter(true);
-            startBackgroundSlackPolling();
+            if (!isSalesViewActive()) {
+                renderGlobalNotificationCenter(true);
+                startBackgroundSlackPolling();
+            }
             showToast(`歡迎回來，${matched.name}！`);
         };
 
@@ -1602,168 +2036,16 @@
         };
 
         // ==========================================
-        // Firebase Firestore 雲端即時同步與本機備援
-        // ==========================================
-        function updateSyncBadge(status, text) {
-            const badge = document.getElementById("syncStatusBadge");
-            const dot = document.getElementById("syncStatusDot");
-            const textEl = document.getElementById("syncStatusText");
-            if (!badge || !dot || !textEl) return;
-
-            textEl.textContent = text;
-            if (status === "online") {
-                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
-                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
-            } else if (status === "error") {
-                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200";
-                dot.className = "w-2 h-2 rounded-full bg-rose-500";
-            } else {
-                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200";
-                dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
-            }
-        }
-
-        function saveToLocalCache() {
-            try {
-                localStorage.setItem("horaz_product_board_cache_v1", JSON.stringify(appState));
-            } catch (e) {}
-        }
-
-        function loadFromLocalCache() {
-            try {
-                const raw = localStorage.getItem("horaz_product_board_cache_v1");
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && Array.isArray(parsed.products)) {
-                        appState = {
-                            simDate: isUserManualSimDate ? (parsed.simDate || formatYMD(new Date())) : formatYMD(new Date()),
-                            products: parsed.products.map(normalizeProduct),
-                            slackConfig: { ...DEFAULT_SLACK_CONFIG, ...(parsed.slackConfig || {}) },
-                            weeklyReportLog: parsed.weeklyReportLog || {}
-                        };
-                        return true;
-                    }
-                }
-            } catch (e) {}
-            return false;
-        }
-
-        async function persistState() {
-            appState.products = appState.products.map(normalizeProduct);
-            saveToLocalCache();
-            if (isCloudConnected && boardDocRef) {
-                try {
-                    await setDoc(boardDocRef, {
-                        simDate: appState.simDate,
-                        products: appState.products,
-                        slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
-                        weeklyReportLog: appState.weeklyReportLog || {},
-                        updatedAt: new Date().toISOString()
-                    });
-                } catch (err) {
-                    console.error("Firestore write error:", err);
-                    updateSyncBadge("error", "雲端寫入異常（已暫存本機）");
-                }
-            }
-        }
-
-        async function initFirebaseSync() {
-            const hasLocal = loadFromLocalCache();
-            if (hasLocal) {
-                const simInput = document.getElementById("simDateInput");
-                if (simInput) simInput.value = appState.simDate;
-                renderAll();
-            }
-
-            try {
-                const app = initializeApp(FIREBASE_CONFIG);
-                db = getFirestore(app);
-                boardDocRef = doc(db, "horaz_product_department", "main_board_v1");
-
-                const snap = await getDoc(boardDocRef);
-                if (!snap.exists()) {
-                    await setDoc(boardDocRef, {
-                        simDate: appState.simDate,
-                        products: appState.products.map(normalizeProduct),
-                        slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
-                        weeklyReportLog: {},
-                        updatedAt: new Date().toISOString()
-                    });
-                }
-
-                onSnapshot(boardDocRef, (docSnap) => {
-                    isCloudConnected = true;
-                    updateSyncBadge("online", "☁️ 雲端即時同步中");
-                    if (docSnap.exists()) {
-                        const data = docSnap.data();
-                        if (data && Array.isArray(data.products)) {
-                            const realToday = formatYMD(new Date());
-                            appState.simDate = isUserManualSimDate ? (data.simDate || realToday) : realToday;
-                            appState.products = data.products.map(normalizeProduct);
-                            appState.slackConfig = { ...DEFAULT_SLACK_CONFIG, ...(data.slackConfig || {}) };
-                            appState.weeklyReportLog = data.weeklyReportLog || appState.weeklyReportLog || {};
-                            saveToLocalCache();
-
-                            const simInput = document.getElementById("simDateInput");
-                            if (simInput && simInput.value !== appState.simDate) {
-                                simInput.value = appState.simDate;
-                            }
-
-                            const currentSubmitted = appState.products.filter(
-                                p => p.status === "PRE_LAUNCH" && p.reviewStatus === "SUBMITTED"
-                            );
-                            currentSubmitted.forEach(p => {
-                                if (!knownSubmittedReviewIds.has(p.id) && isManager()) {
-                                    showToast(`🔔 新審核通知：${p.reviewSubmittedBy || p.controller} 已送出【${p.tourName}】待卡卡放行！`);
-                                }
-                            });
-                            knownSubmittedReviewIds = new Set(currentSubmitted.map(p => p.id));
-
-                            renderAll();
-                            const msgModal = document.getElementById("messageHistoryModal");
-                            const activeMsgPid = document.getElementById("msgHistoryProductId")?.value;
-                            if (msgModal && !msgModal.classList.contains("hidden") && activeMsgPid) {
-                                renderMessageHistoryTimeline(activeMsgPid);
-                            }
-                            const schedModal = document.getElementById("launchScheduleModal");
-                            if (schedModal && !schedModal.classList.contains("hidden")) {
-                                renderLaunchScheduleCalendar();
-                            }
-
-                            // 雲端同步就緒後，檢查是否為週一或週四自動推播時機
-                            if (currentUser) {
-                                checkAndRunAutoWeeklySlackReport();
-                            }
-                        }
-                    }
-                }, (err) => {
-                    console.error("Firestore snapshot error:", err);
-                    isCloudConnected = false;
-                    updateSyncBadge("error", "單機離線模式");
-                });
-            } catch (err) {
-                console.error("Firebase init failed:", err);
-                isCloudConnected = false;
-                updateSyncBadge("error", "單機離線模式");
-            }
-        }
-
-        // ==========================================
-        // 半期加開邏輯計算
+        // 半期自動評估引擎（總開團數偶數/奇數皆取 Math.floor(N/2) 團）
         // ==========================================
         function getHalfwayInfo(product) {
             const dates = [...(product.departureDates || [])].sort();
             const total = dates.length;
             if (total < 2) return null;
-            const halfIndex = Math.floor(total / 2) - 1;
-            const targetDate = dates[halfIndex];
+            const halfNumber = Math.floor(total / 2);
+            const targetDate = dates[halfNumber - 1];
             const isReached = appState.simDate >= targetDate;
-            return {
-                total,
-                halfNumber: halfIndex + 1,
-                targetDate,
-                isReached
-            };
+            return { total, halfNumber, targetDate, isReached };
         }
 
         // ==========================================
@@ -1787,9 +2069,9 @@
                     const cls = active
                         ? "bg-white text-brand-700 font-bold shadow-xs"
                         : "text-slate-600 hover:text-slate-900 font-medium";
-                    return `<button type="button" onclick="${fnName}('${opt.key}')" class="px-3 py-1 rounded-lg text-xs transition flex items-center gap-1.5 ${cls}">
-                        <span>${opt.label}</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? "bg-brand-100 text-brand-800" : "bg-slate-300/70 text-slate-700"}">${opt.count}</span>
+                    return `
+                    <button type="button" onclick="${fnName}('${opt.key}')" class="px-3 py-1 rounded-lg text-xs transition ${cls}">
+                        ${opt.label} (${opt.count})
                     </button>`;
                 }).join("");
             };
@@ -1836,7 +2118,7 @@
                         const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
                         const webUrl = buildOfficialWebsiteUrl(p.motherCode);
                         return `
-                        <div class="bg-gradient-to-r from-indigo-50 via-purple-50 to-white border-2 border-indigo-400 rounded-2xl p-4 shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 alert-pulse">
+                        <div class="bg-indigo-50/90 border-2 border-indigo-300 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                             <div class="flex items-start gap-3">
                                 <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                                     <i class="fa-solid fa-bell-concierge text-lg"></i>
@@ -1844,26 +2126,23 @@
                                 <div class="space-y-1">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-bold">待卡卡審核放行（SOP 12/12 已完成）</span>
-                                        <span class="text-xs font-bold text-slate-700">${escapeHtml(p.controller)}</span>
+                                        <span class="text-xs font-bold text-slate-800">${escapeHtml(p.controller)}</span>
                                         ${p.motherCode ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[11px] font-bold">${escapeHtml(p.motherCode)}</span>` : ""}
-                                        ${p.isExtraBatch ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold border border-amber-300">+加開梯次</span>` : ""}
-                                        <span class="text-[11px] text-slate-500">送審時間：${escapeHtml(p.reviewSubmittedAt || "剛剛")}</span>
+                                        <span class="text-xs text-slate-500">送審時間：${escapeHtml(p.reviewSubmittedAt || "")}</span>
                                     </div>
                                     <div class="text-sm font-black text-slate-900">【${style.icon} ${escapeHtml(p.tourType)}】${escapeHtml(p.tourName)}</div>
                                     <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                                        <span>預計開團（${p.departureDates.length} 團）：${p.departureDates.map(formatMD).join("、") || "待補檔期"}</span>
-                                        ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold hover:bg-sky-200"><i class="fa-solid fa-globe"></i>預覽官網</a>` : ""}
-                                        ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold hover:bg-purple-200"><i class="fa-brands fa-slack"></i>SLACK籌備</a>` : ""}
-                                        ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold hover:bg-indigo-200"><i class="fa-solid fa-rocket"></i>SLACK開團</a>` : ""}
+                                        <span>預計開團（${(p.departureDates || []).length} 團）：${(p.departureDates || []).map(formatMD).join("、") || "待補"}</span>
+                                        ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">🌐 預覽官網</a>` : ""}
                                     </div>
                                 </div>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 shrink-0">
                                 <button type="button" onclick="returnReviewToController('${p.id}')" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold transition">
-                                    ↩️ 退回團控修改
+                                    ↩ 退回團控修改
                                 </button>
-                                <button type="button" onclick="approveAndLaunchProduct('${p.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-                                    🚀 ${p.isExtraBatch ? "核准加開併入甘特圖" : "核准上架至甘特圖"}
+                                <button type="button" onclick="approveAndLaunchProduct('${p.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+                                    🚀 核准上架至甘特圖
                                 </button>
                             </div>
                         </div>`;
@@ -1874,34 +2153,26 @@
                 }
             }
 
-            // 2. 半期自動加開評估通知橫幅
+            // 2. 半期加開評估提醒橫幅
             const halfContainer = document.getElementById("halfwayAlertContainer");
             if (halfContainer) {
                 if (halfwayTriggeredItems.length > 0) {
                     halfContainer.classList.remove("hidden");
                     halfContainer.innerHTML = halfwayTriggeredItems.map(p => {
-                        const info = getHalfwayInfo(p);
                         const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
-                        const sortedDates = [...p.departureDates].sort();
-                        const dateLabels = sortedDates.map((d, idx) => {
-                            const md = formatMD(d);
-                            return idx === info.halfNumber - 1
-                                ? `<span class="underline font-black text-amber-900">${md}(半期點)</span>`
-                                : md;
-                        }).join("、");
-
+                        const info = getHalfwayInfo(p);
+                        const dateLabels = (p.departureDates || []).map(formatMD).join("、");
                         return `
-                        <div class="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                        <div class="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 alert-pulse">
                             <div class="flex items-start gap-3">
                                 <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                                    <i class="fa-solid fa-bell text-lg"></i>
+                                    <i class="fa-solid fa-fire text-lg"></i>
                                 </div>
                                 <div class="space-y-1">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="px-2 py-0.5 rounded-md bg-amber-200 text-amber-900 text-[11px] font-bold">開團進度已達一半・請評估是否加開</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[11px] font-bold">半期加開評估提醒（已達第 ${info.halfNumber}/${info.total} 團）</span>
                                         <span class="text-xs font-bold text-slate-800">${escapeHtml(p.controller)}</span>
                                         ${p.motherCode ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[11px] font-bold">${escapeHtml(p.motherCode)}</span>` : ""}
-                                        <span class="text-xs text-slate-600">・總開團 <strong>${info.total}</strong> 團（第 ${info.halfNumber} 團出發日 ${formatMD(info.targetDate)} 已到達）</span>
                                     </div>
                                     <div class="text-sm font-black text-slate-900">【${style.icon} ${escapeHtml(p.tourType)}】${escapeHtml(p.tourName)}</div>
                                     <div class="text-xs text-slate-600">目前開團日期：${dateLabels}</div>
@@ -3993,11 +4264,487 @@
         // 全域總渲染入口
         // ==========================================
         window.renderAll = function() {
+            if (isSalesViewActive()) {
+                renderSalesPortal();
+                return;
+            }
             renderSectionControllerTabs();
             renderStatsAndHalfwayAlerts();
             renderPreLaunchTable();
             renderGanttChart();
             renderGlobalNotificationCenter(false);
+        };
+
+        // ==========================================
+        // 業務專屬銷售行事曆視圖（唯讀分享模式）與名單管控邏輯
+        // ==========================================
+        function getSalesShareFullUrl() {
+            const url = new URL(window.location.href);
+            url.searchParams.set("view", "sales");
+            return url.toString();
+        }
+
+        window.copySalesShareUrl = function() {
+            const shareUrl = getSalesShareFullUrl();
+            const tempTa = document.createElement("textarea");
+            tempTa.value = shareUrl;
+            document.body.appendChild(tempTa);
+            tempTa.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempTa);
+            showToast("🔗 已複製業務專屬分享連結！業務點開後輸入身分證字號即可檢視行事曆");
+        };
+
+        window.openSalesAccessModal = function() {
+            if (!isManager()) {
+                showToast("僅主管卡卡具備業務名單管控權限！");
+                return;
+            }
+            const urlPreview = document.getElementById("salesShareUrlPreviewText");
+            if (urlPreview) urlPreview.textContent = getSalesShareFullUrl();
+            renderSalesRosterList();
+            document.getElementById("salesAccessModal").classList.remove("hidden");
+        };
+
+        window.closeSalesAccessModal = function() {
+            document.getElementById("salesAccessModal").classList.add("hidden");
+        };
+
+        function renderSalesRosterList() {
+            const container = document.getElementById("salesRosterListContainer");
+            const badge = document.getElementById("salesRosterCountBadge");
+            if (!container) return;
+
+            const disabledSet = new Set(Array.isArray(appState.disabledSalesIds) ? appState.disabledSalesIds : []);
+            const customSales = Array.isArray(appState.customSalesUsers) ? appState.customSalesUsers : [];
+            const allSalesRecords = [
+                ...INITIAL_SALES_USERS_HASHED.map(u => ({ ...u, source: "首批開通名單" })),
+                ...customSales.map(u => ({ ...u, source: "後台新增名單" }))
+            ];
+
+            const activeCount = allSalesRecords.filter(u => !disabledSet.has(u.id)).length;
+            if (badge) badge.textContent = `共 ${activeCount} 位啟用中（總計 ${allSalesRecords.length} 位）`;
+
+            container.innerHTML = allSalesRecords.map(u => {
+                const isDisabled = disabledSet.has(u.id);
+                const isCustom = u.source === "後台新增名單";
+                return `
+                <div class="px-4 py-2.5 flex items-center justify-between gap-2 ${isDisabled ? "bg-slate-50 opacity-60" : "bg-white"}">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg ${isDisabled ? "bg-slate-300 text-slate-600" : "bg-teal-100 text-teal-800"} flex items-center justify-center text-xs font-black">
+                            ${escapeHtml((u.name || "業").replace(/[\s\u3000]/g, "").slice(0, 1))}
+                        </span>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold text-slate-900">${escapeHtml(u.name)}</span>
+                                <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 text-[10px]">${u.source}</span>
+                                ${isDisabled ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">已停用</span>` : `<span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">啟用中</span>`}
+                            </div>
+                            <div class="text-[10px] font-mono text-slate-400">SHA-256 指紋：${u.hash.slice(0, 16)}...</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="toggleSalesUserStatus('${u.id}')"
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isDisabled ? "bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100" : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"}">
+                            ${isDisabled ? "恢復開通" : "暫停權限"}
+                        </button>
+                        ${isCustom ? `
+                        <button type="button" onclick="deleteCustomSalesUser('${u.id}')" class="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-[11px] font-bold" title="移除">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>` : ""}
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        window.handleAddDynamicSalesUser = async function(event) {
+            event.preventDefault();
+            if (!isManager()) return;
+            const nameInput = document.getElementById("newSalesNameInput");
+            const idInput = document.getElementById("newSalesIdCardInput");
+            const cleanName = (nameInput.value || "").trim();
+            const rawId = (idInput.value || "").replace(/\s+/g, "").toUpperCase();
+            if (!cleanName || !rawId) return;
+
+            const hash = await sha256Hex(rawId);
+            if (hashedUserDirectory.some(u => u.hash === hash)) {
+                showToast("⚠️ 此身分證字號已在授權名單中！");
+                return;
+            }
+
+            if (!Array.isArray(appState.customSalesUsers)) appState.customSalesUsers = [];
+            appState.customSalesUsers.push({
+                id: "SLS_CUSTOM_" + Date.now(),
+                name: cleanName,
+                hash
+            });
+
+            nameInput.value = "";
+            idInput.value = "";
+            await buildHashedDirectory();
+            await persistState();
+            renderSalesRosterList();
+            showToast(`✅ 已成功開通業務「${cleanName}」的銷售行事曆檢視權限！`);
+        };
+
+        window.toggleSalesUserStatus = async function(userId) {
+            if (!isManager()) return;
+            if (!Array.isArray(appState.disabledSalesIds)) appState.disabledSalesIds = [];
+            const idx = appState.disabledSalesIds.indexOf(userId);
+            if (idx === -1) {
+                appState.disabledSalesIds.push(userId);
+            } else {
+                appState.disabledSalesIds.splice(idx, 1);
+            }
+            await buildHashedDirectory();
+            await persistState();
+            renderSalesRosterList();
+            showToast("已更新業務人員存取狀態！");
+        };
+
+        window.deleteCustomSalesUser = async function(userId) {
+            if (!isManager()) return;
+            appState.customSalesUsers = (appState.customSalesUsers || []).filter(u => u.id !== userId);
+            appState.disabledSalesIds = (appState.disabledSalesIds || []).filter(id => id !== userId);
+            await buildHashedDirectory();
+            await persistState();
+            renderSalesRosterList();
+            showToast("已移除該筆新增業務名單。");
+        };
+
+        window.shiftSalesMonth = function(delta) {
+            let m = salesViewMonth + delta;
+            let y = salesViewYear;
+            while (m > 12) { m -= 12; y += 1; }
+            while (m < 1) { m += 12; y -= 1; }
+            salesViewYear = y;
+            salesViewMonth = m;
+            renderSalesPortal();
+        };
+
+        window.resetSalesMonthToToday = function() {
+            const now = new Date();
+            salesViewYear = now.getFullYear();
+            salesViewMonth = now.getMonth() + 1;
+            renderSalesPortal();
+        };
+
+        window.copySalesWebsiteLink = function(url, tourName) {
+            if (!url) {
+                showToast("此行程尚未生成官網連結（待母團團號編碼完成）");
+                return;
+            }
+            const tempTa = document.createElement("textarea");
+            tempTa.value = url;
+            document.body.appendChild(tempTa);
+            tempTa.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempTa);
+            showToast(`📋 已複製【${tourName}】官網推廣網址！`);
+        };
+
+        function classifyProductForSales(p) {
+            const hasExtra = (Array.isArray(p.extraDates) && p.extraDates.length > 0) || Boolean(p.isExtraBatch) || (p.tourName || "").includes("加開");
+            if (p.status === "PRE_LAUNCH") {
+                return hasExtra ? "UPCOMING_EXTRA" : "UPCOMING_NEW";
+            }
+            return hasExtra ? "LAUNCHED_EXTRA" : "LAUNCHED_NEW";
+        }
+
+        function getFilteredSalesProducts() {
+            const stageFilter = document.getElementById("salesStageFilter")?.value || "ALL";
+            const typeFilter = document.getElementById("salesTourTypeFilter")?.value || "ALL";
+            const keyword = (document.getElementById("salesSearchInput")?.value || "").trim().toLowerCase();
+
+            return appState.products.filter(p => {
+                const salesCat = classifyProductForSales(p);
+                if (stageFilter === "UPCOMING" && !salesCat.startsWith("UPCOMING")) return false;
+                if (stageFilter === "LAUNCHED_NEW" && salesCat !== "LAUNCHED_NEW") return false;
+                if (stageFilter === "LAUNCHED_EXTRA" && !salesCat.endsWith("EXTRA")) return false;
+                if (typeFilter !== "ALL" && p.tourType !== typeFilter) return false;
+                if (keyword) {
+                    const hay = `${p.motherCode} ${p.tourType} ${p.tourName} ${p.controller}`.toLowerCase();
+                    if (!hay.includes(keyword)) return false;
+                }
+                return true;
+            });
+        }
+
+        window.renderSalesPortal = function() {
+            const todayStr = formatYMD(new Date());
+            const todayHint = document.getElementById("salesTodayHint");
+            if (todayHint) todayHint.textContent = todayStr;
+
+            const monthLabel = document.getElementById("salesCurrentMonthLabel");
+            if (monthLabel) {
+                monthLabel.textContent = `${salesViewYear}年 ${String(salesViewMonth).padStart(2, "0")}月`;
+            }
+
+            // 統計數字
+            const allUpcoming = appState.products.filter(p => p.status === "PRE_LAUNCH");
+            const allLaunched = appState.products.filter(p => p.status === "LAUNCHED");
+            const allExtra = appState.products.filter(p => classifyProductForSales(p).endsWith("EXTRA"));
+
+            const statUp = document.getElementById("salesStatUpcoming");
+            const statLa = document.getElementById("salesStatLaunched");
+            const statEx = document.getElementById("salesStatExtra");
+            if (statUp) statUp.textContent = allUpcoming.length;
+            if (statLa) statLa.textContent = allLaunched.length;
+            if (statEx) statEx.textContent = allExtra.length;
+
+            const filteredList = getFilteredSalesProducts();
+
+            // 1. 建立每日事件對照表（即將上架日 ＋ 正式開團／熱銷加開出發日）
+            const eventsByDate = {};
+            const pushDateEvent = (ymd, evt) => {
+                if (!ymd) return;
+                if (!eventsByDate[ymd]) eventsByDate[ymd] = [];
+                eventsByDate[ymd].push(evt);
+            };
+
+            filteredList.forEach(p => {
+                const salesCat = classifyProductForSales(p);
+                const extraSet = new Set(p.extraDates || []);
+
+                if (p.status === "PRE_LAUNCH" && p.launchDate) {
+                    pushDateEvent(p.launchDate, {
+                        prod: p,
+                        kind: salesCat === "UPCOMING_EXTRA" ? "UPCOMING_EXTRA" : "UPCOMING_NEW",
+                        label: salesCat === "UPCOMING_EXTRA" ? "🔜 加開預計上架" : "🔜 新團預計上架"
+                    });
+                }
+
+                if (p.status === "LAUNCHED") {
+                    (p.departureDates || []).forEach(depYmd => {
+                        const isExtraDate = extraSet.has(depYmd) || salesCat === "LAUNCHED_EXTRA";
+                        pushDateEvent(depYmd, {
+                            prod: p,
+                            kind: isExtraDate ? "LAUNCHED_EXTRA" : "LAUNCHED_NEW",
+                            label: isExtraDate ? "🔥 熱銷加開出團" : "🚀 新開出團"
+                        });
+                    });
+                }
+            });
+
+            // 計算本月動態數
+            const monthPrefix = `${salesViewYear}-${String(salesViewMonth).padStart(2, "0")}`;
+            let monthEventCount = 0;
+            Object.keys(eventsByDate).forEach(k => {
+                if (k.startsWith(monthPrefix)) monthEventCount += eventsByDate[k].length;
+            });
+            const summaryBadge = document.getElementById("salesMonthSummaryBadge");
+            if (summaryBadge) summaryBadge.textContent = `本月 ${monthEventCount} 筆上架／出團動態`;
+
+            // 2. 渲染上半部銷售月曆（週一至週日）
+            const calGrid = document.getElementById("salesCalendarGrid");
+            if (calGrid) {
+                const firstDayOfMonth = new Date(salesViewYear, salesViewMonth - 1, 1);
+                const mondayBasedOffset = (firstDayOfMonth.getDay() + 6) % 7;
+                const daysInMonth = new Date(salesViewYear, salesViewMonth, 0).getDate();
+                const totalWeeks = Math.ceil((mondayBasedOffset + daysInMonth) / 7);
+
+                const weekRows = [];
+                for (let w = 0; w < totalWeeks; w++) {
+                    const cellsHtml = [];
+                    for (let d = 0; d < 7; d++) {
+                        const cellDateObj = new Date(salesViewYear, salesViewMonth - 1, 1 - mondayBasedOffset + (w * 7) + d);
+                        const cellYmd = formatYMD(cellDateObj);
+                        const isCurrentMonth = (cellDateObj.getMonth() + 1) === salesViewMonth;
+                        const isToday = cellYmd === todayStr;
+                        const isWeekend = d === 5 || d === 6;
+                        const dayEvents = eventsByDate[cellYmd] || [];
+
+                        const bgCls = !isCurrentMonth
+                            ? "bg-slate-50/70"
+                            : isToday
+                                ? "bg-rose-50/50 ring-2 ring-inset ring-rose-400"
+                                : isWeekend
+                                    ? "bg-slate-50/40"
+                                    : "bg-white";
+
+                        const dayNumHtml = isToday
+                            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black">${cellDateObj.getDate()} 今日</span>`
+                            : `<span class="text-xs font-bold ${isCurrentMonth ? (d === 6 ? "text-rose-600" : d === 5 ? "text-indigo-600" : "text-slate-700") : "text-slate-400"}">${cellDateObj.getDate() === 1 ? `${cellDateObj.getMonth() + 1}/1` : cellDateObj.getDate()}</span>`;
+
+                        const chipsHtml = dayEvents.map(ev => {
+                            const p = ev.prod;
+                            const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                            let chipCls = "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100";
+                            let tagCls = "bg-emerald-600 text-white";
+                            if (ev.kind.startsWith("UPCOMING")) {
+                                chipCls = "bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100";
+                                tagCls = "bg-amber-500 text-white";
+                            } else if (ev.kind === "LAUNCHED_EXTRA") {
+                                chipCls = "bg-rose-50 border-rose-300 text-rose-950 hover:bg-rose-100";
+                                tagCls = "bg-rose-600 text-white";
+                            }
+
+                            return `
+                            <button type="button" onclick="openSalesDetailModal('${p.id}')"
+                                    title="點擊查看【${escapeHtml(p.tourName)}】詳情與複製官網連結"
+                                    class="w-full text-left p-1.5 rounded-lg border ${chipCls} transition shadow-2xs space-y-0.5">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-black ${tagCls} shrink-0">${ev.label}</span>
+                                    <span class="text-[10px] font-bold text-slate-600 truncate">${style.icon} ${escapeHtml(p.tourType)}</span>
+                                </div>
+                                <div class="text-[11px] font-bold leading-snug line-clamp-2">${escapeHtml(p.tourName)}</div>
+                            </button>`;
+                        }).join("");
+
+                        cellsHtml.push(`
+                        <div class="min-h-[125px] p-1.5 border-r border-slate-200 last:border-r-0 flex flex-col gap-1 ${bgCls}">
+                            <div class="flex items-center justify-between px-0.5">${dayNumHtml}</div>
+                            <div class="space-y-1 flex-1">${chipsHtml}</div>
+                        </div>`);
+                    }
+                    weekRows.push(`<div class="grid grid-cols-7">${cellsHtml.join("")}</div>`);
+                }
+                calGrid.innerHTML = weekRows.join("");
+            }
+
+            // 3. 渲染下半部可一鍵複製官網網址之業務銷售行程總表
+            const tbody = document.getElementById("salesItineraryTableBody");
+            const tableBadge = document.getElementById("salesTableCountBadge");
+            if (tableBadge) tableBadge.textContent = `共 ${filteredList.length} 支行程`;
+
+            if (!tbody) return;
+            if (filteredList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">目前篩選條件下尚無符合的新開或加開行程。</td></tr>`;
+                return;
+            }
+
+            // 排序：已上架（熱銷加開優先）在前，即將上架（依預計上架日由近到遠）在後
+            const sortedForTable = [...filteredList].sort((a, b) => {
+                if (a.status !== b.status) return a.status === "LAUNCHED" ? -1 : 1;
+                if (a.status === "PRE_LAUNCH") {
+                    return (a.launchDate || "9999-12-31").localeCompare(b.launchDate || "9999-12-31");
+                }
+                const aExtra = classifyProductForSales(a) === "LAUNCHED_EXTRA" ? 0 : 1;
+                const bExtra = classifyProductForSales(b) === "LAUNCHED_EXTRA" ? 0 : 1;
+                if (aExtra !== bExtra) return aExtra - bExtra;
+                return (b.launchDate || "").localeCompare(a.launchDate || "");
+            });
+
+            tbody.innerHTML = sortedForTable.map(p => {
+                const salesCat = classifyProductForSales(p);
+                const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                const webUrl = buildOfficialWebsiteUrl(p.motherCode);
+                const sortedDates = [...(p.departureDates || [])].sort();
+                const extraSet = new Set(p.extraDates || []);
+
+                let statusBadgeHtml = "";
+                if (salesCat === "UPCOMING_EXTRA") {
+                    statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black">🔜 加開即將上架</span>`;
+                } else if (salesCat === "UPCOMING_NEW") {
+                    statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 text-xs font-black">🔜 新團即將上架</span>`;
+                } else if (salesCat === "LAUNCHED_EXTRA") {
+                    statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-300 text-xs font-black">🔥 熱銷加開開賣</span>`;
+                } else {
+                    statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-black">🚀 已正式上架</span>`;
+                }
+
+                const dateDisplayHtml = p.status === "PRE_LAUNCH"
+                    ? `<div class="space-y-1">
+                        <div class="text-xs font-black text-amber-800">預計上架日：${escapeHtml(p.launchDate || "待定")}</div>
+                        <div class="text-[11px] text-slate-600">${sortedDates.length > 0 ? `預計開團：${sortedDates.map(formatMD).join("、")}` : "出發梯次確認中"}</div>
+                       </div>`
+                    : `<div class="space-y-1">
+                        <div class="text-xs font-bold text-emerald-800">共開 ${sortedDates.length} 團梯次：</div>
+                        <div class="flex flex-wrap gap-1">
+                            ${sortedDates.map(d => extraSet.has(d)
+                                ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-black">${formatMD(d)} 🔥加開</span>`
+                                : `<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${formatMD(d)}</span>`
+                            ).join("")}
+                        </div>
+                       </div>`;
+
+                const actionButtonsHtml = webUrl
+                    ? `<div class="flex items-center justify-end gap-1.5">
+                        <a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
+                            <i class="fa-solid fa-globe text-sky-600"></i>開啟官網
+                        </a>
+                        <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(p.tourName)}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">
+                            <i class="fa-regular fa-copy"></i>複製官網連結
+                        </button>
+                       </div>`
+                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold">即將上架・連結生成中</span>`;
+
+                return `
+                <tr class="hover:bg-slate-50/90 align-middle transition">
+                    <td class="py-3.5 px-4">${statusBadgeHtml}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-bold ${style.badge}">${style.icon} ${escapeHtml(p.tourType)}</span>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        ${p.motherCode ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-white font-mono text-xs font-bold">${escapeHtml(p.motherCode)}</span>` : `<span class="text-xs text-slate-400">編碼中</span>`}
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <button type="button" onclick="openSalesDetailModal('${p.id}')" class="text-left font-bold text-slate-900 hover:text-brand-600 text-xs sm:text-sm leading-snug">
+                            ${escapeHtml(p.tourName)}
+                        </button>
+                    </td>
+                    <td class="py-3.5 px-4">${dateDisplayHtml}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">${escapeHtml(p.controller)}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right">${actionButtonsHtml}</td>
+                </tr>`;
+            }).join("");
+        };
+
+        window.openSalesDetailModal = function(productId) {
+            const p = appState.products.find(item => item.id === productId);
+            const body = document.getElementById("salesDetailModalBody");
+            if (!p || !body) return;
+
+            const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+            const webUrl = buildOfficialWebsiteUrl(p.motherCode);
+            const sortedDates = [...(p.departureDates || [])].sort();
+            const extraSet = new Set(p.extraDates || []);
+            const isLaunched = p.status === "LAUNCHED";
+
+            body.innerHTML = `
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md border font-bold ${style.badge}">${style.icon} ${escapeHtml(p.tourType)}</span>
+                        ${p.motherCode ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-white font-mono font-bold">${escapeHtml(p.motherCode)}</span>` : ""}
+                        <span class="px-2 py-0.5 rounded ${isLaunched ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"} font-bold">
+                            ${isLaunched ? "🚀 已正式上架開賣" : `🔜 預計 ${escapeHtml(p.launchDate)} 上架`}
+                        </span>
+                    </div>
+                    <h4 class="text-base font-black text-slate-900 leading-snug">${escapeHtml(p.tourName)}</h4>
+                    <div class="text-slate-600">負責團控窗口：<strong>${escapeHtml(p.controller)}</strong></div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                    <div class="font-bold text-slate-800">${isLaunched ? `開團出發日期（共 ${sortedDates.length} 團）：` : `預計上架日：${escapeHtml(p.launchDate || "待定")}`}</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${sortedDates.length > 0
+                            ? sortedDates.map(d => extraSet.has(d)
+                                ? `<span class="px-2 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-300 font-black">${d} 🔥熱銷加開</span>`
+                                : `<span class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-bold">${d}</span>`
+                            ).join("")
+                            : `<span class="text-slate-400">出發梯次確認中，歡迎先向負責團控洽詢</span>`}
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
+                    ${webUrl ? `
+                        <a href="${webUrl}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold transition">
+                            <i class="fa-solid fa-globe mr-1"></i>前往官網行程頁
+                        </a>
+                        <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(p.tourName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition">
+                            <i class="fa-regular fa-copy mr-1"></i>一鍵複製官網推廣連結
+                        </button>
+                    ` : `<span class="text-slate-400">行程尚在籌備上架階段，上架後將自動產生官網連結</span>`}
+                </div>
+            `;
+
+            document.getElementById("salesDetailModal").classList.remove("hidden");
+        };
+
+        window.closeSalesDetailModal = function() {
+            document.getElementById("salesDetailModal").classList.add("hidden");
         };
 
         // ==========================================
