@@ -4579,7 +4579,7 @@
                             const p = ev.prod;
                             const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
                             let chipCls = "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100";
-                            let tagHtml = "";
+                            let tagHtml = `<span aria-hidden="true"></span>`;
                             if (ev.kind === "UPCOMING_EXTRA") {
                                 chipCls = "bg-rose-50 border-rose-300 text-rose-950 hover:bg-rose-100";
                                 tagHtml = `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-rose-600 text-white shrink-0">${ev.label}</span>`;
@@ -4594,7 +4594,7 @@
                                     class="w-full text-left p-1.5 rounded-lg border ${chipCls} transition shadow-2xs space-y-0.5">
                                 <div class="flex items-center justify-between gap-1">
                                     ${tagHtml}
-                                    <span class="text-[10px] font-bold text-slate-600 truncate">${style.icon} ${escapeHtml(p.tourType)}</span>
+                                    <span class="text-[10px] font-bold text-slate-600 truncate ml-auto text-right">${style.icon} ${escapeHtml(p.tourType)}</span>
                                 </div>
                                 <div class="text-[11px] font-bold leading-snug line-clamp-2">${escapeHtml(p.tourName)}</div>
                             </button>`;
