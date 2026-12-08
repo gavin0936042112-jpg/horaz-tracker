@@ -195,7 +195,7 @@
                     </button>
                     <button type="button" id="salesManageNavBtn" onclick="openSalesAccessModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 transition shadow-xs">
                         <i class="fa-solid fa-users-gear text-teal-600"></i>
-                        <span>業務名單管控</span>
+                        <span>人員與權限管控</span>
                     </button>
 
                     <!-- Slack 頻道自動推播設定 -->
@@ -678,7 +678,7 @@
     </div>
 
     <!-- ==========================================
-         主管專屬：業務名單動態管控 Modal（可隨時新增/停用業務身分證驗證）
+         主管專屬：人員與角色權限動態管控 Modal（團控／OP／業務）
     =========================================== -->
     <div id="salesAccessModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
@@ -688,8 +688,8 @@
                         <i class="fa-solid fa-users-gear"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-black text-slate-900">業務專屬行事曆・人員存取名單管控</h3>
-                        <p class="text-[11px] text-slate-600">支援 SHA-256 單向加密新增業務，亦可一鍵停用離職或異動人員權限</p>
+                        <h3 class="text-base font-black text-slate-900">管理員人員與角色權限管控（團控 / OP / 業務）</h3>
+                        <p class="text-[11px] text-slate-600">支援 SHA-256 單向加密新增異動人員，即時同步至中台與開團調度後台</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeSalesAccessModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
@@ -709,19 +709,42 @@
                     </button>
                 </div>
 
-                <!-- 新增業務表單 -->
+                <!-- 角色權限說明卡 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                    <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950">
+                        <div class="font-black">🧭 產品部團控</div>
+                        <div class="text-indigo-700 mt-0.5">可操作中台 SOP 與調度後台（含派車、派領隊、稽核與查看營運數據）。</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
+                        <div class="font-black">👀 OP 人員</div>
+                        <div class="text-sky-700 mt-0.5">可進入調度後台檢視各團開團進度，<strong>自動隱藏所有營運數據統計</strong>。</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-950">
+                        <div class="font-black">💼 業務人員</div>
+                        <div class="text-teal-700 mt-0.5">僅限登入業務銷售行事曆頁面查詢即將上架與開團檔期。</div>
+                    </div>
+                </div>
+
+                <!-- 新增人員表單 -->
                 <form onsubmit="handleAddDynamicSalesUser(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-                    <div class="text-xs font-black text-slate-800"><i class="fa-solid fa-user-plus text-teal-600 mr-1"></i>新增可檢視業務人員（即時同步雲端）</div>
+                    <div class="text-xs font-black text-slate-800"><i class="fa-solid fa-user-plus text-teal-600 mr-1"></i>新增授權人員（即時同步雲端）</div>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                        <div class="sm:col-span-4">
-                            <input type="text" id="newSalesNameInput" required placeholder="業務姓名（如：王小明）" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
-                        </div>
-                        <div class="sm:col-span-5">
-                            <input type="text" id="newSalesIdCardInput" required maxlength="12" placeholder="身分證字號（系統自動加密）" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        <div class="sm:col-span-3">
+                            <select id="newStaffRoleSelect" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                                <option value="controller">🧭 團控人員</option>
+                                <option value="op">👀 OP 人員</option>
+                                <option value="sales">💼 業務人員</option>
+                            </select>
                         </div>
                         <div class="sm:col-span-3">
-                            <button type="submit" class="w-full h-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition">
-                                + 核准開通
+                            <input type="text" id="newSalesNameInput" required placeholder="人員姓名" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <input type="text" id="newSalesIdCardInput" required maxlength="12" placeholder="身分證字號（自動加密）" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button type="submit" class="w-full h-full py-2 px-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition">
+                                + 開通
                             </button>
                         </div>
                     </div>
@@ -729,8 +752,13 @@
 
                 <!-- 已開通人員清單 -->
                 <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-black text-slate-800">目前授權可登入業務行事曆名單</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setRosterRoleTab('ALL')" id="rosterTab_ALL" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-slate-900 text-white">全部</button>
+                            <button type="button" onclick="setRosterRoleTab('controller')" id="rosterTab_controller" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">🧭 團控</button>
+                            <button type="button" onclick="setRosterRoleTab('op')" id="rosterTab_op" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">👀 OP</button>
+                            <button type="button" onclick="setRosterRoleTab('sales')" id="rosterTab_sales" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">💼 業務</button>
+                        </div>
                         <span id="salesRosterCountBadge" class="text-[11px] font-bold text-teal-700">共 0 位</span>
                     </div>
                     <div id="salesRosterListContainer" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white"></div>
@@ -1198,7 +1226,9 @@
         ];
 
         let INITIAL_SALES_USERS_HASHED = [];
+        let INITIAL_CORE_USERS_HASHED = [];
         let hashedUserDirectory = [];
+        let rosterRoleFilterTab = "ALL";
         const isSalesUrlMode = new URLSearchParams(window.location.search).get("view") === "sales";
         let salesViewYear = new Date().getFullYear();
         let salesViewMonth = new Date().getMonth() + 1;
@@ -1212,8 +1242,38 @@
             return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
         }
 
-        async function buildHashedDirectory() {
-            const coreUsers = await Promise.all(AUTH_USERS_META.map(async u => {
+        function getActiveControllersList() {
+            const disabledSet = new Set(Array.isArray(appState.disabledSalesIds) ? appState.disabledSalesIds : []);
+            const baseCtrls = INITIAL_CORE_USERS_HASHED
+                .filter(u => u.role === "controller" && !disabledSet.has(u.id))
+                .map(u => u.name);
+            const customCtrls = (Array.isArray(appState.customStaffUsers) ? appState.customStaffUsers : [])
+                .filter(u => u.role === "controller" && !disabledSet.has(u.id))
+                .map(u => u.name);
+            const merged = Array.from(new Set([...baseCtrls, ...customCtrls]));
+            return merged.length > 0 ? merged : ["張仟汶", "譚　珍", "黃秀紜"];
+        }
+
+        function syncControllerSelectOptions() {
+            const ctrls = getActiveControllersList();
+            ["salesControllerFilter", "ganttTourTypeFilter", "scheduleControllerFilter", "formController"].forEach(selId => {
+                const el = document.getElementById(selId);
+                if (!el || selId === "ganttTourTypeFilter") return;
+                const prev = el.value;
+                if (selId === "formController") {
+                    el.innerHTML = ctrls.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+                    if (ctrls.includes(prev)) el.value = prev;
+                } else {
+                    const allLabel = selId === "scheduleControllerFilter" ? "全部團控（籌備中）" : "全部團控";
+                    el.innerHTML = `<option value="ALL">${allLabel}</option>` +
+                        ctrls.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+                    el.value = (prev === "ALL" || ctrls.includes(prev)) ? prev : "ALL";
+                }
+            });
+        }
+
+        const buildHashedDirectory = async function() {
+            INITIAL_CORE_USERS_HASHED = await Promise.all(AUTH_USERS_META.map(async u => {
                 const raw = String.fromCharCode(...u.codeSeq);
                 const hash = await sha256Hex(raw);
                 return {
@@ -1240,6 +1300,16 @@
 
             const disabledSet = new Set(Array.isArray(appState.disabledSalesIds) ? appState.disabledSalesIds : []);
             const customSales = Array.isArray(appState.customSalesUsers) ? appState.customSalesUsers : [];
+            const customStaff = Array.isArray(appState.customStaffUsers) ? appState.customStaffUsers : [];
+
+            const activeCore = INITIAL_CORE_USERS_HASHED.filter(u => u.role === "manager" || !disabledSet.has(u.id));
+            const activeCustomStaff = customStaff
+                .filter(u => !disabledSet.has(u.id))
+                .map(u => ({
+                    ...u,
+                    roleLabel: u.role === "op" ? "OP進度檢視權限" : "團控執行權限",
+                    isCore: false
+                }));
             const activeInitialSales = INITIAL_SALES_USERS_HASHED
                 .filter(s => !disabledSet.has(s.id))
                 .map(s => ({ ...s, isCore: false }));
@@ -1247,8 +1317,9 @@
                 .filter(s => !disabledSet.has(s.id))
                 .map(s => ({ ...s, role: "sales", roleLabel: "業務銷售權限", isCore: false }));
 
-            hashedUserDirectory = [...coreUsers, ...activeInitialSales, ...activeCustomSales];
-        }
+            hashedUserDirectory = [...activeCore, ...activeCustomStaff, ...activeInitialSales, ...activeCustomSales];
+            syncControllerSelectOptions();
+        };
 
         // 3. 三位團控與 12 個團型定義（含 Slack U 開頭真實成員 ID 自動 @標記對照）
         const CONTROLLERS_LIST = ["張仟汶", "譚　珍", "黃秀紜"];
@@ -1807,6 +1878,7 @@
                             slackConfig: { ...DEFAULT_SLACK_CONFIG, ...(parsed.slackConfig || {}) },
                             weeklyReportLog: parsed.weeklyReportLog || {},
                             customSalesUsers: Array.isArray(parsed.customSalesUsers) ? parsed.customSalesUsers : [],
+                            customStaffUsers: Array.isArray(parsed.customStaffUsers) ? parsed.customStaffUsers : [],
                             disabledSalesIds: Array.isArray(parsed.disabledSalesIds) ? parsed.disabledSalesIds : []
                         };
                         return true;
@@ -1827,6 +1899,7 @@
                         slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
                         weeklyReportLog: appState.weeklyReportLog || {},
                         customSalesUsers: appState.customSalesUsers || [],
+                        customStaffUsers: appState.customStaffUsers || [],
                         disabledSalesIds: appState.disabledSalesIds || [],
                         updatedAt: new Date().toISOString()
                     });
@@ -1873,6 +1946,7 @@
                             appState.slackConfig = { ...DEFAULT_SLACK_CONFIG, ...(data.slackConfig || {}) };
                             appState.weeklyReportLog = data.weeklyReportLog || appState.weeklyReportLog || {};
                             appState.customSalesUsers = Array.isArray(data.customSalesUsers) ? data.customSalesUsers : [];
+                            appState.customStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
                             appState.disabledSalesIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
                             await buildHashedDirectory();
                             saveToLocalCache();
@@ -1933,6 +2007,10 @@
             return currentUser.role === "sales" || isSalesUrlMode;
         }
 
+        function isOpUser() {
+            return Boolean(currentUser && currentUser.role === "op");
+        }
+
         function applyLoggedInUserUI() {
             const gate = document.getElementById("authGateOverlay");
             const label = document.getElementById("currentUserNameLabel");
@@ -1940,30 +2018,20 @@
             const scheduleBtn = document.getElementById("launchScheduleNavBtn");
             const copySalesBtn = document.getElementById("copySalesShareLinkBtn");
             const salesManageBtn = document.getElementById("salesManageNavBtn");
-
             const internalTools = document.getElementById("internalHeaderTools");
             const salesTools = document.getElementById("salesHeaderTools");
             const internalMain = document.getElementById("internalMainContent");
             const salesMain = document.getElementById("salesPortalMain");
-            const switchBackBtn = document.getElementById("salesSwitchBackInternalBtn");
-
             const brandTitle = document.getElementById("headerBrandTitle");
             const brandSub = document.getElementById("headerBrandSubtitle");
             const brandIconBox = document.getElementById("headerBrandIconBox");
-
-            const gateTitle = document.getElementById("authGateTitle");
-            const gateSub = document.getElementById("authGateSubtitle");
-            const gateSubmitText = document.getElementById("authGateSubmitText");
-            const gatePolicy2 = document.getElementById("authGatePolicyLine2");
-
-            if (isSalesUrlMode) {
-                if (gateTitle) gateTitle.textContent = "何時旅遊｜新開與加開行程銷售行事曆";
-                if (gateSub) gateSub.textContent = "業務專屬銷售查詢平台・請輸入本人身分證字號驗證開啟";
-                if (gateSubmitText) gateSubmitText.textContent = "開啟業務銷售行事曆";
-                if (gatePolicy2) gatePolicy2.textContent = "• 僅限授權業務與產品部同仁輸入身分證字號檢視最新開團與預計上架排程。";
-            }
+            const switchBackBtn = document.getElementById("salesSwitchBackInternalBtn");
 
             if (currentUser) {
+                if (isOpUser()) {
+                    window.location.href = "./dispatch.html";
+                    return;
+                }
                 if (gate) gate.classList.add("hidden");
                 if (label) {
                     label.textContent = `${currentUser.name}（${currentUser.roleLabel}）`;
@@ -2106,11 +2174,12 @@
         function renderSectionControllerTabs() {
             const prepList = appState.products.filter(p => p.status === "PRE_LAUNCH");
             const ganttList = appState.products.filter(p => p.status === "LAUNCHED");
+            const activeCtrls = getActiveControllersList();
 
             const buildTabsHtml = (list, activeVal, fnName) => {
                 const options = [
                     { key: "ALL", label: "全部產品部", count: list.length },
-                    ...CONTROLLERS_LIST.map(c => ({
+                    ...activeCtrls.map(c => ({
                         key: c,
                         label: c,
                         count: list.filter(item => item.controller === c).length
@@ -4368,27 +4437,60 @@
             if (!container) return;
 
             const disabledSet = new Set(Array.isArray(appState.disabledSalesIds) ? appState.disabledSalesIds : []);
+            const customStaff = Array.isArray(appState.customStaffUsers) ? appState.customStaffUsers : [];
             const customSales = Array.isArray(appState.customSalesUsers) ? appState.customSalesUsers : [];
-            const allSalesRecords = [
-                ...INITIAL_SALES_USERS_HASHED.map(u => ({ ...u, source: "首批開通名單" })),
-                ...customSales.map(u => ({ ...u, source: "後台新增名單" }))
-            ];
 
-            const activeCount = allSalesRecords.filter(u => !disabledSet.has(u.id)).length;
-            if (badge) badge.textContent = `共 ${activeCount} 位啟用中（總計 ${allSalesRecords.length} 位）`;
+            const coreControllers = INITIAL_CORE_USERS_HASHED
+                .filter(u => u.role === "controller")
+                .map(u => ({ ...u, source: "預設團控名單", isCustom: false }));
+            const addedStaff = customStaff.map(u => ({
+                ...u,
+                roleLabel: u.role === "op" ? "OP進度檢視權限" : "團控執行權限",
+                source: "後台新增人員",
+                isCustom: true
+            }));
+            const initialSales = INITIAL_SALES_USERS_HASHED.map(u => ({ ...u, source: "首批業務名單", isCustom: false }));
+            const addedSales = customSales.map(u => ({ ...u, role: "sales", roleLabel: "業務銷售權限", source: "後台新增業務", isCustom: true }));
 
-            container.innerHTML = allSalesRecords.map(u => {
+            const allRecords = [...coreControllers, ...addedStaff, ...initialSales, ...addedSales];
+            const filteredRecords = rosterRoleFilterTab === "ALL"
+                ? allRecords
+                : allRecords.filter(u => u.role === rosterRoleFilterTab);
+
+            const activeCount = filteredRecords.filter(u => !disabledSet.has(u.id)).length;
+            if (badge) badge.textContent = `共 ${activeCount} 位啟用中（篩選計 ${filteredRecords.length} 位）`;
+
+            ["ALL", "controller", "op", "sales"].forEach(tabKey => {
+                const btn = document.getElementById(`rosterTab_${tabKey}`);
+                if (!btn) return;
+                btn.className = (rosterRoleFilterTab === tabKey)
+                    ? "px-2.5 py-1 rounded-lg text-[11px] font-black bg-slate-900 text-white"
+                    : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+            });
+
+            if (filteredRecords.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">此角色分類目前尚無人員名單</div>`;
+                return;
+            }
+
+            container.innerHTML = filteredRecords.map(u => {
                 const isDisabled = disabledSet.has(u.id);
-                const isCustom = u.source === "後台新增名單";
+                const roleBadge = u.role === "controller"
+                    ? `<span class="px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 text-[10px] font-black">🧭 團控</span>`
+                    : u.role === "op"
+                        ? `<span class="px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 text-[10px] font-black">👀 OP</span>`
+                        : `<span class="px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 text-[10px] font-black">💼 業務</span>`;
+
                 return `
                 <div class="px-4 py-2.5 flex items-center justify-between gap-2 ${isDisabled ? "bg-slate-50 opacity-60" : "bg-white"}">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-lg ${isDisabled ? "bg-slate-300 text-slate-600" : "bg-teal-100 text-teal-800"} flex items-center justify-center text-xs font-black">
-                            ${escapeHtml((u.name || "業").replace(/[\s\u3000]/g, "").slice(0, 1))}
+                        <span class="w-7 h-7 rounded-lg ${isDisabled ? "bg-slate-300 text-slate-600" : "bg-slate-800 text-white"} flex items-center justify-center text-xs font-black">
+                            ${escapeHtml((u.name || "員").replace(/[\s\u3000]/g, "").slice(0, 1))}
                         </span>
                         <div>
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-xs font-bold text-slate-900">${escapeHtml(u.name)}</span>
+                                ${roleBadge}
                                 <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 text-[10px]">${u.source}</span>
                                 ${isDisabled ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">已停用</span>` : `<span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">啟用中</span>`}
                             </div>
@@ -4400,7 +4502,7 @@
                                 class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isDisabled ? "bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100" : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"}">
                             ${isDisabled ? "恢復開通" : "暫停權限"}
                         </button>
-                        ${isCustom ? `
+                        ${u.isCustom ? `
                         <button type="button" onclick="deleteCustomSalesUser('${u.id}')" class="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-[11px] font-bold" title="移除">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>` : ""}
@@ -4409,11 +4511,18 @@
             }).join("");
         }
 
+        window.setRosterRoleTab = function(tabKey) {
+            rosterRoleFilterTab = tabKey;
+            renderSalesRosterList();
+        };
+
         window.handleAddDynamicSalesUser = async function(event) {
             event.preventDefault();
             if (!isManager()) return;
+            const roleSelect = document.getElementById("newStaffRoleSelect");
             const nameInput = document.getElementById("newSalesNameInput");
             const idInput = document.getElementById("newSalesIdCardInput");
+            const selectedRole = roleSelect?.value || "controller";
             const cleanName = (nameInput.value || "").trim();
             const rawId = (idInput.value || "").replace(/\s+/g, "").toUpperCase();
             if (!cleanName || !rawId) return;
@@ -4424,19 +4533,59 @@
                 return;
             }
 
-            if (!Array.isArray(appState.customSalesUsers)) appState.customSalesUsers = [];
-            appState.customSalesUsers.push({
-                id: "SLS_CUSTOM_" + Date.now(),
-                name: cleanName,
-                hash
-            });
+            if (selectedRole === "sales") {
+                if (!Array.isArray(appState.customSalesUsers)) appState.customSalesUsers = [];
+                appState.customSalesUsers.push({
+                    id: "SLS_CUSTOM_" + Date.now(),
+                    name: cleanName,
+                    hash
+                });
+            } else {
+                if (!Array.isArray(appState.customStaffUsers)) appState.customStaffUsers = [];
+                appState.customStaffUsers.push({
+                    id: (selectedRole === "op" ? "OP_CUSTOM_" : "CTRL_CUSTOM_") + Date.now(),
+                    name: cleanName,
+                    role: selectedRole,
+                    hash
+                });
+            }
 
             nameInput.value = "";
             idInput.value = "";
             await buildHashedDirectory();
             await persistState();
             renderSalesRosterList();
-            showToast(`✅ 已成功開通業務「${cleanName}」的銷售行事曆檢視權限！`);
+            renderAll();
+            const roleTitle = selectedRole === "controller" ? "團控人員" : selectedRole === "op" ? "OP 人員" : "業務人員";
+            showToast(`✅ 已成功開通${roleTitle}「${cleanName}」的系統權限並同步雲端！`);
+        };
+
+        window.toggleSalesUserStatus = async function(userId) {
+            if (!isManager()) return;
+            if (!Array.isArray(appState.disabledSalesIds)) appState.disabledSalesIds = [];
+            const idx = appState.disabledSalesIds.indexOf(userId);
+            if (idx === -1) {
+                appState.disabledSalesIds.push(userId);
+            } else {
+                appState.disabledSalesIds.splice(idx, 1);
+            }
+            await buildHashedDirectory();
+            await persistState();
+            renderSalesRosterList();
+            renderAll();
+            showToast("已更新人員存取權限狀態！");
+        };
+
+        window.deleteCustomSalesUser = async function(userId) {
+            if (!isManager()) return;
+            appState.customSalesUsers = (appState.customSalesUsers || []).filter(u => u.id !== userId);
+            appState.customStaffUsers = (appState.customStaffUsers || []).filter(u => u.id !== userId);
+            appState.disabledSalesIds = (appState.disabledSalesIds || []).filter(id => id !== userId);
+            await buildHashedDirectory();
+            await persistState();
+            renderSalesRosterList();
+            renderAll();
+            showToast("已移除該筆人員名單。");
         };
 
         window.toggleSalesUserStatus = async function(userId) {

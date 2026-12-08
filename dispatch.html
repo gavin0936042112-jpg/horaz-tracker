@@ -124,7 +124,7 @@
                     <span>清空初始化資料</span>
                 </button>
 
-                <a href="./index.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs">
+                <a id="backToGanttNavBtn" href="./index.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs">
                     <i class="fa-solid fa-arrow-left"></i>
                     <span>返回上架籌備與甘特圖中台</span>
                 </a>
@@ -245,8 +245,8 @@
                 </div>
             </div>
 
-            <!-- 團控統計快覽列（僅統計「已成團」數據 ＋ 可點擊開啟全部歷史與未來月度報表） -->
-            <div class="space-y-2.5">
+            <!-- 團控統計快覽列（僅統計「已成團」數據 ＋ 可點擊開啟全部歷史與未來月度報表；OP 登入時自動隱藏） -->
+            <div id="cbStatsOverviewSection" class="space-y-2.5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <div class="bg-white rounded-xl p-3 border border-sky-200 shadow-2xs space-y-1.5">
                         <div class="text-[11px] text-sky-900 font-black flex items-center justify-between gap-1">
@@ -1013,7 +1013,9 @@
         let activeMasterSubTab = "VEHICLES";
         let ganttAllProducts = [];
         let ganttLaunchedProducts = [];
-
+        let cloudCustomStaffUsers = [];
+        let cloudDisabledStaffIds = [];
+        let activeControllersList = ["張仟汶", "譚　珍", "黃秀紜"];
         let dispatchState = {
             groups: [],
             productData: [],
@@ -1119,23 +1121,61 @@
         }
 
         async function buildCoreUsers() {
-            hashedCoreUsers = await Promise.all(CORE_USERS_META.map(async u => ({
+            const disabledSet = new Set(Array.isArray(cloudDisabledStaffIds) ? cloudDisabledStaffIds : []);
+            const baseUsers = await Promise.all(CORE_USERS_META.map(async u => ({
                 id: u.id,
                 name: u.name,
                 role: u.role,
                 roleLabel: u.roleLabel,
                 hash: await sha256Hex(String.fromCharCode(...u.codeSeq))
             })));
+            const activeBase = baseUsers.filter(u => u.role === "manager" || !disabledSet.has(u.id));
+            const activeCustom = (Array.isArray(cloudCustomStaffUsers) ? cloudCustomStaffUsers : [])
+                .filter(u => !disabledSet.has(u.id))
+                .map(u => ({
+                    id: u.id,
+                    name: u.name,
+                    role: u.role || "controller",
+                    roleLabel: u.role === "op" ? "OP進度檢視權限" : "團控執行權限",
+                    hash: u.hash
+                }));
+            hashedCoreUsers = [...activeBase, ...activeCustom];
+            const ctrls = hashedCoreUsers.filter(u => u.role === "controller").map(u => u.name);
+            activeControllersList = ctrls.length > 0 ? Array.from(new Set(ctrls)) : ["張仟汶", "譚　珍", "黃秀紜"];
+            syncDynamicControllerSelects();
+        }
+
+        function syncDynamicControllerSelects() {
+            const cbFilter = document.getElementById("cbControllerFilter");
+            if (cbFilter) {
+                const prev = cbFilter.value;
+                cbFilter.innerHTML = `<option value="ALL">全部團控</option>` +
+                    activeControllersList.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+                cbFilter.value = (prev === "ALL" || activeControllersList.includes(prev)) ? prev : "ALL";
+            }
+            const manualCtrl = document.getElementById("manualPdController");
+            if (manualCtrl) {
+                const prev = manualCtrl.value;
+                manualCtrl.innerHTML = activeControllersList.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+                if (activeControllersList.includes(prev)) manualCtrl.value = prev;
+            }
         }
 
         function isManagerUser() {
             return Boolean(currentUser && (currentUser.role === "manager" || currentUser.id === "MGR_KAKA"));
         }
 
+        function isOpUser() {
+            return Boolean(currentUser && currentUser.role === "op");
+        }
+
         function updateUserUI() {
             const gate = document.getElementById("authGateOverlay");
             const label = document.getElementById("currentUserNameLabel");
             const resetBtn = document.getElementById("resetAllDataNavBtn");
+            const backBtn = document.getElementById("backToGanttNavBtn");
+            const statsSection = document.getElementById("cbStatsOverviewSection");
+
             if (currentUser) {
                 gate?.classList.add("hidden");
                 if (label) label.textContent = `${currentUser.name}（${currentUser.roleLabel}）`;
@@ -1143,10 +1183,18 @@
                     if (isManagerUser()) resetBtn.classList.remove("hidden");
                     else resetBtn.classList.add("hidden");
                 }
+                if (isOpUser()) {
+                    backBtn?.classList.add("hidden");
+                    statsSection?.classList.add("hidden");
+                } else {
+                    backBtn?.classList.remove("hidden");
+                    statsSection?.classList.remove("hidden");
+                }
             } else {
                 gate?.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
                 resetBtn?.classList.add("hidden");
+                backBtn?.classList.remove("hidden");
             }
         }
 
@@ -1409,15 +1457,22 @@
         async function initFirebaseSync() {
             loadLocalCache();
             renderAll();
+
             try {
                 const app = initializeApp(FIREBASE_CONFIG);
                 db = getFirestore(app);
                 dispatchDocRef = doc(db, "horaz_product_department", "dispatch_board_v1");
                 mainBoardDocRef = doc(db, "horaz_product_department", "main_board_v1");
 
-                onSnapshot(mainBoardDocRef, (snap) => {
+                onSnapshot(mainBoardDocRef, async (snap) => {
                     if (snap.exists()) {
                         const data = snap.data();
+                        if (data) {
+                            cloudCustomStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
+                            cloudDisabledStaffIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
+                            await buildCoreUsers();
+                            restoreSessionUser();
+                        }
                         if (data && Array.isArray(data.products)) {
                             ganttAllProducts = data.products;
                             ganttLaunchedProducts = data.products.filter(p => p.status === "LAUNCHED");
@@ -2319,11 +2374,10 @@
 
             const seriesByMonth = {};
             const specialByMonth = {};
-            const ctrlMonthMap = {
-                "張仟汶": {},
-                "譚　珍": {},
-                "黃秀紜": {}
-            };
+            const ctrlMonthMap = {};
+            activeControllersList.forEach(cName => {
+                ctrlMonthMap[cName] = {};
+            });
 
             monthBuckets.forEach(b => {
                 seriesByMonth[b.ymPrefix] = { count: 0, pax: 0 };
@@ -2966,9 +3020,9 @@
                     <td class="py-3 px-4">
                         <select onchange="updateProductDataController('${item.id}', this.value)"
                                 class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700">
-                            <option value="張仟汶" ${item.controller === "張仟汶" ? "selected" : ""}>張仟汶</option>
-                            <option value="譚　珍" ${item.controller === "譚　珍" ? "selected" : ""}>譚　珍</option>
-                            <option value="黃秀紜" ${item.controller === "黃秀紜" ? "selected" : ""}>黃秀紜</option>
+                            ${Array.from(new Set([...activeControllersList, item.controller].filter(Boolean))).map(c =>
+                                `<option value="${escapeHtml(c)}" ${item.controller === c ? "selected" : ""}>${escapeHtml(c)}</option>`
+                            ).join("")}
                         </select>
                     </td>
                     <td class="py-3 px-4 text-right space-x-2">
