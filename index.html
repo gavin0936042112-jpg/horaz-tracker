@@ -5,7 +5,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>何時旅遊 國內產品部｜產品上架與開團追蹤甘特圖中台</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%23ffffff'/%3E%3Cg transform='translate(10,6)'%3E%3Cpath d='M78 44 C94 45 101 51 98 59 C94 70 67 80 39 81 C15 82 2 75 5 64 C7 57 17 51 31 47 L31 53 C21 56 15 60 14 64 C12 71 23 75 41 74 C64 73 86 65 89 57 C91 52 86 49 76 48 Z' fill='%23C79204'/%3E%3Cpath d='M31 27 L83 7 L83 14 L67 20 L67 52 C67 58 63 61 55 62 L52 56 C57 55 59 54 59 50 L59 23 L31 33 Z' fill='%23062D73'/%3E%3Cpath d='M31 35 L40 32 L40 42 L35 45 L35 66 L28 69 L28 52 L23 56 L23 48 Z' fill='%23062D73'/%3E%3Cpath d='M42 34 L55 29 L55 52 L42 57 Z M47 38 L47 50 L51 48 L51 36 Z' fill='%23062D73'/%3E%3Cpath d='M29 73 L43 68 L43 96 L29 102 Z M34 77 L34 94 L39 92 L39 75 Z' fill='%23062D73'/%3E%3Cpath d='M53 60 L60 57 L60 65 L69 61 L69 67 L60 71 L60 77 L72 72 L72 78 L46 88 L46 82 L53 79 L53 73 L46 76 L46 70 L53 67 Z' fill='%23062D73'/%3E%3Cpath d='M60 83 L67 80 L67 98 C67 103 64 106 55 108 L52 102 C57 101 60 100 60 96 Z' fill='%23062D73'/%3E%3Ccircle cx='51' cy='96' r='3.6' fill='%23062D73'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="icon" type="image/png" href="./2026最新何時logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,17 +56,8 @@
     <div id="authGateOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl border border-slate-200 space-y-6">
             <div class="text-center space-y-2">
-                <div id="authGateIconBox" class="w-16 h-16 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-center mx-auto shadow-lg p-1.5">
-                    <svg viewBox="0 0 100 112" class="w-full h-full" aria-label="何時旅遊 LOGO">
-                        <path d="M78 44 C94 45 101 51 98 59 C94 70 67 80 39 81 C15 82 2 75 5 64 C7 57 17 51 31 47 L31 53 C21 56 15 60 14 64 C12 71 23 75 41 74 C64 73 86 65 89 57 C91 52 86 49 76 48 Z" fill="#C79204"/>
-                        <path d="M31 27 L83 7 L83 14 L67 20 L67 52 C67 58 63 61 55 62 L52 56 C57 55 59 54 59 50 L59 23 L31 33 Z" fill="#062D73"/>
-                        <path d="M31 35 L40 32 L40 42 L35 45 L35 66 L28 69 L28 52 L23 56 L23 48 Z" fill="#062D73"/>
-                        <path d="M42 34 L55 29 L55 52 L42 57 Z M47 38 L47 50 L51 48 L51 36 Z" fill="#062D73"/>
-                        <path d="M29 73 L43 68 L43 96 L29 102 Z M34 77 L34 94 L39 92 L39 75 Z" fill="#062D73"/>
-                        <path d="M53 60 L60 57 L60 65 L69 61 L69 67 L60 71 L60 77 L72 72 L72 78 L46 88 L46 82 L53 79 L53 73 L46 76 L46 70 L53 67 Z" fill="#062D73"/>
-                        <path d="M60 83 L67 80 L67 98 C67 103 64 106 55 108 L52 102 C57 101 60 100 60 96 Z" fill="#062D73"/>
-                        <circle cx="51" cy="96" r="3.6" fill="#062D73"/>
-                    </svg>
+                <div id="authGateIconBox" class="w-20 h-20 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-center mx-auto shadow-lg p-1.5 overflow-hidden">
+                    <img src="./2026最新何時logo.png" alt="何時旅遊 LOGO" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/120x120/062D73/C79204?text=HORAZ';">
                 </div>
                 <h1 id="authGateTitle" class="text-xl font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
                 <p id="authGateSubtitle" class="text-xs text-slate-500">內部產品上架與開團追蹤中台・請輸入身分證字號驗證登入</p>
@@ -111,17 +102,8 @@
             <!-- 左側品牌、雲端同步狀態與登入者身分 -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
-                    <div id="headerBrandIconBox" class="w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center shadow-sm shrink-0 p-1">
-                        <svg viewBox="0 0 100 112" class="w-full h-full" aria-label="何時旅遊 LOGO">
-                            <path d="M78 44 C94 45 101 51 98 59 C94 70 67 80 39 81 C15 82 2 75 5 64 C7 57 17 51 31 47 L31 53 C21 56 15 60 14 64 C12 71 23 75 41 74 C64 73 86 65 89 57 C91 52 86 49 76 48 Z" fill="#C79204"/>
-                            <path d="M31 27 L83 7 L83 14 L67 20 L67 52 C67 58 63 61 55 62 L52 56 C57 55 59 54 59 50 L59 23 L31 33 Z" fill="#062D73"/>
-                            <path d="M31 35 L40 32 L40 42 L35 45 L35 66 L28 69 L28 52 L23 56 L23 48 Z" fill="#062D73"/>
-                            <path d="M42 34 L55 29 L55 52 L42 57 Z M47 38 L47 50 L51 48 L51 36 Z" fill="#062D73"/>
-                            <path d="M29 73 L43 68 L43 96 L29 102 Z M34 77 L34 94 L39 92 L39 75 Z" fill="#062D73"/>
-                            <path d="M53 60 L60 57 L60 65 L69 61 L69 67 L60 71 L60 77 L72 72 L72 78 L46 88 L46 82 L53 79 L53 73 L46 76 L46 70 L53 67 Z" fill="#062D73"/>
-                            <path d="M60 83 L67 80 L67 98 C67 103 64 106 55 108 L52 102 C57 101 60 100 60 96 Z" fill="#062D73"/>
-                            <circle cx="51" cy="96" r="3.6" fill="#062D73"/>
-                        </svg>
+                    <div id="headerBrandIconBox" class="w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center shadow-sm shrink-0 p-1 overflow-hidden">
+                        <img src="./2026最新何時logo.png" alt="何時旅遊 LOGO" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x80/062D73/C79204?text=HORAZ';">
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
