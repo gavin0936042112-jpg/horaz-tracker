@@ -119,6 +119,11 @@
                     <span>匯出備份</span>
                 </button>
 
+                <button type="button" id="resetAllDataNavBtn" onclick="openResetAllDataModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-100 transition shadow-xs" title="僅主管卡卡可用：清空測試資料並重新初始化">
+                    <i class="fa-solid fa-broom text-rose-600"></i>
+                    <span>清空初始化資料</span>
+                </button>
+
                 <a href="./index.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs">
                     <i class="fa-solid fa-arrow-left"></i>
                     <span>返回上架籌備與甘特圖中台</span>
@@ -807,6 +812,50 @@
     </div>
 
     <!-- ==========================================
+         主管專屬：清空測試資料並重新初始化 Modal
+    =========================================== -->
+    <div id="resetAllDataModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-rose-700 flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>清空資料並重新初始化（正式啟用前重置）</span>
+                </h3>
+                <button type="button" onclick="closeResetAllDataModal()" class="text-slate-400 hover:text-slate-700">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+                執行後將同步清空<strong>雲端 Firebase 資料庫</strong>與本機快取，讓您重新匯入正式雙報表並重新建立產品 DATA 與基礎設定：
+            </p>
+            <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3.5 space-y-2.5 font-bold text-slate-800">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="resetGroupsCheck" checked class="rounded text-rose-600">
+                    <span>清空【1. 團控表】所有團體與調度／稽核紀錄</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="resetProductDataCheck" checked class="rounded text-rose-600">
+                    <span>清空【2. 產品 DATA】所有母團成團門檻設定</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="resetVehicleMasterCheck" checked class="rounded text-rose-600">
+                    <span>清空【4. 基礎設定 → 車行 DATA】所有車行名單</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="resetLeaderMasterCheck" checked class="rounded text-rose-600">
+                    <span>清空【4. 基礎設定 → 領隊檔案 DATA】所有領隊檔案</span>
+                </label>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                <button type="button" onclick="closeResetAllDataModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
+                <button type="button" onclick="confirmResetAllData()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow-xs">
+                    確認清空並重新開始
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
          每日雙檔案匯入彈窗（團體銷售動態表 ＋ 團體預計銷售報表）
     =========================================== -->
     <div id="dualImportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
@@ -970,7 +1019,8 @@
             productData: [],
             vehicleMaster: [],
             leaderMaster: [],
-            lastImportAt: ""
+            lastImportAt: "",
+            skipAutoGanttSeed: false
         };
 
         let db = null;
@@ -1085,12 +1135,18 @@
         function updateUserUI() {
             const gate = document.getElementById("authGateOverlay");
             const label = document.getElementById("currentUserNameLabel");
+            const resetBtn = document.getElementById("resetAllDataNavBtn");
             if (currentUser) {
                 gate?.classList.add("hidden");
                 if (label) label.textContent = `${currentUser.name}（${currentUser.roleLabel}）`;
+                if (resetBtn) {
+                    if (isManagerUser()) resetBtn.classList.remove("hidden");
+                    else resetBtn.classList.add("hidden");
+                }
             } else {
                 gate?.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
+                resetBtn?.classList.add("hidden");
             }
         }
 
@@ -1328,7 +1384,8 @@
                             productData: Array.isArray(parsed.productData) ? parsed.productData : [],
                             vehicleMaster: Array.isArray(parsed.vehicleMaster) ? parsed.vehicleMaster : [],
                             leaderMaster: Array.isArray(parsed.leaderMaster) ? parsed.leaderMaster : [],
-                            lastImportAt: parsed.lastImportAt || ""
+                            lastImportAt: parsed.lastImportAt || "",
+                            skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed)
                         };
                     }
                 }
@@ -1385,10 +1442,13 @@
                             productData: Array.isArray(d.productData) ? d.productData : [],
                             vehicleMaster: Array.isArray(d.vehicleMaster) ? d.vehicleMaster : [],
                             leaderMaster: Array.isArray(d.leaderMaster) ? d.leaderMaster : [],
-                            lastImportAt: d.lastImportAt || ""
+                            lastImportAt: d.lastImportAt || "",
+                            skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed)
                         };
                         saveLocalCache();
-                        mergeGanttProductsIntoProductData(false);
+                        if (!dispatchState.skipAutoGanttSeed) {
+                            mergeGanttProductsIntoProductData(false);
+                        }
                         renderAll();
                     }
                 }, () => {
@@ -2574,6 +2634,11 @@
                        </button>`;
 
                 const staffNoteText = String(g.staffNote || "").trim();
+                const charterMatch = staffNoteText.match(/([^\s，,、；;：:（）()【】\[\]]{2,8}包團)/);
+                const charterTagHtml = charterMatch
+                    ? `<div class="mb-0.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-300 font-black text-[11px] whitespace-nowrap">🏷️ ${escapeHtml(charterMatch[1])}</span></div>`
+                    : "";
+
                 const staffNoteCellHtml = staffNoteText
                     ? `<button type="button" onclick="openStaffNoteModal('${escapeHtml(g.groupCode)}')"
                                title="點擊查看完整員工備註內容"
@@ -2594,7 +2659,7 @@
                         </div>
                     </td>
                     <td class="py-2.5 px-3 sticky left-[204px] z-10 ${f.isCancelled ? "bg-rose-50" : "bg-white group-hover:bg-slate-50"} border-r border-slate-200 w-[156px] min-w-[156px] max-w-[156px] font-mono font-black text-slate-900 whitespace-nowrap">${escapeHtml(g.groupCode)}</td>
-                    <td class="py-2.5 px-3 sticky left-[360px] z-10 ${f.isCancelled ? "bg-rose-50" : "bg-white group-hover:bg-slate-50"} border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] w-[270px] min-w-[270px] max-w-[270px] font-bold ${f.isCancelled ? "text-rose-900 line-through decoration-rose-400" : "text-slate-900"} leading-snug">${escapeHtml(g.tourName)}</td>
+                    <td class="py-2.5 px-3 sticky left-[360px] z-10 ${f.isCancelled ? "bg-rose-50" : "bg-white group-hover:bg-slate-50"} border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] w-[270px] min-w-[270px] max-w-[270px] font-bold ${f.isCancelled ? "text-rose-900 line-through decoration-rose-400" : "text-slate-900"} leading-snug">${charterTagHtml}${escapeHtml(g.tourName)}</td>
                     <td class="py-2.5 px-3 text-center bg-emerald-50/20 whitespace-nowrap">${formationBadge}</td>
                     <td class="py-2.5 px-3 text-center bg-amber-50/20 whitespace-nowrap">
                         <span class="inline-block px-2 py-0.5 rounded-md font-black whitespace-nowrap ${vCount >= 2 ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-800"}">${vCount} 車</span>
@@ -2796,7 +2861,8 @@
         // ==========================================
         // 分頁 2：產品 DATA（甘特圖產品自動永久留存 ＋ 預設 0 人 ＋ 新產品置頂）
         // ==========================================
-        async function mergeGanttProductsIntoProductData(shouldPersist = true) {
+        async function mergeGanttProductsIntoProductData(shouldPersist = true, forceSync = false) {
+            if (dispatchState.skipAutoGanttSeed && !forceSync) return false;
             if (!Array.isArray(ganttAllProducts) || ganttAllProducts.length === 0) return false;
             if (!Array.isArray(dispatchState.productData)) dispatchState.productData = [];
 
@@ -2834,6 +2900,11 @@
                 dispatchState.productData = [...newlyCreated, ...dispatchState.productData];
             }
 
+            if (forceSync && dispatchState.skipAutoGanttSeed) {
+                dispatchState.skipAutoGanttSeed = false;
+                changed = true;
+            }
+
             if (changed && shouldPersist) {
                 await persistDispatchState();
             }
@@ -2841,7 +2912,7 @@
         }
 
         window.syncProductsFromGanttBoard = async function(manualClick = false) {
-            const changed = await mergeGanttProductsIntoProductData(true);
+            const changed = await mergeGanttProductsIntoProductData(true, manualClick);
             renderAll();
             if (manualClick) {
                 showToast(changed ? "✅ 已從甘特圖中台同步最新產品至最上方！" : "產品 DATA 已是最新狀態（所有母團均永久留存）。");
@@ -3248,6 +3319,55 @@
             a.click();
             URL.revokeObjectURL(url);
             showToast("已下載開團進度與調度後台 JSON 備份！");
+        };
+
+        window.openResetAllDataModal = function() {
+            if (!isManagerUser()) {
+                showToast("僅主管卡卡具備清空初始化資料權限！");
+                return;
+            }
+            document.getElementById("resetGroupsCheck").checked = true;
+            document.getElementById("resetProductDataCheck").checked = true;
+            document.getElementById("resetVehicleMasterCheck").checked = true;
+            document.getElementById("resetLeaderMasterCheck").checked = true;
+            document.getElementById("resetAllDataModal").classList.remove("hidden");
+        };
+
+        window.closeResetAllDataModal = function() {
+            document.getElementById("resetAllDataModal").classList.add("hidden");
+        };
+
+        window.confirmResetAllData = async function() {
+            if (!isManagerUser()) return;
+            const clearGroups = document.getElementById("resetGroupsCheck")?.checked;
+            const clearPd = document.getElementById("resetProductDataCheck")?.checked;
+            const clearVm = document.getElementById("resetVehicleMasterCheck")?.checked;
+            const clearLm = document.getElementById("resetLeaderMasterCheck")?.checked;
+
+            if (!clearGroups && !clearPd && !clearVm && !clearLm) {
+                showToast("請至少勾選一項要清空的資料！");
+                return;
+            }
+
+            if (clearGroups) {
+                dispatchState.groups = [];
+                dispatchState.lastImportAt = "";
+            }
+            if (clearPd) {
+                dispatchState.productData = [];
+                dispatchState.skipAutoGanttSeed = true;
+            }
+            if (clearVm) {
+                dispatchState.vehicleMaster = [];
+            }
+            if (clearLm) {
+                dispatchState.leaderMaster = [];
+            }
+
+            await persistDispatchState();
+            closeResetAllDataModal();
+            renderAll();
+            showToast("🧹 已清空所選測試資料並同步至雲端，現在可以重新匯入正式資料！");
         };
 
         async function bootstrap() {
