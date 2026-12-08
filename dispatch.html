@@ -197,7 +197,7 @@
                     <button type="button" onclick="openQuickActionModal('DYNAMIC')"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 transition shadow-2xs">
                         <i class="fa-solid fa-clipboard-list text-sky-600"></i>
-                        <span>📋 作業動態（含取消）</span>
+                        <span>📋 作業動態（5步驟稽核／取消）</span>
                     </button>
 
                     <button type="button" onclick="openQuickActionModal('VEHICLE')"
@@ -280,33 +280,34 @@
                 </div>
 
                 <div class="table-scroll overflow-x-auto max-h-[650px] overflow-y-auto">
-                    <table class="w-full text-left border-collapse min-w-[1960px] text-xs">
-                        <thead class="sticky top-0 z-20 bg-slate-100 border-b border-slate-300 text-slate-700 font-bold">
+                    <table class="w-full text-left border-collapse min-w-[2180px] text-xs">
+                        <thead class="sticky top-0 z-20 bg-slate-100 border-b border-slate-300 text-slate-700 font-bold whitespace-nowrap">
                             <tr>
-                                <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 border-r border-slate-200 w-24">出發日</th>
-                                <th class="py-3 px-3 sticky left-24 z-30 bg-slate-100 border-r border-slate-200 w-36">團體代碼</th>
-                                <th class="py-3 px-3 w-72">團名</th>
-                                <th class="py-3 px-3 w-24 text-center bg-emerald-50/80">成團</th>
-                                <th class="py-3 px-3 w-20 text-center bg-amber-50/80">車輛數</th>
-                                <th class="py-3 px-3 w-36 bg-amber-50/80">🚌 車輛調度</th>
-                                <th class="py-3 px-3 w-36 bg-purple-50/80">🚩 領隊調度</th>
-                                <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-sky-900">確認</th>
-                                <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-amber-800">預訂</th>
-                                <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-rose-700">逾期</th>
-                                <th class="py-3 px-3 w-20 text-right">同業價</th>
-                                <th class="py-3 px-3 w-20 text-right">直客價</th>
-                                <th class="py-3 px-3 w-16 text-right">總機位</th>
-                                <th class="py-3 px-3 w-16 text-right">保留</th>
-                                <th class="py-3 px-3 w-16 text-right">報名</th>
-                                <th class="py-3 px-3 w-16 text-right">可售</th>
-                                <th class="py-3 px-3 w-20 text-right">預定成團</th>
-                                <th class="py-3 px-3 w-16 text-right">收訂</th>
-                                <th class="py-3 px-3 w-16 text-right">略訂</th>
-                                <th class="py-3 px-3 w-20 text-right">訂金</th>
-                                <th class="py-3 px-3 w-20 text-center">狀態</th>
-                                <th class="py-3 px-3 w-24">團型</th>
-                                <th class="py-3 px-3 w-44">員工備註（點擊看全文）</th>
-                                <th class="py-3 px-3 w-24 text-center">系統備註</th>
+                                <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 border-r border-slate-200 w-[118px] min-w-[118px] max-w-[118px] whitespace-nowrap">出發日</th>
+                                <th class="py-3 px-3 sticky left-[118px] z-30 bg-slate-100 border-r border-slate-200 w-[156px] min-w-[156px] max-w-[156px] whitespace-nowrap">團體代碼</th>
+                                <th class="py-3 px-3 sticky left-[274px] z-30 bg-slate-100 border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] w-[270px] min-w-[270px] max-w-[270px] whitespace-nowrap">團名</th>
+                                <th class="py-3 px-3 w-24 text-center bg-emerald-50/80 whitespace-nowrap">成團</th>
+                                <th class="py-3 px-3 w-20 text-center bg-amber-50/80 whitespace-nowrap">車輛數</th>
+                                <th class="py-3 px-3 w-36 bg-amber-50/80 whitespace-nowrap">🚌 車輛調度</th>
+                                <th class="py-3 px-3 w-36 bg-purple-50/80 whitespace-nowrap">🚩 領隊調度</th>
+                                <th class="py-3 px-3 w-36 text-center bg-indigo-50/80 text-indigo-950 whitespace-nowrap">📋 作業稽核 (5步)</th>
+                                <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-sky-900 whitespace-nowrap">確認</th>
+                                <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-amber-800 whitespace-nowrap">預訂</th>
+                                <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-rose-700 whitespace-nowrap">逾期</th>
+                                <th class="py-3 px-3 w-20 text-right whitespace-nowrap">同業價</th>
+                                <th class="py-3 px-3 w-20 text-right whitespace-nowrap">直客價</th>
+                                <th class="py-3 px-3 w-16 text-right whitespace-nowrap">總機位</th>
+                                <th class="py-3 px-3 w-16 text-right whitespace-nowrap">保留</th>
+                                <th class="py-3 px-3 w-16 text-right whitespace-nowrap">報名</th>
+                                <th class="py-3 px-3 w-16 text-right whitespace-nowrap">可售</th>
+                                <th class="py-3 px-3 w-20 text-right whitespace-nowrap">預定成團</th>
+                                <th class="py-3 px-3 w-16 text-right whitespace-nowrap">收訂</th>
+                                <th class="py-3 px-3 w-16 text-right whitespace-nowrap">略訂</th>
+                                <th class="py-3 px-3 w-20 text-right whitespace-nowrap">訂金</th>
+                                <th class="py-3 px-3 w-24 text-center whitespace-nowrap">狀態</th>
+                                <th class="py-3 px-3 w-28 whitespace-nowrap">團型</th>
+                                <th class="py-3 px-3 w-44 whitespace-nowrap">員工備註（點擊看全文）</th>
+                                <th class="py-3 px-3 w-24 text-center whitespace-nowrap">系統備註</th>
                             </tr>
                         </thead>
                         <tbody id="controlBoardTbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -395,16 +396,16 @@
 
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse min-w-[960px] text-xs">
-                        <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                    <table class="w-full text-left border-collapse min-w-[1040px] text-xs">
+                        <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                             <tr>
-                                <th class="py-3 px-4 w-28">出發日</th>
-                                <th class="py-3 px-4 w-40">團體代碼（團號）</th>
-                                <th class="py-3 px-4">團名</th>
-                                <th class="py-3 px-4 w-36 text-center">確認／成團門檻</th>
-                                <th class="py-3 px-4 w-28">負責團控</th>
-                                <th class="py-3 px-4 w-44">保證出團作業狀態</th>
-                                <th class="py-3 px-4 w-64 text-right">連動公司系統前台</th>
+                                <th class="py-3 px-4 w-28 whitespace-nowrap">出發日</th>
+                                <th class="py-3 px-4 w-40 whitespace-nowrap">團體代碼（團號）</th>
+                                <th class="py-3 px-4 whitespace-nowrap">團名</th>
+                                <th class="py-3 px-4 w-44 text-center whitespace-nowrap">確認／成團門檻</th>
+                                <th class="py-3 px-4 w-28 whitespace-nowrap">負責團控</th>
+                                <th class="py-3 px-4 w-52 whitespace-nowrap">保證出團作業狀態</th>
+                                <th class="py-3 px-4 w-52 text-right whitespace-nowrap">連動公司系統前台</th>
                             </tr>
                         </thead>
                         <tbody id="guaranteedTbody" class="divide-y divide-slate-200"></tbody>
@@ -422,7 +423,7 @@
                     <button type="button" id="subTabBtn_VEHICLES" onclick="switchMasterSubTab('VEHICLES')"
                             class="px-4 py-2 rounded-xl text-xs font-black bg-amber-500 text-white shadow-2xs transition flex items-center gap-1.5">
                         <i class="fa-solid fa-bus"></i>
-                        <span>🚌 車行 DATA（車行名稱／年份／座位數）</span>
+                        <span>🚌 車行 DATA（車行名稱設定）</span>
                         <span id="subTabCount_VEHICLES" class="px-1.5 py-0.2 rounded-full bg-white/25 text-[11px]">0</span>
                     </button>
                     <button type="button" id="subTabBtn_LEADERS" onclick="switchMasterSubTab('LEADERS')"
@@ -437,39 +438,19 @@
                 </div>
             </div>
 
-            <!-- 子分頁 A：車行 DATA -->
+            <!-- 子分頁 A：車行 DATA（僅需維護車行名稱，年份與座位數改於團控表派車需求單下拉選取） -->
             <div id="masterSubPanel_VEHICLES" class="space-y-4">
                 <form onsubmit="handleAddVehicleMaster(event)" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-xs space-y-3 text-xs">
                     <div class="font-black text-amber-950 flex items-center gap-1.5">
                         <i class="fa-solid fa-plus-circle text-amber-600"></i>
-                        <span>新增合作車行／車輛規格 DATA</span>
+                        <span>新增合作車行 DATA（車輛年份與座位數將於團控表派車時下拉選取）</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                        <div class="sm:col-span-4">
+                        <div class="sm:col-span-9">
                             <label class="block font-bold text-slate-700 mb-1">車行名稱 <span class="text-rose-500">*</span></label>
-                            <input type="text" id="vmCompanyInput" required placeholder="例如：翔大昇旅遊、統聯通運" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                            <input type="text" id="vmCompanyInput" required placeholder="例如：翔大昇旅遊、統聯通運、國光客運" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
                         </div>
-                        <div class="sm:col-span-3">
-                            <label class="block font-bold text-slate-700 mb-1">車輛年份 <span class="text-rose-500">*</span></label>
-                            <select id="vmYearInput" required class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
-                                <option value="一年內">一年內</option>
-                                <option value="三年內">三年內</option>
-                                <option value="五年內">五年內</option>
-                                <option value="十年內" selected>十年內</option>
-                            </select>
-                        </div>
-                        <div class="sm:col-span-3">
-                            <label class="block font-bold text-slate-700 mb-1">座位數 <span class="text-rose-500">*</span></label>
-                            <select id="vmSeatsInput" required class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
-                                <option value="三排椅" selected>三排椅</option>
-                                <option value="四排椅">四排椅</option>
-                                <option value="中巴三排椅">中巴三排椅</option>
-                                <option value="中巴四排椅">中巴四排椅</option>
-                                <option value="九人座">九人座</option>
-                                <option value="五人座">五人座</option>
-                            </select>
-                        </div>
-                        <div class="sm:col-span-2 flex items-end">
+                        <div class="sm:col-span-3 flex items-end">
                             <button type="submit" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black shadow-2xs transition">
                                 + 新增車行
                             </button>
@@ -479,14 +460,12 @@
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse min-w-[680px] text-xs">
-                            <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                        <table class="w-full text-left border-collapse min-w-[480px] text-xs">
+                            <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                                 <tr>
-                                    <th class="py-3 px-4 w-20">編號</th>
-                                    <th class="py-3 px-4">車行名稱</th>
-                                    <th class="py-3 px-4 w-36">車輛年份（下拉切換）</th>
-                                    <th class="py-3 px-4 w-40">座位數（下拉切換）</th>
-                                    <th class="py-3 px-4 w-32 text-right">操作</th>
+                                    <th class="py-3 px-4 w-24 whitespace-nowrap">編號</th>
+                                    <th class="py-3 px-4 whitespace-nowrap">車行名稱</th>
+                                    <th class="py-3 px-4 w-36 text-right whitespace-nowrap">操作</th>
                                 </tr>
                             </thead>
                             <tbody id="vehicleMasterTbody" class="divide-y divide-slate-200"></tbody>
@@ -623,22 +602,33 @@
 
             <form onsubmit="submitQuickActionForm(event)" class="p-6 overflow-y-auto space-y-4 flex-1">
                 <input type="hidden" id="quickActionType">
+
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">輸入或選擇團體代碼（團號） <span class="text-rose-500">*</span></label>
                     <input type="text" id="qaGroupCodeInput" list="groupCodeDatalist" required oninput="onQuickActionGroupCodeChange()"
-                           placeholder="輸入或選擇團號（例如：STWNT02E261101A）"
-                           class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 font-mono font-black text-sm uppercase">
+                           placeholder="請輸入團體代碼（例如：STWNTO2E261101A）"
+                           class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 font-mono font-black uppercase text-sm">
                     <datalist id="groupCodeDatalist"></datalist>
-                    <div id="qaMatchedGroupInfo" class="mt-1.5 text-[11px] text-slate-500"></div>
+                    <div id="qaMatchedGroupInfo" class="mt-1.5 text-[11px]"></div>
                 </div>
 
-                <div id="qaDynamicCategoryBox" class="hidden">
-                    <label class="block font-bold text-slate-700 mb-1">作業動態類別</label>
-                    <select id="dynamicCategorySelect" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-800">
-                        <option value="作業動態">📋 一般作業動態（保留房／餐食／飯店／分房等）</option>
-                        <option value="取消出團">❌ 取消出團（標記取消並自動移出進行中團控表）</option>
-                        <option value="恢復正常出團">🔄 恢復正常出團（取消取消狀態並回到進行中團控表）</option>
-                    </select>
+                <div id="qaDynamicCategoryBox" class="hidden space-y-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">作業動態類別</label>
+                        <select id="dynamicCategorySelect" onchange="onDynamicCategoryChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-800">
+                            <option value="作業稽核">✅ 5大開團作業步驟稽核回報（操作書／SLACK／分房／尾款／簽核）</option>
+                            <option value="作業動態">📋 一般作業動態（保留房／餐食／飯店備註等）</option>
+                            <option value="取消出團">❌ 取消出團（標記取消並自動移出進行中團控表）</option>
+                            <option value="恢復正常出團">🔄 恢復正常出團（取消取消狀態並回到進行中團控表）</option>
+                        </select>
+                    </div>
+                    <div id="qaAuditStepsBox" class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-indigo-950">勾選本團已完成之開團作業步驟（可複選／取消）：</span>
+                            <span id="qaAuditProgressHint" class="text-[11px] font-bold text-indigo-700">0 / 5 步完成</span>
+                        </div>
+                        <div id="qaAuditStepsCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    </div>
                 </div>
 
                 <div id="qaDynamicDispatchFields" class="space-y-3"></div>
@@ -709,7 +699,7 @@
     <div id="editVehicleMasterModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-slate-900">✏️ 編輯車行／車輛規格 DATA</h3>
+                <h3 class="text-base font-black text-slate-900">✏️ 編輯車行名稱 DATA</h3>
                 <button type="button" onclick="closeEditVehicleMasterModal()" class="text-slate-400 hover:text-slate-700">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
@@ -720,33 +710,84 @@
                     <label class="block font-bold text-slate-700 mb-1">車行名稱 <span class="text-rose-500">*</span></label>
                     <input type="text" id="editVmCompanyInput" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">車輛年份</label>
-                        <select id="editVmYearInput" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
-                            <option value="一年內">一年內</option>
-                            <option value="三年內">三年內</option>
-                            <option value="五年內">五年內</option>
-                            <option value="十年內">十年內</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">座位數</label>
-                        <select id="editVmSeatsInput" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
-                            <option value="三排椅">三排椅</option>
-                            <option value="四排椅">四排椅</option>
-                            <option value="中巴三排椅">中巴三排椅</option>
-                            <option value="中巴四排椅">中巴四排椅</option>
-                            <option value="九人座">九人座</option>
-                            <option value="五人座">五人座</option>
-                        </select>
-                    </div>
-                </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
                     <button type="button" onclick="closeEditVehicleMasterModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
                     <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black">儲存修改</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         每日雙檔案匯入彈窗（團體銷售動態表 ＋ 團體預計銷售報表）
+    =========================================== -->
+    <div id="dualImportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-emerald-50/80 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                        <i class="fa-solid fa-file-excel text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-slate-900">每日雙檔案匯入合併（依團體代碼自動關聯）</h3>
+                        <p class="text-[11px] text-slate-600">支援直接選取科威匯出的 .xlsx / .xls / .csv 檔案，重新匯入會自動更新人數並保留既有車輛／領隊調度與稽核紀錄</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDualImportModal()" class="text-slate-400 hover:text-slate-700">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 flex-1 text-xs">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="border-2 border-dashed border-emerald-300 bg-emerald-50/40 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[11px]">檔案 1（必選／主檔）</span>
+                            <span id="importFile1Status" class="font-bold text-slate-500">尚未選檔</span>
+                        </div>
+                        <div class="font-black text-sm text-slate-900">團體銷售動態表.xlsx</div>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            自動萃取：出發日、團體代碼、團名、同業價、直客價、總機位、保留、報名、可售、預定成團、收訂、略訂、訂金、狀態、團型、員工備註（共 16 欄）。
+                        </p>
+                        <label class="block w-full py-2.5 px-4 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-400 text-emerald-800 font-bold text-center cursor-pointer transition shadow-2xs">
+                            <i class="fa-solid fa-upload mr-1.5"></i>選擇「團體銷售動態表」檔案
+                            <input type="file" accept=".xlsx,.xls,.csv" onchange="handleImportFile1(event)" class="hidden">
+                        </label>
+                    </div>
+
+                    <div class="border-2 border-dashed border-sky-300 bg-sky-50/40 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white font-black text-[11px]">檔案 2（銷售狀態明細）</span>
+                            <span id="importFile2Status" class="font-bold text-slate-500">尚未選檔</span>
+                        </div>
+                        <div class="font-black text-sm text-slate-900">團體預計銷售報表.xlsx</div>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            依團體代碼（C 欄）自動解析各團（S / T / U 欄），加總帶入 <strong>「確認」</strong>、<strong>「預訂」</strong>、<strong>「逾期」</strong> 三個欄位人數。
+                        </p>
+                        <label class="block w-full py-2.5 px-4 rounded-xl bg-white hover:bg-sky-50 border border-sky-400 text-sky-800 font-bold text-center cursor-pointer transition shadow-2xs">
+                            <i class="fa-solid fa-upload mr-1.5"></i>選擇「團體預計銷售報表」檔案
+                            <input type="file" accept=".xlsx,.xls,.csv" onchange="handleImportFile2(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">合併解析預覽：</span>
+                        <span id="dualImportPreviewBadge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">尚未匯入資料</span>
+                    </div>
+                    <div id="dualImportPreviewList" class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-200 bg-slate-50">
+                        <div class="p-6 text-center text-slate-400">請先選擇上方 Excel 報表檔案以檢視解析結果</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeDualImportModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">取消</button>
+                <button type="button" onclick="confirmDualImportMerge()" class="px-5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+                    確認匯入並更新團控表
+                </button>
+            </div>
         </div>
     </div>
 
@@ -772,6 +813,17 @@
             { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", codeSeq: [70,50,51,48,56,48,54,52,52,55] },
             { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
         ];
+
+        const AUDIT_WORKFLOW_STEPS = [
+            { key: "opSheetOpen",    shortLabel: "1.操作書開立",   fullLabel: "1. 操作書開立" },
+            { key: "slackLaunch",    shortLabel: "2.SLACK開團",   fullLabel: "2. SLACK開團" },
+            { key: "hotelRooming",   shortLabel: "3.飯店分房提供", fullLabel: "3. 飯店分房提供" },
+            { key: "finalPayment",   shortLabel: "4.尾款請款",     fullLabel: "4. 尾款請款" },
+            { key: "opSheetApprove", shortLabel: "5.操作書簽核",   fullLabel: "5. 操作書簽核" }
+        ];
+
+        const VEHICLE_YEAR_OPTIONS = ["一年內", "三年內", "五年內", "十年內"];
+        const VEHICLE_SEAT_OPTIONS = ["三排椅", "四排椅", "中巴三排椅", "中巴四排椅", "九人座", "五人座"];
 
         let hashedCoreUsers = [];
         let currentUser = null;
@@ -862,6 +914,50 @@
             const dep = normalizeGroupDateStr(group.departureDate);
             if (!dep || !/^\d{4}-\d{2}-\d{2}$/.test(dep)) return false;
             return dep < getTodayYmd();
+        }
+
+        function diffDaysFromToday(targetYmd) {
+            const dep = normalizeGroupDateStr(targetYmd);
+            if (!dep || !/^\d{4}-\d{2}-\d{2}$/.test(dep)) return null;
+            const [ty, tm, td] = getTodayYmd().split("-").map(Number);
+            const [dy, dm, dd] = dep.split("-").map(Number);
+            const tDate = new Date(ty, tm - 1, td);
+            const dDate = new Date(dy, dm - 1, dd);
+            return Math.round((dDate - tDate) / (1000 * 60 * 60 * 24));
+        }
+
+        function getDepartureDecisionAlertHtml(group, formation) {
+            // 若已成團或已取消，不跳出警示
+            if (!formation || formation.isFormed || formation.isCancelled) return "";
+            const daysUntilDep = diffDaysFromToday(group.departureDate);
+            if (daysUntilDep === null || daysUntilDep < 0 || daysUntilDep > 14) return "";
+
+            // 出發前 7 天（及 7 天以內）：合約取消最後決策日 -> 超級醒目紅色閃動警示
+            if (daysUntilDep <= 7) {
+                return `<span title="距離出發僅剩 ${daysUntilDep} 天，依合約規範前7天未成團須立即決策成團或取消！"
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 text-white font-black text-[11px] shadow-sm ring-2 ring-rose-300 animate-pulse whitespace-nowrap">
+                            🚨 決策
+                        </span>`;
+            }
+
+            // 出發前 10 天：倒數 3 天 -> 特別高亮橙紅色醒目樣式
+            if (daysUntilDep === 10) {
+                return `<span title="距離出發前 10 天（距離合約 7 日前取消決策倒數 3 天）"
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-500 text-white font-black text-[11px] shadow-xs ring-2 ring-orange-300 whitespace-nowrap">
+                            ⚠️ 倒數 3 天
+                        </span>`;
+            }
+
+            // 出發前 14~8 天：倒數 = daysUntilDep - 7
+            const countdownDays = daysUntilDep - 7;
+            const urgencyCls = countdownDays <= 2
+                ? "bg-amber-200 text-amber-950 border border-amber-400 font-black"
+                : "bg-amber-50 text-amber-800 border border-amber-200 font-bold";
+
+            return `<span title="距離出發前 ${daysUntilDep} 天（距離合約 7 日前取消決策倒數 ${countdownDays} 天）"
+                          class="inline-flex items-center px-1.5 py-0.5 rounded-md ${urgencyCls} text-[10px] whitespace-nowrap">
+                        倒數 ${countdownDays} 天
+                    </span>`;
         }
 
         function calculateAgeFromBirthday(birthdayStr) {
@@ -1443,10 +1539,12 @@
             }
 
             if (actionType === "DYNAMIC") {
-                titleEl.textContent = "📋 作業動態需求單（寫入備註／取消出團）";
+                titleEl.textContent = "📋 作業動態與 5 步驟稽核單（寫入備註／取消出團）";
                 dynBox.classList.remove("hidden");
+                const catSel = document.getElementById("dynamicCategorySelect");
+                if (catSel) catSel.value = "作業稽核";
             } else if (actionType === "VEHICLE") {
-                titleEl.textContent = "🚌 車輛調度需求單（依車輛數派車並寫入備註）";
+                titleEl.textContent = "🚌 車輛調度需求單（選擇車行／年份／座位數並寫入備註）";
                 dynBox.classList.add("hidden");
             } else {
                 titleEl.textContent = "🚩 領隊調度需求單（依車輛數派領隊並寫入備註）";
@@ -1456,8 +1554,26 @@
             codeInp.value = presetGroupCode || "";
             noteInp.value = "";
             onQuickActionGroupCodeChange();
+            onDynamicCategoryChange();
             document.getElementById("quickActionModal").classList.remove("hidden");
             setTimeout(() => codeInp.focus(), 60);
+        };
+
+        window.onDynamicCategoryChange = function() {
+            const cat = document.getElementById("dynamicCategorySelect")?.value || "作業稽核";
+            const stepsBox = document.getElementById("qaAuditStepsBox");
+            if (!stepsBox) return;
+            if (cat === "作業稽核") {
+                stepsBox.classList.remove("hidden");
+            } else {
+                stepsBox.classList.add("hidden");
+            }
+        };
+
+        window.updateQaAuditProgressHint = function() {
+            const checkedCount = AUDIT_WORKFLOW_STEPS.filter(st => document.getElementById(`qaAuditStep_${st.key}`)?.checked).length;
+            const hint = document.getElementById("qaAuditProgressHint");
+            if (hint) hint.textContent = `${checkedCount} / 5 步完成`;
         };
 
         window.closeQuickActionModal = function() {
@@ -1484,37 +1600,71 @@
 
             if (actionType === "DYNAMIC") {
                 fieldsBox.innerHTML = "";
+                const stepsContainer = document.getElementById("qaAuditStepsCheckboxes");
+                if (stepsContainer) {
+                    const auditState = matched?.auditSteps || {};
+                    stepsContainer.innerHTML = AUDIT_WORKFLOW_STEPS.map(st => {
+                        const info = auditState[st.key];
+                        const isDone = Boolean(info && info.done);
+                        const metaText = isDone ? `<span class="block text-[10px] text-emerald-700 font-normal">✓ ${escapeHtml(info.by || "")} ${escapeHtml(info.at || "")}</span>` : "";
+                        return `
+                        <label class="flex items-start gap-2 p-2 rounded-lg bg-white border ${isDone ? "border-emerald-300 bg-emerald-50/50" : "border-slate-200"} cursor-pointer hover:border-indigo-400">
+                            <input type="checkbox" id="qaAuditStep_${st.key}" ${isDone ? "checked" : ""} onchange="updateQaAuditProgressHint()" class="mt-0.5 rounded text-indigo-600">
+                            <div class="text-xs font-bold text-slate-800 leading-tight">
+                                <span>${escapeHtml(st.fullLabel)}</span>
+                                ${metaText}
+                            </div>
+                        </label>`;
+                    }).join("");
+                    updateQaAuditProgressHint();
+                }
             } else if (actionType === "VEHICLE") {
                 const existingVehicles = matched?.vehicles || [];
                 const vehicleList = dispatchState.vehicleMaster || [];
                 let inputsHtml = "";
                 for (let i = 0; i < vehicleCount; i++) {
                     const prevVal = existingVehicles[i] || "";
-                    const optionsHtml = vehicleList.map(vm => {
-                        const labelText = `${vm.companyName}（${vm.year}・${vm.seats}）`;
-                        const selectedAttr = prevVal.startsWith(vm.companyName) ? "selected" : "";
-                        return `<option value="${escapeHtml(labelText)}" ${selectedAttr}>${escapeHtml(labelText)}</option>`;
+                    const parsedPrev = parseExistingVehicleString(prevVal, vehicleList);
+                    const companyOptionsHtml = vehicleList.map(vm => {
+                        const selectedAttr = parsedPrev.company === vm.companyName ? "selected" : "";
+                        return `<option value="${escapeHtml(vm.companyName)}" ${selectedAttr}>${escapeHtml(vm.companyName)}</option>`;
                     }).join("");
+                    const yearOptionsHtml = VEHICLE_YEAR_OPTIONS.map(y => `<option value="${y}" ${parsedPrev.year === y ? "selected" : ""}>${y}</option>`).join("");
+                    const seatOptionsHtml = VEHICLE_SEAT_OPTIONS.map(s => `<option value="${s}" ${parsedPrev.seats === s ? "selected" : ""}>${s}</option>`).join("");
 
                     inputsHtml += `
-                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2.5">
                         <div class="flex items-center justify-between">
                             <span class="font-black text-amber-950">🚌 第 ${i + 1} 車調度</span>
                             <button type="button" onclick="closeQuickActionModal(); switchActiveTab('MASTER_DATA'); switchMasterSubTab('VEHICLES');" class="text-[11px] font-bold text-amber-700 hover:underline">
                                 + 管理車行 DATA
                             </button>
                         </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">選擇車行（自動帶出年份與座位數）</label>
-                            <select id="vehicleSelect_${i}" onchange="onVehicleMasterSelectChange(${i})" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 font-bold text-slate-900">
-                                <option value="">-- 請下拉選擇車行（或於下方手動輸入） --</option>
-                                ${optionsHtml}
-                            </select>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">1. 車行名稱</label>
+                                <select id="vehicleCompanySelect_${i}" onchange="composeVehicleFieldFromDropdowns(${i})" class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-2 font-bold text-slate-900">
+                                    <option value="">-- 選擇車行 --</option>
+                                    ${companyOptionsHtml}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">2. 車輛年份</label>
+                                <select id="vehicleYearSelect_${i}" onchange="composeVehicleFieldFromDropdowns(${i})" class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-2 font-bold text-slate-900">
+                                    ${yearOptionsHtml}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">3. 座位數</label>
+                                <select id="vehicleSeatSelect_${i}" onchange="composeVehicleFieldFromDropdowns(${i})" class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-2 font-bold text-slate-900">
+                                    ${seatOptionsHtml}
+                                </select>
+                            </div>
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">實際派車明細（車行／年份座位／車號與司機電話）</label>
+                            <label class="block font-bold text-slate-700 mb-1">實際派車明細（自動組合，可再補充車號與司機電話）</label>
                             <input type="text" id="vehicleInput_${i}" value="${escapeHtml(prevVal)}"
-                                   placeholder="選定車行後自動帶入，可再補充車號與司機姓名電話..."
+                                   placeholder="選定車行、年份與座位數後自動帶入，可補充車號／司機電話..."
                                    class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 font-semibold">
                         </div>
                     </div>`;
@@ -1561,12 +1711,38 @@
             }
         };
 
-        window.onVehicleMasterSelectChange = function(idx) {
-            const sel = document.getElementById(`vehicleSelect_${idx}`);
+        function parseExistingVehicleString(prevVal, vehicleList) {
+            const raw = String(prevVal || "").trim();
+            let company = "";
+            let year = "十年內";
+            let seats = "三排椅";
+
+            for (const vm of vehicleList) {
+                if (vm.companyName && raw.startsWith(vm.companyName)) {
+                    company = vm.companyName;
+                    break;
+                }
+            }
+            for (const y of VEHICLE_YEAR_OPTIONS) {
+                if (raw.includes(y)) { year = y; break; }
+            }
+            for (const s of VEHICLE_SEAT_OPTIONS) {
+                if (raw.includes(s)) { seats = s; break; }
+            }
+            return { company, year, seats };
+        }
+
+        window.composeVehicleFieldFromDropdowns = function(idx) {
+            const company = document.getElementById(`vehicleCompanySelect_${idx}`)?.value || "";
+            const year = document.getElementById(`vehicleYearSelect_${idx}`)?.value || "十年內";
+            const seats = document.getElementById(`vehicleSeatSelect_${idx}`)?.value || "三排椅";
             const inp = document.getElementById(`vehicleInput_${idx}`);
-            if (sel && inp && sel.value) {
-                inp.value = sel.value;
+            if (!inp) return;
+            if (company) {
+                inp.value = `${company}（${year}・${seats}）`;
                 inp.focus();
+            } else {
+                inp.value = `（${year}・${seats}）`;
             }
         };
 
@@ -1576,6 +1752,38 @@
             if (sel && inp && sel.value) {
                 inp.value = sel.value;
             }
+        };
+
+        window.toggleSingleAuditStepInline = async function(groupCode, stepKey) {
+            const g = (dispatchState.groups || []).find(item => item.groupCode === groupCode);
+            if (!g) return;
+            if (!g.auditSteps || typeof g.auditSteps !== "object") g.auditSteps = {};
+            if (!Array.isArray(g.memoLogs)) g.memoLogs = [];
+
+            const stepDef = AUDIT_WORKFLOW_STEPS.find(s => s.key === stepKey);
+            const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
+            const timestamp = formatNowStr();
+            const cur = g.auditSteps[stepKey];
+            const nextDone = !(cur && cur.done);
+
+            g.auditSteps[stepKey] = nextDone
+                ? { done: true, by: operatorName, at: timestamp }
+                : { done: false, by: operatorName, at: timestamp };
+
+            g.memoLogs.unshift({
+                type: "AUDIT",
+                tag: nextDone ? `✅ ${stepDef?.shortLabel || stepKey}` : `↩️ 取消 ${stepDef?.shortLabel || stepKey}`,
+                content: nextDone ? `已完成「${stepDef?.fullLabel || stepKey}」稽核確認` : `取消「${stepDef?.fullLabel || stepKey}」完成狀態`,
+                operator: operatorName,
+                time: timestamp
+            });
+
+            await persistDispatchState();
+            renderAll();
+            showToast(nextDone
+                ? `✅ 已完成【${groupCode}】${stepDef?.fullLabel || stepKey}！`
+                : `已取消【${groupCode}】${stepDef?.fullLabel || stepKey}完成狀態`
+            );
         };
 
         window.submitQuickActionForm = async function(event) {
@@ -1597,6 +1805,7 @@
                     vehicleCount: 1,
                     vehicles: [],
                     leaders: [],
+                    auditSteps: {},
                     memoLogs: [],
                     isCancelled: false
                 };
@@ -1606,14 +1815,49 @@
             const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
             const timestamp = formatNowStr();
             if (!Array.isArray(targetGroup.memoLogs)) targetGroup.memoLogs = [];
+            if (!targetGroup.auditSteps || typeof targetGroup.auditSteps !== "object") targetGroup.auditSteps = {};
 
             if (actionType === "DYNAMIC") {
-                const cat = document.getElementById("dynamicCategorySelect")?.value || "作業動態";
-                if (!extraNote) {
-                    showToast("請輸入作業動態內容！");
-                    return;
-                }
-                if (cat === "取消出團") {
+                const cat = document.getElementById("dynamicCategorySelect")?.value || "作業稽核";
+                if (cat === "作業稽核") {
+                    const newlyCompleted = [];
+                    const newlyUnchecked = [];
+                    AUDIT_WORKFLOW_STEPS.forEach(st => {
+                        const cb = document.getElementById(`qaAuditStep_${st.key}`);
+                        if (!cb) return;
+                        const wasDone = Boolean(targetGroup.auditSteps[st.key]?.done);
+                        const nowDone = Boolean(cb.checked);
+                        if (nowDone && !wasDone) {
+                            targetGroup.auditSteps[st.key] = { done: true, by: operatorName, at: timestamp };
+                            newlyCompleted.push(st.fullLabel);
+                        } else if (!nowDone && wasDone) {
+                            targetGroup.auditSteps[st.key] = { done: false, by: operatorName, at: timestamp };
+                            newlyUnchecked.push(st.fullLabel);
+                        }
+                    });
+
+                    if (newlyCompleted.length === 0 && newlyUnchecked.length === 0 && !extraNote) {
+                        showToast("請勾選異動的作業步驟或輸入備註說明！");
+                        return;
+                    }
+
+                    const parts = [];
+                    if (newlyCompleted.length > 0) parts.push(`完成稽核：${newlyCompleted.join("、")}`);
+                    if (newlyUnchecked.length > 0) parts.push(`取消勾選：${newlyUnchecked.join("、")}`);
+                    if (extraNote) parts.push(`備註：${extraNote}`);
+
+                    targetGroup.memoLogs.unshift({
+                        type: "AUDIT",
+                        tag: "✅ 開團作業稽核",
+                        content: parts.join("｜"),
+                        operator: operatorName,
+                        time: timestamp
+                    });
+                } else if (cat === "取消出團") {
+                    if (!extraNote) {
+                        showToast("請輸入取消出團原因！");
+                        return;
+                    }
                     targetGroup.isCancelled = true;
                     targetGroup.statusText = "取消";
                     targetGroup.memoLogs.unshift({
@@ -1629,11 +1873,15 @@
                     targetGroup.memoLogs.unshift({
                         type: "DYNAMIC",
                         tag: "🔄 恢復正常出團",
-                        content: extraNote,
+                        content: extraNote || "恢復正常出團作業",
                         operator: operatorName,
                         time: timestamp
                     });
                 } else {
+                    if (!extraNote) {
+                        showToast("請輸入作業動態內容！");
+                        return;
+                    }
                     targetGroup.memoLogs.unshift({
                         type: "DYNAMIC",
                         tag: `📋 ${cat}`,
@@ -1848,7 +2096,7 @@
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="24" class="py-12 text-center text-slate-400">目前檢視條件下沒有團體資料（可透過上方篩選切換「進行中／已過出發日／已取消」，或點擊「每日雙檔案匯入」上傳報表）。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="25" class="py-12 text-center text-slate-400">目前檢視條件下沒有團體資料（可透過上方篩選切換「進行中／已過出發日／已取消」，或點擊「每日雙檔案匯入」上傳報表）。</td></tr>`;
                 return;
             }
 
@@ -1858,14 +2106,17 @@
                 const assignedVehicles = Array.isArray(g.vehicles) ? g.vehicles : [];
                 const assignedLeaders = Array.isArray(g.leaders) ? g.leaders : [];
                 const logs = Array.isArray(g.memoLogs) ? g.memoLogs : [];
+                const auditSteps = (g.auditSteps && typeof g.auditSteps === "object") ? g.auditSteps : {};
+                const rowStickyBg = f.isCancelled ? "bg-rose-50" : "bg-white";
+                const decisionAlertHtml = getDepartureDecisionAlertHtml(g, f);
 
                 let formationBadge = "";
                 if (f.isCancelled) {
-                    formationBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 font-black text-[11px]">❌ 取消</span>`;
+                    formationBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 font-black text-[11px] whitespace-nowrap">❌ 取消</span>`;
                 } else if (f.isFormed) {
-                    formationBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-[11px]">🎉 成團</span>`;
+                    formationBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-[11px] whitespace-nowrap">🎉 成團</span>`;
                 } else {
-                    formationBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold text-[11px]">${escapeHtml(f.reasonLabel)}</span>`;
+                    formationBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold text-[11px] whitespace-nowrap">${escapeHtml(f.reasonLabel)}</span>`;
                 }
 
                 // 車輛調度：只顯示前 3 個字、游標靠近顯示完整資訊；2 台車以上逐台全部列出
@@ -1923,64 +2174,92 @@
                                                  🚩 ${idx + 1}:${escapeHtml(getFirstThreeCharsLabel(lText))}
                                              </button>`);
                         } else {
-                            slotBadges.push(`<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" title="第${idx + 1}車尚未派領隊"
+                            slotBadges.push(`<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" title="第${idx + 1}車領隊尚未指派"
                                                      class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-purple-50 text-slate-400 hover:text-purple-800 border border-dashed border-slate-300 text-[10px] font-semibold transition whitespace-nowrap">
-                                                 +${idx + 1}領待派
+                                                 +${idx + 1}領隊待派
                                              </button>`);
                         }
                     }
-                    leaderCellHtml = `<div class="flex flex-col items-start gap-1">${slotBadges.join("")}</div>`;
+                    leaderCellHtml = `<div class="flex flex-col items-start gap-1 whitespace-nowrap">${slotBadges.join("")}</div>`;
                 }
+
+                // 5 大開團作業步驟稽核燈號（1.操作書開立 2.SLACK開團 3.飯店分房提供 4.尾款請款 5.操作書簽核）
+                const doneStepCount = AUDIT_WORKFLOW_STEPS.filter(st => auditSteps[st.key]?.done).length;
+                const stepPillsHtml = AUDIT_WORKFLOW_STEPS.map((st, sIdx) => {
+                    const stInfo = auditSteps[st.key];
+                    const isDone = Boolean(stInfo && stInfo.done);
+                    const tip = isDone
+                        ? `${st.fullLabel}：已完成（${stInfo.by || ""} ${stInfo.at || ""}，點擊可切換）`
+                        : `${st.fullLabel}：尚未完成（點擊標記完成）`;
+                    const pillCls = isDone
+                        ? "bg-emerald-600 text-white border-emerald-700 font-black"
+                        : "bg-slate-100 text-slate-400 border-slate-300 hover:border-indigo-400 hover:text-indigo-700 font-bold";
+                    return `<button type="button" onclick="toggleSingleAuditStepInline('${escapeHtml(g.groupCode)}', '${st.key}')" title="${escapeHtml(tip)}"
+                                    class="w-5 h-5 rounded border text-[10px] inline-flex items-center justify-center transition whitespace-nowrap ${pillCls}">
+                                ${sIdx + 1}
+                            </button>`;
+                }).join("");
+                const auditCellHtml = `
+                    <div class="inline-flex items-center gap-1 whitespace-nowrap">
+                        ${stepPillsHtml}
+                        <span class="ml-1 text-[10px] font-mono font-bold ${doneStepCount === 5 ? "text-emerald-700" : "text-slate-500"}">${doneStepCount}/5</span>
+                    </div>`;
 
                 // 員工備註：可點擊查看完整資訊
                 const staffNoteHtml = g.staffNote
                     ? `<button type="button" onclick="openStaffNoteModal('${escapeHtml(g.groupCode)}')" title="點擊查看完整員工備註"
-                               class="w-full text-left px-2 py-1 rounded-lg hover:bg-sky-50 text-slate-700 hover:text-sky-800 transition flex items-center justify-between gap-1 group">
+                               class="w-full text-left px-2 py-1 rounded-lg hover:bg-sky-50 text-slate-700 hover:text-sky-800 transition flex items-center justify-between gap-1 group whitespace-nowrap">
                            <span class="truncate max-w-[140px]">${escapeHtml(g.staffNote)}</span>
                            <i class="fa-solid fa-up-right-from-square text-[10px] text-slate-400 group-hover:text-sky-600 shrink-0"></i>
                        </button>`
-                    : `<span class="text-slate-300 px-2">-</span>`;
+                    : `<span class="text-slate-300 px-2 whitespace-nowrap">-</span>`;
 
                 // 系統備註資訊：精簡符號按鈕，點擊彈窗檢視
                 const memoIconHtml = logs.length > 0
                     ? `<button type="button" onclick="openGroupMemoModal('${escapeHtml(g.groupCode)}')" title="查看系統備註資訊（共 ${logs.length} 筆）"
-                               class="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-[11px] transition">
+                               class="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-[11px] transition whitespace-nowrap">
                            <i class="fa-solid fa-note-sticky text-sky-600"></i>
                            <span>${logs.length}</span>
                        </button>`
                     : `<button type="button" onclick="openQuickActionModal('DYNAMIC', '${escapeHtml(g.groupCode)}')" title="新增作業動態／系統備註"
-                               class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-400 hover:text-sky-700 border border-dashed border-slate-300 inline-flex items-center justify-center transition">
+                               class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-400 hover:text-sky-700 border border-dashed border-slate-300 inline-flex items-center justify-center transition whitespace-nowrap">
                            <i class="fa-solid fa-plus text-[10px]"></i>
                        </button>`;
 
                 return `
                 <tr class="${f.isCancelled ? "bg-rose-50/40" : "hover:bg-slate-50/90"} align-middle">
-                    <td class="py-2.5 px-3 sticky left-0 z-10 bg-white border-r border-slate-200 font-mono font-bold text-slate-800">${escapeHtml(g.departureDate)}</td>
-                    <td class="py-2.5 px-3 sticky left-24 z-10 bg-white border-r border-slate-200 font-mono font-black text-slate-900">${escapeHtml(g.groupCode)}</td>
-                    <td class="py-2.5 px-3 font-bold text-slate-900 leading-snug">${escapeHtml(g.tourName)}</td>
-                    <td class="py-2.5 px-3 text-center bg-emerald-50/30">${formationBadge}</td>
-                    <td class="py-2.5 px-3 text-center bg-amber-50/30">
-                        <span class="px-2 py-0.5 rounded font-black ${vCount > 1 ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-700"}">${vCount} 車</span>
+                    <td class="py-2.5 px-3 sticky left-0 z-10 ${rowStickyBg} border-r border-slate-200 w-[118px] min-w-[118px] max-w-[118px] whitespace-nowrap">
+                        <div class="flex flex-col items-start gap-1 whitespace-nowrap">
+                            <span class="font-mono font-bold text-slate-800">${escapeHtml(g.departureDate)}</span>
+                            ${decisionAlertHtml}
+                        </div>
                     </td>
-                    <td class="py-2.5 px-3 bg-amber-50/20">${vehicleCellHtml}</td>
-                    <td class="py-2.5 px-3 bg-purple-50/20">${leaderCellHtml}</td>
-                    <td class="py-2.5 px-3 text-right font-black text-sky-700 bg-sky-50/30">${g.confirmedPax ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right font-bold text-amber-700 bg-sky-50/30">${g.reservedPax ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right font-black ${(g.overduePax || 0) > 0 ? "text-rose-600 bg-rose-50" : "text-slate-400 bg-sky-50/30"}">${g.overduePax ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right font-mono">${(g.agentPrice || 0).toLocaleString()}</td>
-                    <td class="py-2.5 px-3 text-right font-mono">${(g.directPrice || 0).toLocaleString()}</td>
-                    <td class="py-2.5 px-3 text-right font-semibold">${g.totalSeats ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right">${g.reservedSeats ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right font-bold text-slate-900">${g.enrolledSeats ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${g.availableSeats ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right">${g.plannedGroupPax ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right">${g.depositPaidSeats ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right">${g.tentativeSeats ?? 0}</td>
-                    <td class="py-2.5 px-3 text-right font-mono">${(g.depositAmount || 0).toLocaleString()}</td>
-                    <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${escapeHtml(g.statusText)}</span></td>
-                    <td class="py-2.5 px-3 text-slate-600">${escapeHtml(g.tourType)}</td>
-                    <td class="py-2.5 px-3">${staffNoteHtml}</td>
-                    <td class="py-2.5 px-3 text-center">${memoIconHtml}</td>
+                    <td class="py-2.5 px-3 sticky left-[118px] z-10 ${rowStickyBg} border-r border-slate-200 w-[156px] min-w-[156px] max-w-[156px] font-mono font-black text-slate-900 whitespace-nowrap">${escapeHtml(g.groupCode)}</td>
+                    <td class="py-2.5 px-3 sticky left-[274px] z-10 ${rowStickyBg} border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.06)] w-[270px] min-w-[270px] max-w-[270px] font-bold text-slate-900 leading-snug whitespace-normal break-words">${escapeHtml(g.tourName)}</td>
+                    <td class="py-2.5 px-3 text-center bg-emerald-50/30 whitespace-nowrap">${formationBadge}</td>
+                    <td class="py-2.5 px-3 text-center bg-amber-50/30 whitespace-nowrap">
+                        <span class="inline-block px-2 py-0.5 rounded font-black whitespace-nowrap ${vCount > 1 ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-700"}">${vCount} 車</span>
+                    </td>
+                    <td class="py-2.5 px-3 bg-amber-50/20 whitespace-nowrap">${vehicleCellHtml}</td>
+                    <td class="py-2.5 px-3 bg-purple-50/20 whitespace-nowrap">${leaderCellHtml}</td>
+                    <td class="py-2.5 px-3 text-center bg-indigo-50/20 whitespace-nowrap">${auditCellHtml}</td>
+                    <td class="py-2.5 px-3 text-right font-black text-sky-700 bg-sky-50/30 whitespace-nowrap">${g.confirmedPax ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-amber-700 bg-sky-50/30 whitespace-nowrap">${g.reservedPax ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right font-black whitespace-nowrap ${(g.overduePax || 0) > 0 ? "text-rose-600 bg-rose-50" : "text-slate-400 bg-sky-50/30"}">${g.overduePax ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${(g.agentPrice || 0).toLocaleString()}</td>
+                    <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${(g.directPrice || 0).toLocaleString()}</td>
+                    <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">${g.totalSeats ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right whitespace-nowrap">${g.reservedSeats ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap">${g.enrolledSeats ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">${g.availableSeats ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right whitespace-nowrap">${g.plannedGroupPax ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right whitespace-nowrap">${g.depositPaidSeats ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right whitespace-nowrap">${g.tentativeSeats ?? 0}</td>
+                    <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${(g.depositAmount || 0).toLocaleString()}</td>
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold whitespace-nowrap">${escapeHtml(g.statusText)}</span></td>
+                    <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(g.tourType)}</td>
+                    <td class="py-2.5 px-3 whitespace-nowrap">${staffNoteHtml}</td>
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap">${memoIconHtml}</td>
                 </tr>`;
             }).join("");
         };
@@ -2208,24 +2487,24 @@
             tbody.innerHTML = list.map(g => {
                 const f = evaluateGroupFormation(g);
                 const statusHtml = g.guaranteedDone
-                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px]"><i class="fa-solid fa-circle-check"></i>已執行 (${escapeHtml(g.guaranteedDoneBy)} ${escapeHtml(g.guaranteedDoneAt)})</span>`
-                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-[11px]"><i class="fa-solid fa-clock"></i>待下保證出團</span>`;
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px] whitespace-nowrap"><i class="fa-solid fa-circle-check"></i>已執行 (${escapeHtml(g.guaranteedDoneBy)} ${escapeHtml(g.guaranteedDoneAt)})</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-[11px] whitespace-nowrap"><i class="fa-solid fa-clock"></i>待下保證出團</span>`;
 
                 return `
                 <tr class="hover:bg-emerald-50/40 align-middle">
-                    <td class="py-3.5 px-4 font-mono font-bold text-slate-800">${escapeHtml(g.departureDate)}</td>
-                    <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono font-black">${escapeHtml(g.groupCode)}</span></td>
-                    <td class="py-3.5 px-4 font-bold text-slate-900">${escapeHtml(g.tourName)}</td>
-                    <td class="py-3.5 px-4 text-center">
-                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black">
+                    <td class="py-3.5 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">${escapeHtml(g.departureDate)}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap"><span class="inline-block px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono font-black whitespace-nowrap">${escapeHtml(g.groupCode)}</span></td>
+                    <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(g.tourName)}</td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black whitespace-nowrap">
                             確認 ${f.confirmedPax} 人 / 門檻 ${f.minPax} 人
                         </span>
                     </td>
-                    <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold">${escapeHtml(f.controller)}</span></td>
-                    <td class="py-3.5 px-4">${statusHtml}</td>
-                    <td class="py-3.5 px-4 text-right">
+                    <td class="py-3.5 px-4 whitespace-nowrap"><span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 font-bold whitespace-nowrap">${escapeHtml(f.controller)}</span></td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">${statusHtml}</td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
                         <button type="button" onclick="triggerGuaranteeSystemAction('${escapeHtml(g.groupCode)}')"
-                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition">
+                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition whitespace-nowrap">
                             <i class="fa-solid fa-up-right-from-square"></i>
                             <span>前往系統下保證出團</span>
                         </button>
@@ -2240,34 +2519,19 @@
         window.handleAddVehicleMaster = async function(event) {
             event.preventDefault();
             const companyName = (document.getElementById("vmCompanyInput").value || "").trim();
-            const year = (document.getElementById("vmYearInput").value || "").trim();
-            const seats = (document.getElementById("vmSeatsInput").value || "").trim();
             if (!companyName) return;
 
             if (!Array.isArray(dispatchState.vehicleMaster)) dispatchState.vehicleMaster = [];
             dispatchState.vehicleMaster.unshift({
                 id: "VM_" + Date.now(),
-                companyName,
-                year,
-                seats
+                companyName
             });
 
             document.getElementById("vmCompanyInput").value = "";
-            document.getElementById("vmYearInput").value = "十年內";
-            document.getElementById("vmSeatsInput").value = "三排椅";
 
             await persistDispatchState();
             renderAll();
-            showToast(`✅ 已新增車行【${companyName}】（${year}・${seats}）！`);
-        };
-
-        window.updateVehicleMasterInlineField = async function(vmId, field, value) {
-            const item = (dispatchState.vehicleMaster || []).find(v => v.id === vmId);
-            if (!item) return;
-            item[field] = value;
-            await persistDispatchState();
-            renderAll();
-            showToast(`已更新【${item.companyName}】的${field === "year" ? "車輛年份" : "座位數"}為「${value}」！`);
+            showToast(`✅ 已新增車行【${companyName}】！`);
         };
 
         window.openEditVehicleMasterModal = function(vmId) {
@@ -2275,8 +2539,6 @@
             if (!item) return;
             document.getElementById("editVmIdInput").value = item.id;
             document.getElementById("editVmCompanyInput").value = item.companyName || "";
-            document.getElementById("editVmYearInput").value = item.year || "十年內";
-            document.getElementById("editVmSeatsInput").value = item.seats || "三排椅";
             document.getElementById("editVehicleMasterModal").classList.remove("hidden");
         };
 
@@ -2288,19 +2550,15 @@
             event.preventDefault();
             const vmId = document.getElementById("editVmIdInput").value;
             const companyName = (document.getElementById("editVmCompanyInput").value || "").trim();
-            const year = document.getElementById("editVmYearInput").value;
-            const seats = document.getElementById("editVmSeatsInput").value;
             const item = (dispatchState.vehicleMaster || []).find(v => v.id === vmId);
             if (!item || !companyName) return;
 
             item.companyName = companyName;
-            item.year = year;
-            item.seats = seats;
 
             await persistDispatchState();
             closeEditVehicleMasterModal();
             renderAll();
-            showToast(`✅ 已更新車行【${companyName}】規格資料！`);
+            showToast(`✅ 已更新車行名稱為【${companyName}】！`);
         };
 
         window.deleteVehicleMasterRow = async function(vmId) {
@@ -2361,31 +2619,14 @@
 
             const vTbody = document.getElementById("vehicleMasterTbody");
             if (vTbody) {
-                const yearOpts = ["一年內", "三年內", "五年內", "十年內"];
-                const seatOpts = ["三排椅", "四排椅", "中巴三排椅", "中巴四排椅", "九人座", "五人座"];
                 if (vList.length === 0) {
-                    vTbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400">尚未建立車行資料，請於上方輸入車行名稱、年份與座位數新增。</td></tr>`;
+                    vTbody.innerHTML = `<tr><td colspan="3" class="py-10 text-center text-slate-400">尚未建立車行資料，請於上方輸入車行名稱新增。</td></tr>`;
                 } else {
-                    vTbody.innerHTML = vList.map((vm, idx) => {
-                        const yearSelectHtml = yearOpts.map(y => `<option value="${y}" ${vm.year === y ? "selected" : ""}>${y}</option>`).join("");
-                        const seatSelectHtml = seatOpts.map(s => `<option value="${s}" ${vm.seats === s ? "selected" : ""}>${s}</option>`).join("");
-                        return `
+                    vTbody.innerHTML = vList.map((vm, idx) => `
                         <tr class="hover:bg-amber-50/40 align-middle">
-                            <td class="py-3 px-4 font-mono font-bold text-slate-500">${String(vList.length - idx).padStart(3, "0")}</td>
-                            <td class="py-3 px-4 font-black text-slate-900">🚌 ${escapeHtml(vm.companyName)}</td>
-                            <td class="py-3 px-4">
-                                <select onchange="updateVehicleMasterInlineField('${vm.id}', 'year', this.value)"
-                                        class="bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-bold text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                                    ${yearSelectHtml}
-                                </select>
-                            </td>
-                            <td class="py-3 px-4">
-                                <select onchange="updateVehicleMasterInlineField('${vm.id}', 'seats', this.value)"
-                                        class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                                    ${seatSelectHtml}
-                                </select>
-                            </td>
-                            <td class="py-3 px-4 text-right">
+                            <td class="py-3 px-4 font-mono font-bold text-slate-500 whitespace-nowrap">${String(vList.length - idx).padStart(3, "0")}</td>
+                            <td class="py-3 px-4 font-black text-slate-900 whitespace-nowrap">🚌 ${escapeHtml(vm.companyName)}</td>
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
                                     <button type="button" onclick="openEditVehicleMasterModal('${vm.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold transition" title="編輯">
                                         <i class="fa-solid fa-pen-to-square mr-1"></i>編輯
@@ -2394,6 +2635,34 @@
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
                                 </div>
+                            </td>
+                        </tr>`).join("");
+                }
+            }
+
+            const lTbody = document.getElementById("leaderMasterTbody");
+            if (lTbody) {
+                if (lList.length === 0) {
+                    lTbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">尚未建立領隊檔案資料，請於上方表單新增領隊。</td></tr>`;
+                } else {
+                    lTbody.innerHTML = lList.map((lm, idx) => {
+                        const age = calculateAgeFromBirthday(lm.birthday);
+                        const birthdayDisplay = lm.birthday
+                            ? `${escapeHtml(lm.birthday)}${age !== null ? ` <span class="px-1.5 py-0.2 rounded bg-purple-100 text-purple-900 font-black">${age} 歲</span>` : ""}`
+                            : "-";
+                        return `
+                        <tr class="hover:bg-purple-50/40 align-middle">
+                            <td class="py-3 px-4 font-mono font-bold text-slate-500 whitespace-nowrap">${String(lList.length - idx).padStart(3, "0")}</td>
+                            <td class="py-3 px-4 font-black text-slate-900 whitespace-nowrap">🚩 ${escapeHtml(lm.name)}</td>
+                            <td class="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(lm.phone || "-")}</td>
+                            <td class="py-3 px-4 text-slate-700 whitespace-nowrap">${escapeHtml(lm.residence || "-")}</td>
+                            <td class="py-3 px-4 whitespace-nowrap">${birthdayDisplay}</td>
+                            <td class="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(lm.idCard || "-")}</td>
+                            <td class="py-3 px-4 text-slate-600">${escapeHtml(lm.note || "-")}</td>
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
+                                <button type="button" onclick="deleteLeaderMasterRow('${lm.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" title="刪除">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
                             </td>
                         </tr>`;
                     }).join("");
