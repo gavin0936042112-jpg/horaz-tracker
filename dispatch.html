@@ -1083,12 +1083,12 @@
                         tourType: String(getCol(row, "團型") || "").trim(),
                         staffNote: String(getCol(row, "員工備註") || "").trim(),
                         vehicleCount: parseVehicleCountFromTourName(tourName),
-                        controller: matchedPd?.controller || ""
+                        controller: matchedPd?.controller || "未指派"
                     });
                 }
 
                 const stEl = document.getElementById("file1ParseStatus");
-                stEl.textContent = `✓ 已解析 ${tempParsedFile1Map.size} 團`;
+                stEl.textContent = `✓ 已解析 ${tempParsedFile1Map.size} 團動態`;
                 stEl.className = "font-black text-emerald-700";
                 refreshDualImportPreview();
             } catch (err) {
@@ -1098,7 +1098,7 @@
             event.target.value = "";
         };
 
-        // 解析檔案 2：團體預計銷售報表（精準抓取各團體區塊上方的「團體代碼」，如 C4，再加總該區段的確認／預訂／逾期人數）
+        // 解析檔案 2：團體預計銷售報表（精準抓取各團體區塊上方的「團體代碼」，如 C4 所在欄位，並加總確認／預訂／逾期人數）
         window.handleImportFile2 = async function(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1107,82 +1107,101 @@
                 tempParsedFile2Map = new Map();
 
                 let currentGroupCode = "";
+                let groupCodeColIdx = -1;
                 let statusColIdx = -1;
                 let paxColIdx = -1;
                 let confirmedColIdx = -1;
                 let reservedColIdx = -1;
                 let overdueColIdx = -1;
 
-                // 1. 先掃描表頭列，定位明細表的「名單狀態 / 狀態」與「人數」欄位索引
+                const isValidGroupCodeToken = (val) => {
+                    const s = String(val || "").trim().toUpperCase();
+                    if (!s) return false;
+                    if (s === "團體代碼" || s === "團體代號" || s === "團號") return false;
+                    if (s.includes("合計") || s.includes("總計") || s.includes("小計") || s.includes("報表")) return false;
+                    return /^[A-Z]{1,4}\d{4,10}[A-Z0-9\-]{0,10}$/.test(s);
+                };
+
+                // 1. 先掃描前 40 列定位：「團體代碼」欄位位置（如 C 欄）以及明細的「名單狀態」與「人數」欄位
                 for (let r = 0; r < Math.min(rows.length, 40); r++) {
-                    const rowStrs = rows[r].map(c => String(c || "").replace(/\s+/g, ""));
+                    const row = rows[r] || [];
+                    const rowStrs = row.map(c => String(c || "").replace(/\s+/g, ""));
+
+                    if (groupCodeColIdx === -1) {
+                        const labelIdx = rowStrs.findIndex(c => c === "團體代碼" || c === "團體代號" || c === "團體代碼:" || c === "團體代碼：");
+                        if (labelIdx !== -1) {
+                            // 若標籤右邊緊鄰就是 C4 的團體代碼值，鎖定該值所在欄位（C 欄 = index 2）；否則鎖定標籤同欄
+                            let foundValCol = -1;
+                            for (let nextC = labelIdx + 1; nextC < Math.min(row.length, labelIdx + 5); nextC++) {
+                                if (isValidGroupCodeToken(row[nextC])) {
+                                    foundValCol = nextC;
+                                    break;
+                                }
+                            }
+                            groupCodeColIdx = foundValCol !== -1 ? foundValCol : labelIdx;
+                        } else {
+                            // 若第 4 列 (index 3) 的 C 欄 (index 2) 直接就是團體代碼（例如 C4 = S260401A）
+                            if (r === 3 && isValidGroupCodeToken(row[2])) {
+                                groupCodeColIdx = 2;
+                            }
+                        }
+                    }
+
                     const stIdx = rowStrs.findIndex(c => c === "名單狀態" || c === "狀態" || c === "報名狀態" || c === "訂單狀態");
                     const pxIdx = rowStrs.findIndex(c => c === "人數" || c === "報名人數" || c === "席次");
+                    if (stIdx !== -1 && pxIdx !== -1) {
+                        statusColIdx = stIdx;
+                        paxColIdx = pxIdx;
+                    }
 
                     const cCol = rowStrs.findIndex(c => c === "確認" || c === "確認人數");
                     const rCol = rowStrs.findIndex(c => c === "預訂" || c === "預定" || c === "預訂人數");
                     const oCol = rowStrs.findIndex(c => c === "逾期" || c === "逾期人數");
-
-                    if (stIdx !== -1 && pxIdx !== -1) {
-                        statusColIdx = stIdx;
-                        paxColIdx = pxIdx;
-                        break;
-                    }
                     if (cCol !== -1 || rCol !== -1 || oCol !== -1) {
                         confirmedColIdx = cCol;
                         reservedColIdx = rCol;
                         overdueColIdx = oCol;
-                        break;
                     }
                 }
 
-                // 驗證並萃取合法的團體代碼（如 S260401A、SP260417A、ST260425A、TW261212A）
-                const cleanAndMatchGroupCode = (val) => {
-                    const s = String(val || "").trim().toUpperCase();
-                    if (!s || s.includes("合計") || s.includes("總計") || s.includes("小計")) return "";
-                    const labeled = s.match(/(?:團體代碼|團體代號)\s*[:：]?\s*([A-Z0-9\-]{5,20})/);
-                    if (labeled) return labeled[1];
-                    const codePattern = s.match(/^([A-Z]{1,4}\d{4,8}[A-Z0-9\-]{0,8})$/);
-                    return codePattern ? codePattern[1] : "";
-                };
-
-                // 2. 逐列掃描：偵測每個團體區塊上方的「團體代碼」（例如 B4="團體代碼"、C4="S260401A"，或 C4 直接為團號）
+                // 2. 逐列掃描所有 300+ 團區塊：只要團體代碼欄（C 欄）出現新團號即切換，並加總該團所有明細
                 for (let r = 0; r < rows.length; r++) {
                     const row = rows[r];
                     if (!row || row.every(c => String(c || "").trim() === "")) continue;
 
-                    let detectedGroupCode = "";
-                    for (let c = 0; c < row.length; c++) {
-                        const cellClean = String(row[c] || "").replace(/\s+/g, "");
-                        if (cellClean === "團體代碼" || cellClean === "團體代號" || cellClean === "團體代碼:" || cellClean === "團體代碼：") {
-                            // 往右尋找緊鄰的非空儲存格（即 C4 的團體代碼值）
-                            for (let nextC = c + 1; nextC < Math.min(row.length, c + 5); nextC++) {
-                                const candidate = String(row[nextC] || "").trim().toUpperCase();
-                                if (candidate && !candidate.includes("團名") && !candidate.includes("出發")) {
-                                    detectedGroupCode = candidate;
-                                    break;
+                    let detectedCode = "";
+
+                    // 優先檢查鎖定的團體代碼欄位（如 C4 所在的 C 欄）
+                    if (groupCodeColIdx !== -1 && isValidGroupCodeToken(row[groupCodeColIdx])) {
+                        detectedCode = String(row[groupCodeColIdx]).trim().toUpperCase();
+                    } else {
+                        // 備援：若該列出現「團體代碼：XXXX」或「團體代碼」標籤相鄰儲存格
+                        for (let c = 0; c < row.length; c++) {
+                            const cellClean = String(row[c] || "").replace(/\s+/g, "");
+                            if (cellClean === "團體代碼" || cellClean === "團體代號" || cellClean === "團體代碼:" || cellClean === "團體代碼：") {
+                                for (let nextC = c + 1; nextC < Math.min(row.length, c + 5); nextC++) {
+                                    if (isValidGroupCodeToken(row[nextC])) {
+                                        detectedCode = String(row[nextC]).trim().toUpperCase();
+                                        if (groupCodeColIdx === -1) groupCodeColIdx = nextC;
+                                        break;
+                                    }
                                 }
+                                if (detectedCode) break;
                             }
-                            if (detectedGroupCode) break;
-                        }
-                        const inlineCode = cleanAndMatchGroupCode(row[c]);
-                        // 僅在非明細列（或位於區段標題列前 5 欄且不是明細表頭）時切換當前團體代碼
-                        if (inlineCode && c <= 4) {
-                            const isDetailRow = statusColIdx !== -1 && String(row[statusColIdx] || "").trim() !== "" &&
-                                ["確認", "預訂", "預定", "逾期", "取消", "候補"].some(k => String(row[statusColIdx] || "").includes(k));
-                            if (!isDetailRow) {
-                                detectedGroupCode = inlineCode;
+                            const labeled = String(row[c] || "").trim().toUpperCase().match(/(?:團體代碼|團體代號)\s*[:：]?\s*([A-Z]{1,4}\d{4,10}[A-Z0-9\-]{0,10})/);
+                            if (labeled) {
+                                detectedCode = labeled[1];
+                                if (groupCodeColIdx === -1) groupCodeColIdx = c;
                                 break;
                             }
                         }
                     }
 
-                    if (detectedGroupCode) {
-                        currentGroupCode = detectedGroupCode;
+                    if (detectedCode) {
+                        currentGroupCode = detectedCode;
                         if (!tempParsedFile2Map.has(currentGroupCode)) {
                             tempParsedFile2Map.set(currentGroupCode, { confirmedPax: 0, reservedPax: 0, overduePax: 0 });
                         }
-                        continue;
                     }
 
                     if (!currentGroupCode) continue;
