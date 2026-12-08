@@ -1111,13 +1111,15 @@
                 let statusColIdx = -1;
                 let paxColIdx = -1;
 
-                // 辨識科威團體代碼格式（例如 S260401A, T260401A, SP260417A, ST260425A, TW261212A 等）
+                // 辨識科威所有團體代碼格式（包含 15 碼交錯代碼如 STWNT02E261101A 及一般 S260401A 等）
                 const isGroupCodePattern = (rawVal) => {
                     const s = String(rawVal || "").replace(/[\s\u3000\r\n]+/g, "").toUpperCase();
-                    if (!s) return false;
+                    if (!s || s.length < 6 || s.length > 22) return false;
                     if (s === "團體代碼" || s === "團體代號" || s === "團號") return false;
                     if (s.includes("合計") || s.includes("總計") || s.includes("小計") || s.includes("報表") || s.includes("名單")) return false;
-                    return /^[A-Z]{1,4}\d{4,8}[A-Z0-9\-]{0,6}$/.test(s);
+                    // 必須以英文字母開頭，且同時包含英文字母與至少 4 個數字（排除純文字與純日期/金額）
+                    const digitCount = (s.match(/\d/g) || []).length;
+                    return /^[A-Z][A-Z0-9\-]{5,21}$/.test(s) && digitCount >= 4;
                 };
 
                 for (let r = 0; r < rows.length; r++) {
@@ -1130,6 +1132,7 @@
                     const gCodeHeaderIdx = cleanCells.findIndex(c => c === "團體代碼" || c === "團體代號");
                     if (gCodeHeaderIdx !== -1) {
                         groupCodeColIdx = gCodeHeaderIdx;
+                        // 先檢查同一列右側儲存格
                         for (let nextC = gCodeHeaderIdx + 1; nextC < Math.min(row.length, gCodeHeaderIdx + 5); nextC++) {
                             if (isGroupCodePattern(row[nextC])) {
                                 currentGroupCode = String(row[nextC]).replace(/[\s\u3000\r\n]+/g, "").toUpperCase();
@@ -1151,7 +1154,7 @@
                         continue;
                     }
 
-                    // 3. 若已鎖定團體代碼欄位（如 C 欄），檢查該欄是否出現新的團體代碼
+                    // 3. 若已鎖定團體代碼欄位（如 C 欄，即 C4 所在直欄），檢查該欄是否出現團體代碼
                     if (groupCodeColIdx !== -1 && isGroupCodePattern(row[groupCodeColIdx])) {
                         currentGroupCode = String(row[groupCodeColIdx]).replace(/[\s\u3000\r\n]+/g, "").toUpperCase();
                         if (!tempParsedFile2Map.has(currentGroupCode)) {
@@ -1160,7 +1163,7 @@
                         continue;
                     }
 
-                    // 備援：若尚未遇到「團體代碼」表頭，直接掃描前 5 欄是否出現團體代碼（例如 C4 直接是 S260401A）
+                    // 備援：若尚未遇到「團體代碼」表頭，直接掃描前 5 欄是否出現團體代碼（例如 C4 直接是 STWNT02E261101A）
                     if (groupCodeColIdx === -1) {
                         for (let c = 0; c < Math.min(row.length, 5); c++) {
                             if (isGroupCodePattern(row[c])) {
