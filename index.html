@@ -5,6 +5,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>何時旅遊 國內產品部｜產品上架與開團追蹤甘特圖中台</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%23ffffff'/%3E%3Cg transform='translate(10,6)'%3E%3Cpath d='M78 44 C94 45 101 51 98 59 C94 70 67 80 39 81 C15 82 2 75 5 64 C7 57 17 51 31 47 L31 53 C21 56 15 60 14 64 C12 71 23 75 41 74 C64 73 86 65 89 57 C91 52 86 49 76 48 Z' fill='%23C79204'/%3E%3Cpath d='M31 27 L83 7 L83 14 L67 20 L67 52 C67 58 63 61 55 62 L52 56 C57 55 59 54 59 50 L59 23 L31 33 Z' fill='%23062D73'/%3E%3Cpath d='M31 35 L40 32 L40 42 L35 45 L35 66 L28 69 L28 52 L23 56 L23 48 Z' fill='%23062D73'/%3E%3Cpath d='M42 34 L55 29 L55 52 L42 57 Z M47 38 L47 50 L51 48 L51 36 Z' fill='%23062D73'/%3E%3Cpath d='M29 73 L43 68 L43 96 L29 102 Z M34 77 L34 94 L39 92 L39 75 Z' fill='%23062D73'/%3E%3Cpath d='M53 60 L60 57 L60 65 L69 61 L69 67 L60 71 L60 77 L72 72 L72 78 L46 88 L46 82 L53 79 L53 73 L46 76 L46 70 L53 67 Z' fill='%23062D73'/%3E%3Cpath d='M60 83 L67 80 L67 98 C67 103 64 106 55 108 L52 102 C57 101 60 100 60 96 Z' fill='%23062D73'/%3E%3Ccircle cx='51' cy='96' r='3.6' fill='%23062D73'/%3E%3C/g%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,8 +56,17 @@
     <div id="authGateOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl border border-slate-200 space-y-6">
             <div class="text-center space-y-2">
-                <div id="authGateIconBox" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center mx-auto shadow-lg">
-                    <i class="fa-solid fa-shield-halved text-2xl"></i>
+                <div id="authGateIconBox" class="w-16 h-16 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-center mx-auto shadow-lg p-1.5">
+                    <svg viewBox="0 0 100 112" class="w-full h-full" aria-label="何時旅遊 LOGO">
+                        <path d="M78 44 C94 45 101 51 98 59 C94 70 67 80 39 81 C15 82 2 75 5 64 C7 57 17 51 31 47 L31 53 C21 56 15 60 14 64 C12 71 23 75 41 74 C64 73 86 65 89 57 C91 52 86 49 76 48 Z" fill="#C79204"/>
+                        <path d="M31 27 L83 7 L83 14 L67 20 L67 52 C67 58 63 61 55 62 L52 56 C57 55 59 54 59 50 L59 23 L31 33 Z" fill="#062D73"/>
+                        <path d="M31 35 L40 32 L40 42 L35 45 L35 66 L28 69 L28 52 L23 56 L23 48 Z" fill="#062D73"/>
+                        <path d="M42 34 L55 29 L55 52 L42 57 Z M47 38 L47 50 L51 48 L51 36 Z" fill="#062D73"/>
+                        <path d="M29 73 L43 68 L43 96 L29 102 Z M34 77 L34 94 L39 92 L39 75 Z" fill="#062D73"/>
+                        <path d="M53 60 L60 57 L60 65 L69 61 L69 67 L60 71 L60 77 L72 72 L72 78 L46 88 L46 82 L53 79 L53 73 L46 76 L46 70 L53 67 Z" fill="#062D73"/>
+                        <path d="M60 83 L67 80 L67 98 C67 103 64 106 55 108 L52 102 C57 101 60 100 60 96 Z" fill="#062D73"/>
+                        <circle cx="51" cy="96" r="3.6" fill="#062D73"/>
+                    </svg>
                 </div>
                 <h1 id="authGateTitle" class="text-xl font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
                 <p id="authGateSubtitle" class="text-xs text-slate-500">內部產品上架與開團追蹤中台・請輸入身分證字號驗證登入</p>
@@ -101,18 +111,27 @@
             <!-- 左側品牌、雲端同步狀態與登入者身分 -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
-                    <div id="headerBrandIconBox" class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0">
-                        <i class="fa-solid fa-compass text-lg"></i>
+                    <div id="headerBrandIconBox" class="w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center shadow-sm shrink-0 p-1">
+                        <svg viewBox="0 0 100 112" class="w-full h-full" aria-label="何時旅遊 LOGO">
+                            <path d="M78 44 C94 45 101 51 98 59 C94 70 67 80 39 81 C15 82 2 75 5 64 C7 57 17 51 31 47 L31 53 C21 56 15 60 14 64 C12 71 23 75 41 74 C64 73 86 65 89 57 C91 52 86 49 76 48 Z" fill="#C79204"/>
+                            <path d="M31 27 L83 7 L83 14 L67 20 L67 52 C67 58 63 61 55 62 L52 56 C57 55 59 54 59 50 L59 23 L31 33 Z" fill="#062D73"/>
+                            <path d="M31 35 L40 32 L40 42 L35 45 L35 66 L28 69 L28 52 L23 56 L23 48 Z" fill="#062D73"/>
+                            <path d="M42 34 L55 29 L55 52 L42 57 Z M47 38 L47 50 L51 48 L51 36 Z" fill="#062D73"/>
+                            <path d="M29 73 L43 68 L43 96 L29 102 Z M34 77 L34 94 L39 92 L39 75 Z" fill="#062D73"/>
+                            <path d="M53 60 L60 57 L60 65 L69 61 L69 67 L60 71 L60 77 L72 72 L72 78 L46 88 L46 82 L53 79 L53 73 L46 76 L46 70 L53 67 Z" fill="#062D73"/>
+                            <path d="M60 83 L67 80 L67 98 C67 103 64 106 55 108 L52 102 C57 101 60 100 60 96 Z" fill="#062D73"/>
+                            <circle cx="51" cy="96" r="3.6" fill="#062D73"/>
+                        </svg>
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span id="headerBrandTitle" class="text-base sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</span>
-                            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                            <span id="headerBrandTitle" class="text-sm sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</span>
+                            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
                                 <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                                 <span id="syncStatusText">連線同步中...</span>
                             </span>
                         </div>
-                        <p id="headerBrandSubtitle" class="text-[11px] text-slate-500">產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台</p>
+                        <p id="headerBrandSubtitle" class="hidden sm:block text-[11px] text-slate-500">產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台</p>
                     </div>
                 </div>
             </div>
@@ -213,7 +232,7 @@
 
                 <!-- 業務模式右側快速按鈕 -->
                 <div id="salesHeaderTools" class="hidden flex flex-wrap items-center gap-2">
-                    <span class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                    <span class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
                         <i class="fa-solid fa-eye mr-1"></i>業務銷售檢視模式（即時同步雲端）
                     </span>
                     <button type="button" id="salesSwitchBackInternalBtn" onclick="switchSalesToInternalMode()" class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
@@ -226,13 +245,14 @@
 
     <!-- ==========================================
          業務專屬銷售行事曆視圖（?view=sales 或業務登入時顯示）
-         上半部：週一至週日銷售月曆 ｜ 下半部：可一鍵複製官網網址清單
+         上半部：週一至週日銷售月曆（手機自動切換圓點+當日展開卡片）
+         下半部：可一鍵複製官網網址清單（手機自動切換單手推廣卡片）
     =========================================== -->
-    <main id="salesPortalMain" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+    <main id="salesPortalMain" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-5 sm:space-y-6">
         <!-- 業務即時統計與全域篩選列 -->
-        <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
-            <div class="xl:col-span-7 flex flex-wrap items-center gap-2.5">
-                <select id="salesStageFilter" onchange="renderSalesPortal()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4 items-center">
+            <div class="xl:col-span-7 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
+                <select id="salesStageFilter" onchange="renderSalesPortal()" class="col-span-2 sm:col-span-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
                     <option value="ALL">全部可銷售／預告行程</option>
                     <option value="UPCOMING_NEW">🔜 新品即將上架預告</option>
                     <option value="UPCOMING_EXTRA">🔥 好評加開上架預告</option>
@@ -245,7 +265,7 @@
                     <option value="黃秀紜">黃秀紜</option>
                 </select>
                 <select id="salesTourTypeFilter" onchange="renderSalesPortal()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
-                    <option value="ALL">全部 12 個團型分類</option>
+                    <option value="ALL">全部 12 個團型</option>
                     <option value="傳統系列">🚌 傳統系列</option>
                     <option value="寵物旅遊">🐾 寵物旅遊</option>
                     <option value="親子企劃">👨‍👩‍👧‍👦 親子企劃</option>
@@ -259,51 +279,52 @@
                     <option value="運動美學">⛰️ 運動美學</option>
                     <option value="活動團型">🎉 活動團型</option>
                 </select>
-                <div class="relative flex-1 min-w-[220px]">
+                <div class="col-span-2 relative flex-1 min-w-[200px]">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     <input type="text" id="salesSearchInput" oninput="renderSalesPortal()" placeholder="搜尋團名、母團團號或團控窗口..." class="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
                 </div>
             </div>
 
-            <div class="xl:col-span-5 grid grid-cols-3 gap-2.5">
-                <div class="bg-white rounded-xl p-3 border border-amber-200 shadow-xs">
-                    <div class="text-[11px] font-medium text-slate-500">🔜 新品即將上架預告</div>
-                    <div class="text-xl font-black text-amber-600 mt-0.5" id="salesStatUpcoming">0</div>
+            <div class="xl:col-span-5 grid grid-cols-3 gap-2 sm:gap-2.5">
+                <div class="bg-white rounded-xl p-2.5 sm:p-3 border border-amber-200 shadow-xs">
+                    <div class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">🔜 新品即將上架</div>
+                    <div class="text-lg sm:text-xl font-black text-amber-600 mt-0.5" id="salesStatUpcoming">0</div>
                 </div>
-                <div class="bg-white rounded-xl p-3 border border-rose-200 shadow-xs">
-                    <div class="text-[11px] font-medium text-slate-500">🔥 好評加開上架預告</div>
-                    <div class="text-xl font-black text-rose-600 mt-0.5" id="salesStatExtra">0</div>
+                <div class="bg-white rounded-xl p-2.5 sm:p-3 border border-rose-200 shadow-xs">
+                    <div class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">🔥 好評加開預告</div>
+                    <div class="text-lg sm:text-xl font-black text-rose-600 mt-0.5" id="salesStatExtra">0</div>
                 </div>
-                <div class="bg-white rounded-xl p-3 border border-emerald-200 shadow-xs">
-                    <div class="text-[11px] font-medium text-slate-500">🚀 已正式上架開賣</div>
-                    <div class="text-xl font-black text-emerald-600 mt-0.5" id="salesStatLaunched">0</div>
+                <div class="bg-white rounded-xl p-2.5 sm:p-3 border border-emerald-200 shadow-xs">
+                    <div class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">🚀 已正式開賣</div>
+                    <div class="text-lg sm:text-xl font-black text-emerald-600 mt-0.5" id="salesStatLaunched">0</div>
                 </div>
             </div>
         </section>
 
         <!-- 上半部：業務銷售月曆（週一至週日：預計上架日 ＋ 正式開團出發日） -->
         <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-amber-50/80 via-white to-emerald-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
-                        <i class="fa-regular fa-calendar-check text-lg"></i>
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 bg-gradient-to-r from-amber-50/80 via-white to-emerald-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-regular fa-calendar-check text-base sm:text-lg"></i>
                     </div>
                     <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-base sm:text-lg font-black text-slate-900">新開與加開行程銷售行事曆（週一至週日）</h2>
-                            <span id="salesMonthSummaryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">本月 0 筆動態</span>
+                        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <h2 class="text-sm sm:text-lg font-black text-slate-900">新開與加開行程銷售行事曆</h2>
+                            <span id="salesMonthSummaryBadge" class="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold bg-amber-100 text-amber-800">本月 0 筆動態</span>
                         </div>
-                        <p class="text-[11px] text-slate-500">同時顯示「🔜 即將上架預告日」與「🚀 已開賣／🔥 熱銷加開出團日」，點擊任一行程可查看詳情與複製官網網址</p>
+                        <p class="hidden sm:block text-[11px] text-slate-500">同時顯示「🔜 即將上架預告日」與「🚀 已開賣／🔥 熱銷加開出團日」，點擊任一行程可查看詳情與複製官網網址</p>
+                        <p class="sm:hidden text-[11px] text-slate-500">點擊月曆日期圓點，下方立即展開當日行程卡片</p>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 gap-1">
-                        <button type="button" onclick="shiftSalesMonth(-1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">
+                <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                    <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 gap-1 w-full sm:w-auto justify-between">
+                        <button type="button" onclick="shiftSalesMonth(-1)" class="px-3 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">
                             <i class="fa-solid fa-chevron-left"></i>
                         </button>
                         <span id="salesCurrentMonthLabel" class="px-3 text-xs sm:text-sm font-black text-slate-900 min-w-[110px] text-center">2026年 12月</span>
-                        <button type="button" onclick="shiftSalesMonth(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">
+                        <button type="button" onclick="shiftSalesMonth(1)" class="px-3 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">
                             <i class="fa-solid fa-chevron-right"></i>
                         </button>
                         <button type="button" onclick="resetSalesMonthToToday()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition">
@@ -314,26 +335,32 @@
             </div>
 
             <!-- 圖例說明 -->
-            <div class="px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="inline-flex items-center gap-1.5 font-bold text-amber-900">
-                        <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-black">🔜 新品即將上架</span>
-                        <span>尚未上架之新行程・預計開賣日</span>
+            <div class="px-4 sm:px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <span class="inline-flex items-center gap-1 font-bold text-amber-900">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block md:hidden"></span>
+                        <span class="hidden md:inline-block px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-black">🔜 新品即將上架</span>
+                        <span class="md:hidden">新品即將上架</span>
+                        <span class="hidden md:inline">尚未上架之新行程・預計開賣日</span>
                     </span>
-                    <span class="inline-flex items-center gap-1.5 font-bold text-rose-900">
-                        <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">🔥 加開預計上架</span>
-                        <span>尚未上架之加開梯次・預計開賣日</span>
+                    <span class="inline-flex items-center gap-1 font-bold text-rose-900">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block md:hidden"></span>
+                        <span class="hidden md:inline-block px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">🔥 加開預計上架</span>
+                        <span class="md:hidden">加開預計上架</span>
+                        <span class="hidden md:inline">尚未上架之加開梯次・預計開賣日</span>
                     </span>
-                    <span class="inline-flex items-center gap-1.5 font-bold text-emerald-900">
-                        <span class="w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-400 inline-block"></span>
-                        <span>綠色卡片：已正式上架開賣之出團日</span>
+                    <span class="inline-flex items-center gap-1 font-bold text-emerald-900">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block md:hidden"></span>
+                        <span class="hidden md:inline-block w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-400"></span>
+                        <span class="md:hidden">已正式開賣出團</span>
+                        <span class="hidden md:inline">綠色卡片：已正式上架開賣之出團日</span>
                     </span>
                 </div>
-                <span class="text-slate-500">今日日期：<strong class="text-rose-600" id="salesTodayHint"></strong></span>
+                <span class="hidden sm:inline text-slate-500">今日日期：<strong class="text-rose-600" id="salesTodayHint"></strong></span>
             </div>
 
             <!-- 週一至週日星期表頭 -->
-            <div class="grid grid-cols-7 bg-slate-100 border-b border-slate-200 text-center text-xs font-black text-slate-700">
+            <div class="grid grid-cols-7 bg-slate-100 border-b border-slate-200 text-center text-[11px] sm:text-xs font-black text-slate-700">
                 <div class="py-2 border-r border-slate-200">週一</div>
                 <div class="py-2 border-r border-slate-200">週二</div>
                 <div class="py-2 border-r border-slate-200">週三</div>
@@ -345,20 +372,27 @@
 
             <!-- 業務月曆網格 -->
             <div id="salesCalendarGrid" class="divide-y divide-slate-200 bg-white"></div>
+
+            <!-- 手機版方案 A：點選日期後於月曆下方直接展開該日完整行程卡片 -->
+            <div id="salesMobileSelectedDayAgenda" class="md:hidden border-t-2 border-amber-200 bg-amber-50/40 p-3.5 space-y-2.5"></div>
         </section>
 
-        <!-- 下半部：可一鍵複製官網網址之業務銷售行程一覽表 -->
+        <!-- 下半部：可一鍵複製官網網址之業務銷售行程一覽表（電腦版表格 ＋ 手機版推廣卡片） -->
         <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 bg-slate-50/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                    <h2 class="text-base font-bold text-slate-900">新開與加開行程總表（可一鍵複製官網連結推廣）</h2>
-                    <span id="salesTableCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">共 0 支行程</span>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">新開與加開行程總表（一鍵複製推廣連結）</h2>
+                    <span id="salesTableCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">共 0 支</span>
                 </div>
-                <span class="text-xs text-slate-500">點擊「📋 複製官網連結」即可直接貼給客人或 LINE 群組推廣</span>
+                <span class="text-[11px] sm:text-xs text-slate-500">點擊「📋 複製官網連結」即可直接貼給客人推廣</span>
             </div>
 
-            <div class="overflow-x-auto">
+            <!-- 手機版單手推廣卡片清單 -->
+            <div id="salesMobileCardsContainer" class="md:hidden divide-y divide-slate-200 bg-white"></div>
+
+            <!-- 電腦版寬表格 -->
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse min-w-[960px]">
                     <thead>
                         <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
@@ -1181,6 +1215,7 @@
         const isSalesUrlMode = new URLSearchParams(window.location.search).get("view") === "sales";
         let salesViewYear = new Date().getFullYear();
         let salesViewMonth = new Date().getMonth() + 1;
+        let salesSelectedMobileDate = formatYMD(new Date());
 
         async function sha256Hex(str) {
             const encoder = new TextEncoder();
@@ -1955,7 +1990,7 @@
                     salesMain?.classList.remove("hidden");
                     if (brandTitle) brandTitle.textContent = "何時旅遊｜新開與加開行程銷售行事曆";
                     if (brandSub) brandSub.textContent = "業務專屬・即時掌握即將上架預告、新開與熱銷加開梯次及官網推廣連結";
-                    if (brandIconBox) brandIconBox.className = "w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-md shrink-0";
+                    if (brandIconBox) brandIconBox.className = "w-11 h-11 rounded-xl bg-white border border-amber-300 flex items-center justify-center shadow-sm shrink-0 p-1";
 
                     if (currentUser.role !== "sales") {
                         switchBackBtn?.classList.remove("hidden");
@@ -1969,7 +2004,7 @@
                     internalMain?.classList.remove("hidden");
                     if (brandTitle) brandTitle.textContent = "何時旅遊 國內產品部";
                     if (brandSub) brandSub.textContent = "產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台";
-                    if (brandIconBox) brandIconBox.className = "w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0";
+                    if (brandIconBox) brandIconBox.className = "w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center shadow-sm shrink-0 p-1";
 
                     const mgrVisible = isManager();
                     [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn].forEach(btn => {
@@ -4449,6 +4484,9 @@
             while (m < 1) { m += 12; y -= 1; }
             salesViewYear = y;
             salesViewMonth = m;
+            const todayStr = formatYMD(new Date());
+            const prefix = `${salesViewYear}-${String(salesViewMonth).padStart(2, "0")}`;
+            salesSelectedMobileDate = todayStr.startsWith(prefix) ? todayStr : `${prefix}-01`;
             renderSalesPortal();
         };
 
@@ -4456,122 +4494,35 @@
             const now = new Date();
             salesViewYear = now.getFullYear();
             salesViewMonth = now.getMonth() + 1;
+            salesSelectedMobileDate = formatYMD(now);
+            renderSalesPortal();
+        };
+
+        window.selectSalesMobileDate = function(ymd) {
+            salesSelectedMobileDate = ymd;
             renderSalesPortal();
         };
 
         window.copySalesWebsiteLink = function(url, tourName) {
-            if (!url) {
-                showToast("此行程尚未生成官網連結（待母團團號編碼完成）");
-                return;
-            }
-            const tempTa = document.createElement("textarea");
-            tempTa.value = url;
-            document.body.appendChild(tempTa);
-            tempTa.select();
-            document.execCommand("copy");
-            document.body.removeChild(tempTa);
-            showToast(`📋 已複製【${tourName}】官網推廣網址！`);
-        };
-
-        function classifyProductForSales(p) {
-            const hasExtra = (Array.isArray(p.extraDates) && p.extraDates.length > 0) || Boolean(p.isExtraBatch) || (p.tourName || "").includes("加開");
-            if (p.status === "PRE_LAUNCH") {
-                return hasExtra ? "UPCOMING_EXTRA" : "UPCOMING_NEW";
-            }
-            return "LAUNCHED";
-        }
-
-        function getFilteredSalesProducts() {
-            const stageFilter = document.getElementById("salesStageFilter")?.value || "ALL";
-            const ctrlFilter = document.getElementById("salesControllerFilter")?.value || "ALL";
-            const typeFilter = document.getElementById("salesTourTypeFilter")?.value || "ALL";
-            const keyword = (document.getElementById("salesSearchInput")?.value || "").trim().toLowerCase();
-
-            return appState.products.filter(p => {
-                const salesCat = classifyProductForSales(p);
-                if (stageFilter === "UPCOMING_NEW" && salesCat !== "UPCOMING_NEW") return false;
-                if (stageFilter === "UPCOMING_EXTRA" && salesCat !== "UPCOMING_EXTRA") return false;
-                if (stageFilter === "LAUNCHED" && salesCat !== "LAUNCHED") return false;
-                if (ctrlFilter !== "ALL" && p.controller !== ctrlFilter) return false;
-                if (typeFilter !== "ALL" && p.tourType !== typeFilter) return false;
-                if (keyword) {
-                    const hay = `${p.motherCode} ${p.tourType} ${p.tourName} ${p.controller}`.toLowerCase();
-                    if (!hay.includes(keyword)) return false;
-                }
-                return true;
-            });
-        }
-
-        window.renderSalesPortal = function() {
-            const todayStr = formatYMD(new Date());
-            const todayHint = document.getElementById("salesTodayHint");
-            if (todayHint) todayHint.textContent = todayStr;
-
-            const monthLabel = document.getElementById("salesCurrentMonthLabel");
-            if (monthLabel) {
-                monthLabel.textContent = `${salesViewYear}年 ${String(salesViewMonth).padStart(2, "0")}月`;
-            }
-
-            // 統計數字（1. 新品即將上架預告、2. 好評加開上架預告、3. 已正式上架開賣）
-            const allUpcomingNew = appState.products.filter(p => classifyProductForSales(p) === "UPCOMING_NEW");
-            const allUpcomingExtra = appState.products.filter(p => classifyProductForSales(p) === "UPCOMING_EXTRA");
-            const allLaunched = appState.products.filter(p => classifyProductForSales(p) === "LAUNCHED");
-
-            const statUp = document.getElementById("salesStatUpcoming");
-            const statEx = document.getElementById("salesStatExtra");
-            const statLa = document.getElementById("salesStatLaunched");
-            if (statUp) statUp.textContent = allUpcomingNew.length;
-            if (statEx) statEx.textContent = allUpcomingExtra.length;
-            if (statLa) statLa.textContent = allLaunched.length;
-
-            const filteredList = getFilteredSalesProducts();
-
-            // 1. 建立每日事件對照表（即將上架日 ＋ 正式開團出發日）
-            const eventsByDate = {};
-            const pushDateEvent = (ymd, evt) => {
-                if (!ymd) return;
-                if (!eventsByDate[ymd]) eventsByDate[ymd] = [];
-                eventsByDate[ymd].push(evt);
-            };
-
-            filteredList.forEach(p => {
-                const salesCat = classifyProductForSales(p);
-
-                if (p.status === "PRE_LAUNCH" && p.launchDate) {
-                    pushDateEvent(p.launchDate, {
-                        prod: p,
-                        kind: salesCat,
-                        label: salesCat === "UPCOMING_EXTRA" ? "🔥 加開預計上架" : "🔜 新品即將上架"
-                    });
-                }
-
-                if (p.status === "LAUNCHED") {
-                    (p.departureDates || []).forEach(depYmd => {
-                        pushDateEvent(depYmd, {
-                            prod: p,
-                            kind: "LAUNCHED",
-                            label: ""
-                        });
-                    });
-                }
-            });
-
-            // 計算本月動態數
-            const monthPrefix = `${salesViewYear}-${String(salesViewMonth).padStart(2, "0")}`;
-            let monthEventCount = 0;
-            Object.keys(eventsByDate).forEach(k => {
-                if (k.startsWith(monthPrefix)) monthEventCount += eventsByDate[k].length;
-            });
-            const summaryBadge = document.getElementById("salesMonthSummaryBadge");
-            if (summaryBadge) summaryBadge.textContent = `本月 ${monthEventCount} 筆上架／出團動態`;
-
-            // 2. 渲染上半部銷售月曆（週一至週日）
+            // 2. 渲染上半部銷售月曆（週一至週日：手機版方案 A 顯示彩色標記圓點；電腦版顯示完整卡片）
             const calGrid = document.getElementById("salesCalendarGrid");
             if (calGrid) {
                 const firstDayOfMonth = new Date(salesViewYear, salesViewMonth - 1, 1);
                 const mondayBasedOffset = (firstDayOfMonth.getDay() + 6) % 7;
                 const daysInMonth = new Date(salesViewYear, salesViewMonth, 0).getDate();
                 const totalWeeks = Math.ceil((mondayBasedOffset + daysInMonth) / 7);
+
+                // 確保手機選中日期落在目前檢視月份（若切換月份且該月首日無事件，自動定位到本月第一筆有事件的日期）
+                if (!salesSelectedMobileDate || !salesSelectedMobileDate.startsWith(monthPrefix)) {
+                    const monthEventDates = Object.keys(eventsByDate).filter(k => k.startsWith(monthPrefix)).sort();
+                    if (todayStr.startsWith(monthPrefix)) {
+                        salesSelectedMobileDate = todayStr;
+                    } else if (monthEventDates.length > 0) {
+                        salesSelectedMobileDate = monthEventDates[0];
+                    } else {
+                        salesSelectedMobileDate = `${monthPrefix}-01`;
+                    }
+                }
 
                 const weekRows = [];
                 for (let w = 0; w < totalWeeks; w++) {
@@ -4581,6 +4532,7 @@
                         const cellYmd = formatYMD(cellDateObj);
                         const isCurrentMonth = (cellDateObj.getMonth() + 1) === salesViewMonth;
                         const isToday = cellYmd === todayStr;
+                        const isMobileSelected = cellYmd === salesSelectedMobileDate;
                         const isWeekend = d === 5 || d === 6;
                         const dayEvents = eventsByDate[cellYmd] || [];
 
@@ -4592,10 +4544,23 @@
                                     ? "bg-slate-50/40"
                                     : "bg-white";
 
+                        const mobileSelectedCls = isMobileSelected
+                            ? "max-md:bg-amber-100/80 max-md:ring-2 max-md:ring-inset max-md:ring-amber-500"
+                            : "";
+
                         const dayNumHtml = isToday
-                            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black">${cellDateObj.getDate()} 今日</span>`
+                            ? `<span class="inline-flex items-center justify-center px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] sm:text-[11px] font-black whitespace-nowrap">${cellDateObj.getDate()}<span class="hidden sm:inline ml-0.5">今日</span></span>`
                             : `<span class="text-xs font-bold ${isCurrentMonth ? (d === 6 ? "text-rose-600" : d === 5 ? "text-indigo-600" : "text-slate-700") : "text-slate-400"}">${cellDateObj.getDate() === 1 ? `${cellDateObj.getMonth() + 1}/1` : cellDateObj.getDate()}</span>`;
 
+                        // 手機版圓點（最多顯示 4 顆彩色圓點 + 超出數量提示）
+                        const dotsHtml = dayEvents.slice(0, 4).map(ev => {
+                            if (ev.kind === "UPCOMING_EXTRA") return `<span class="w-2 h-2 rounded-full bg-rose-600"></span>`;
+                            if (ev.kind === "UPCOMING_NEW") return `<span class="w-2 h-2 rounded-full bg-amber-500"></span>`;
+                            return `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>`;
+                        }).join("");
+                        const extraDotsCount = dayEvents.length > 4 ? `<span class="text-[9px] font-black text-slate-500 leading-none">+${dayEvents.length - 4}</span>` : "";
+
+                        // 電腦版完整卡片列表
                         const chipsHtml = dayEvents.map(ev => {
                             const p = ev.prod;
                             const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
@@ -4622,9 +4587,15 @@
                         }).join("");
 
                         cellsHtml.push(`
-                        <div class="min-h-[125px] p-1.5 border-r border-slate-200 last:border-r-0 flex flex-col gap-1 ${bgCls}">
-                            <div class="flex items-center justify-between px-0.5">${dayNumHtml}</div>
-                            <div class="space-y-1 flex-1">${chipsHtml}</div>
+                        <div onclick="selectSalesMobileDate('${cellYmd}')"
+                             class="min-h-[56px] md:min-h-[125px] p-1 md:p-1.5 border-r border-slate-200 last:border-r-0 flex flex-col items-center md:items-stretch gap-1 cursor-pointer md:cursor-default ${bgCls} ${mobileSelectedCls}">
+                            <div class="flex items-center justify-center md:justify-between w-full px-0.5">${dayNumHtml}</div>
+                            <!-- 手機版方案 A：彩色標記圓點 -->
+                            <div class="flex md:hidden items-center justify-center flex-wrap gap-0.5 min-h-[12px] px-0.5">
+                                ${dotsHtml}${extraDotsCount}
+                            </div>
+                            <!-- 電腦版：完整行程卡片 -->
+                            <div class="hidden md:block space-y-1 flex-1 w-full">${chipsHtml}</div>
                         </div>`);
                     }
                     weekRows.push(`<div class="grid grid-cols-7">${cellsHtml.join("")}</div>`);
@@ -4632,14 +4603,82 @@
                 calGrid.innerHTML = weekRows.join("");
             }
 
-            // 3. 渲染下半部可一鍵複製官網網址之業務銷售行程總表
-            const tbody = document.getElementById("salesItineraryTableBody");
-            const tableBadge = document.getElementById("salesTableCountBadge");
-            if (tableBadge) tableBadge.textContent = `共 ${filteredList.length} 支行程`;
+            // 2.5 渲染手機版方案 A：選中日期的當天行程展開大卡片
+            const mobileAgendaEl = document.getElementById("salesMobileSelectedDayAgenda");
+            if (mobileAgendaEl) {
+                const selectedEvents = eventsByDate[salesSelectedMobileDate] || [];
+                const selDateObj = parseYMD(salesSelectedMobileDate);
+                const weekNames = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+                const selWeekLabel = weekNames[selDateObj.getDay()];
 
-            if (!tbody) return;
+                if (selectedEvents.length === 0) {
+                    mobileAgendaEl.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-slate-800">📌 ${salesSelectedMobileDate}（${selWeekLabel}）</span>
+                            <span class="text-[11px] text-slate-500">無上架或出團排程</span>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 p-3 text-center text-xs text-slate-400">
+                            點擊上方有 🟠 / 🔴 / 🟢 圓點的日期，即可展開當日完整行程與推廣連結
+                        </div>`;
+                } else {
+                    const cardsHtml = selectedEvents.map(ev => {
+                        const p = ev.prod;
+                        const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                        const webUrl = buildOfficialWebsiteUrl(p.motherCode);
+                        let badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-black">🚀 已正式上架開賣</span>`;
+                        let cardBorder = "border-emerald-200";
+                        if (ev.kind === "UPCOMING_EXTRA") {
+                            badgeHtml = `<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-black">🔥 加開預計上架</span>`;
+                            cardBorder = "border-rose-300";
+                        } else if (ev.kind === "UPCOMING_NEW") {
+                            badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[11px] font-black">🔜 新品即將上架</span>`;
+                            cardBorder = "border-amber-300";
+                        }
+
+                        const buttonsRow = webUrl
+                            ? `<div class="grid grid-cols-2 gap-2 pt-1.5">
+                                <a href="${webUrl}" target="_blank" rel="noopener" class="py-2 px-3 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold text-center">
+                                    <i class="fa-solid fa-globe mr-1"></i>開啟官網
+                                </a>
+                                <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(p.tourName)}')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-2xs">
+                                    <i class="fa-regular fa-copy mr-1"></i>複製官網連結
+                                </button>
+                               </div>`
+                            : `<div class="text-[11px] text-slate-400 pt-1">行程籌備上架中・上架後自動產生官網網址</div>`;
+
+                        return `
+                        <div class="bg-white rounded-xl border ${cardBorder} p-3.5 shadow-2xs space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${style.badge}">${style.icon} ${escapeHtml(p.tourType)}</span>
+                                ${badgeHtml}
+                            </div>
+                            <div class="text-sm font-black text-slate-900 leading-snug">${escapeHtml(p.tourName)}</div>
+                            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                                ${p.motherCode ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono font-bold">${escapeHtml(p.motherCode)}</span>` : ""}
+                                <span>負責團控：<strong>${escapeHtml(p.controller)}</strong></span>
+                            </div>
+                            ${buttonsRow}
+                        </div>`;
+                    }).join("");
+
+                    mobileAgendaEl.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-slate-900">📌 ${salesSelectedMobileDate}（${selWeekLabel}）共 ${selectedEvents.length} 筆動態</span>
+                            <span class="text-[11px] font-bold text-amber-800">點擊按鈕一鍵推廣</span>
+                        </div>
+                        <div class="space-y-2.5">${cardsHtml}</div>`;
+                }
+            }
+
+            // 3. 渲染下半部可一鍵複製官網網址之業務銷售行程總表（電腦版表格 ＋ 手機版推廣卡片）
+            const tbody = document.getElementById("salesItineraryTableBody");
+            const mobileCardsBox = document.getElementById("salesMobileCardsContainer");
+            const tableBadge = document.getElementById("salesTableCountBadge");
+            if (tableBadge) tableBadge.textContent = `共 ${filteredList.length} 支`;
+
             if (filteredList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">目前篩選條件下尚無符合的行程。</td></tr>`;
+                if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">目前篩選條件下尚無符合的行程。</td></tr>`;
+                if (mobileCardsBox) mobileCardsBox.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">目前篩選條件下尚無符合的行程。</div>`;
                 return;
             }
 
@@ -4652,6 +4691,63 @@
                 return (b.launchDate || "").localeCompare(a.launchDate || "");
             });
 
+            if (mobileCardsBox) {
+                mobileCardsBox.innerHTML = sortedForTable.map(p => {
+                    const salesCat = classifyProductForSales(p);
+                    const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                    const webUrl = buildOfficialWebsiteUrl(p.motherCode);
+                    const sortedDates = [...(p.departureDates || [])].sort();
+                    const extraSet = new Set(p.extraDates || []);
+
+                    let statusPill = `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-black">🚀 已正式上架開賣</span>`;
+                    if (salesCat === "UPCOMING_EXTRA") {
+                        statusPill = `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-black">🔥 好評加開上架預告</span>`;
+                    } else if (salesCat === "UPCOMING_NEW") {
+                        statusPill = `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-black">🔜 新品即將上架預告</span>`;
+                    }
+
+                    const datesBlock = p.status === "PRE_LAUNCH"
+                        ? `<div class="text-xs font-bold ${salesCat === "UPCOMING_EXTRA" ? "text-rose-700" : "text-amber-800"}">
+                            預計上架日：${escapeHtml(p.launchDate || "待定")}
+                            ${sortedDates.length > 0 ? `<span class="text-slate-500 font-normal">（預計開團：${sortedDates.map(formatMD).join("、")}）</span>` : ""}
+                           </div>`
+                        : `<div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[11px] font-bold text-emerald-800 mr-1">出團梯次：</span>
+                            ${sortedDates.map(d => extraSet.has(d)
+                                ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-black">${formatMD(d)} 🔥加開</span>`
+                                : `<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${formatMD(d)}</span>`
+                            ).join("")}
+                           </div>`;
+
+                    const mobileBtns = webUrl
+                        ? `<div class="grid grid-cols-2 gap-2 pt-1">
+                            <a href="${webUrl}" target="_blank" rel="noopener" class="py-2 px-3 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold text-center">
+                                <i class="fa-solid fa-globe mr-1"></i>開啟官網
+                            </a>
+                            <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(p.tourName)}')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-2xs">
+                                <i class="fa-regular fa-copy mr-1"></i>複製官網連結
+                            </button>
+                           </div>`
+                        : `<div class="text-[11px] text-slate-400">即將上架・官網連結生成中</div>`;
+
+                    return `
+                    <div class="p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${style.badge}">${style.icon} ${escapeHtml(p.tourType)}</span>
+                                ${p.motherCode ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[11px] font-bold">${escapeHtml(p.motherCode)}</span>` : ""}
+                            </div>
+                            ${statusPill}
+                        </div>
+                        <div class="text-sm font-black text-slate-900 leading-snug">${escapeHtml(p.tourName)}</div>
+                        <div class="text-[11px] text-slate-600">負責團控：<strong>${escapeHtml(p.controller)}</strong></div>
+                        ${datesBlock}
+                        ${mobileBtns}
+                    </div>`;
+                }).join("");
+            }
+
+            if (!tbody) return;
             tbody.innerHTML = sortedForTable.map(p => {
                 const salesCat = classifyProductForSales(p);
                 const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
