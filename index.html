@@ -222,6 +222,10 @@
                     <span class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
                         <i class="fa-solid fa-eye mr-1"></i>業務銷售檢視模式（即時同步雲端）
                     </span>
+                    <a id="salesToDispatchBackBtn" href="./dispatch.html" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition">
+                        <i class="fa-solid fa-table-list"></i>
+                        <span>返回開團進度後台</span>
+                    </a>
                     <button type="button" id="salesSwitchBackInternalBtn" onclick="switchSalesToInternalMode()" class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
                         返回產品部中台
                     </button>
@@ -698,26 +702,38 @@
             </div>
 
             <div class="p-6 overflow-y-auto space-y-5 flex-1">
-                <!-- 分享網址複製區 -->
-                <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="text-xs font-bold text-amber-950">🔗 業務專屬分享網址（貼給業務點選並輸入身分證登入）：</div>
-                        <div id="salesShareUrlPreviewText" class="text-[11px] font-mono text-amber-800 truncate mt-0.5"></div>
+                <!-- 分享網址複製區（業務專屬 ＋ OP 專屬） -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex flex-col justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-amber-950">🔗 業務專屬分享網址（貼給業務點選並輸入身分證登入）：</div>
+                            <div id="salesShareUrlPreviewText" class="text-[11px] font-mono text-amber-800 truncate mt-0.5"></div>
+                        </div>
+                        <button type="button" onclick="copySalesShareUrl()" class="w-full py-1.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-2xs transition">
+                            <i class="fa-regular fa-copy mr-1"></i>一鍵複製業務連結
+                        </button>
                     </div>
-                    <button type="button" onclick="copySalesShareUrl()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 shadow-2xs transition">
-                        <i class="fa-regular fa-copy mr-1"></i>一鍵複製連結
-                    </button>
+
+                    <div class="bg-sky-50/80 border border-sky-200 rounded-xl p-3.5 flex flex-col justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-sky-950">🔗 OP 專屬分享網址（貼給 OP 點選並輸入身分證登入）：</div>
+                            <div id="opShareUrlPreviewText" class="text-[11px] font-mono text-sky-800 truncate mt-0.5"></div>
+                        </div>
+                        <button type="button" onclick="copyOpShareUrl()" class="w-full py-1.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-2xs transition">
+                            <i class="fa-regular fa-copy mr-1"></i>一鍵複製 OP 連結
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 角色權限說明卡 -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                     <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950">
                         <div class="font-black">🧭 產品部團控</div>
-                        <div class="text-indigo-700 mt-0.5">可操作中台 SOP 與調度後台（含派車、派領隊、稽核與查看營運數據）。</div>
+                        <div class="text-indigo-700 mt-0.5">可檢視與操作<strong>甘特圖中台</strong>、<strong>業務銷售行事曆</strong>與<strong>開團調度後台</strong>。</div>
                     </div>
                     <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
                         <div class="font-black">👀 OP 人員</div>
-                        <div class="text-sky-700 mt-0.5">可進入調度後台檢視各團開團進度，<strong>自動隱藏所有營運數據統計</strong>。</div>
+                        <div class="text-sky-700 mt-0.5">可檢視<strong>業務銷售行事曆</strong>與<strong>調度後台進度</strong>（自動隱藏營運數據統計）。</div>
                     </div>
                     <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-950">
                         <div class="font-black">💼 業務人員</div>
@@ -1201,29 +1217,8 @@
             { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
         ];
 
-        // 首批業務授權名單（由瀏覽器端動態計算 SHA-256 單向加密指紋，原始碼不含明文個資）
-        const INITIAL_SALES_USERS_META = [
-            { id: "SLS_01", name: "許采原", codeSeq: [81,50,50,51,53,52,48,56,49,54] },
-            { id: "SLS_02", name: "楊安禮", codeSeq: [75,49,50,50,52,54,51,48,48,49] },
-            { id: "SLS_03", name: "蕭詔仁", codeSeq: [77,49,50,50,50,50,56,57,49,52] },
-            { id: "SLS_04", name: "張怡玟", codeSeq: [75,49,50,50,53,55,50,51,56,49] },
-            { id: "SLS_05", name: "王瑞揚", codeSeq: [83,49,50,53,49,49,48,51,55,48] },
-            { id: "SLS_06", name: "張祖銓", codeSeq: [75,49,50,50,56,52,50,49,53,53] },
-            { id: "SLS_07", name: "林柏辰", codeSeq: [75,49,50,50,52,54,50,50,55,51] },
-            { id: "SLS_08", name: "李兆卉", codeSeq: [75,50,50,50,53,51,48,50,48,53] },
-            { id: "SLS_09", name: "黃貫銘", codeSeq: [66,49,50,49,57,56,56,53,50,57] },
-            { id: "SLS_10", name: "楊宜璇", codeSeq: [70,50,50,57,55,48,53,55,51,51] },
-            { id: "SLS_11", name: "楊承翰", codeSeq: [78,49,50,54,53,56,51,52,48,56] },
-            { id: "SLS_12", name: "劉　慈", codeSeq: [65,50,50,55,56,50,50,55,50,55] },
-            { id: "SLS_13", name: "吳佳陵", codeSeq: [70,50,50,53,57,53,55,57,56,50] },
-            { id: "SLS_14", name: "黃子珉", codeSeq: [75,50,50,50,57,48,55,56,50,50] },
-            { id: "SLS_15", name: "張清茹", codeSeq: [70,50,50,56,48,53,48,54,53,57] },
-            { id: "SLS_16", name: "徐雨彤", codeSeq: [75,50,50,51,48,50,55,51,57,54] },
-            { id: "SLS_17", name: "陳宥穎", codeSeq: [75,50,50,51,48,48,55,55,50,51] },
-            { id: "SLS_18", name: "蕭依佳", codeSeq: [78,50,50,53,50,51,48,56,51,57] },
-            { id: "SLS_19", name: "邱翊筑", codeSeq: [75,50,50,50,53,49,56,54,50,57] },
-            { id: "SLS_20", name: "譚　皓", codeSeq: [70,49,51,49,49,51,53,48,55,48] }
-        ];
+        // 首批業務授權名單清空，改由管理員於後台自由新增與刪除異動
+        const INITIAL_SALES_USERS_META = [];
 
         let INITIAL_SALES_USERS_HASHED = [];
         let INITIAL_CORE_USERS_HASHED = [];
@@ -1286,17 +1281,7 @@
                 };
             }));
 
-            INITIAL_SALES_USERS_HASHED = await Promise.all(INITIAL_SALES_USERS_META.map(async s => {
-                const raw = String.fromCharCode(...s.codeSeq);
-                const hash = await sha256Hex(raw);
-                return {
-                    id: s.id,
-                    name: s.name,
-                    role: "sales",
-                    roleLabel: "業務銷售權限",
-                    hash
-                };
-            }));
+            INITIAL_SALES_USERS_HASHED = [];
 
             const disabledSet = new Set(Array.isArray(appState.disabledSalesIds) ? appState.disabledSalesIds : []);
             const customSales = Array.isArray(appState.customSalesUsers) ? appState.customSalesUsers : [];
@@ -1310,14 +1295,11 @@
                     roleLabel: u.role === "op" ? "OP進度檢視權限" : "團控執行權限",
                     isCore: false
                 }));
-            const activeInitialSales = INITIAL_SALES_USERS_HASHED
-                .filter(s => !disabledSet.has(s.id))
-                .map(s => ({ ...s, isCore: false }));
             const activeCustomSales = customSales
                 .filter(s => !disabledSet.has(s.id))
                 .map(s => ({ ...s, role: "sales", roleLabel: "業務銷售權限", isCore: false }));
 
-            hashedUserDirectory = [...activeCore, ...activeCustomStaff, ...activeInitialSales, ...activeCustomSales];
+            hashedUserDirectory = [...activeCore, ...activeCustomStaff, ...activeCustomSales];
             syncControllerSelectOptions();
         };
 
@@ -2026,9 +2008,10 @@
             const brandSub = document.getElementById("headerBrandSubtitle");
             const brandIconBox = document.getElementById("headerBrandIconBox");
             const switchBackBtn = document.getElementById("salesSwitchBackInternalBtn");
+            const salesToDispatchBtn = document.getElementById("salesToDispatchBackBtn");
 
             if (currentUser) {
-                if (isOpUser()) {
+                if (isOpUser() && !isSalesUrlMode) {
                     window.location.href = "./dispatch.html";
                     return;
                 }
@@ -2047,9 +2030,14 @@
                     if (brandSub) brandSub.textContent = "業務專屬・即時掌握即將上架預告、新開與熱銷加開梯次及官網推廣連結";
                     if (brandIconBox) brandIconBox.className = "w-11 h-11 rounded-xl bg-white border border-amber-300 flex items-center justify-center shadow-sm shrink-0 p-1";
 
-                    if (currentUser.role !== "sales") {
+                    if (isOpUser()) {
+                        salesToDispatchBtn?.classList.remove("hidden");
+                        switchBackBtn?.classList.add("hidden");
+                    } else if (currentUser.role === "manager" || currentUser.role === "controller") {
+                        salesToDispatchBtn?.classList.remove("hidden");
                         switchBackBtn?.classList.remove("hidden");
                     } else {
+                        salesToDispatchBtn?.classList.add("hidden");
                         switchBackBtn?.classList.add("hidden");
                     }
                 } else {
@@ -4405,6 +4393,11 @@
             return url.toString();
         }
 
+        function getOpShareFullUrl() {
+            const url = new URL("./dispatch.html", window.location.href);
+            return url.toString();
+        }
+
         window.copySalesShareUrl = function() {
             const shareUrl = getSalesShareFullUrl();
             const tempTa = document.createElement("textarea");
@@ -4416,6 +4409,17 @@
             showToast("🔗 已複製業務專屬分享連結！業務點開後輸入身分證字號即可檢視行事曆");
         };
 
+        window.copyOpShareUrl = function() {
+            const shareUrl = getOpShareFullUrl();
+            const tempTa = document.createElement("textarea");
+            tempTa.value = shareUrl;
+            document.body.appendChild(tempTa);
+            tempTa.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempTa);
+            showToast("🔗 已複製 OP 專屬分享連結（dispatch.html）！OP 點開後輸入身分證即可檢視開團進度");
+        };
+
         window.openSalesAccessModal = function() {
             if (!isManager()) {
                 showToast("僅主管卡卡具備業務名單管控權限！");
@@ -4423,6 +4427,8 @@
             }
             const urlPreview = document.getElementById("salesShareUrlPreviewText");
             if (urlPreview) urlPreview.textContent = getSalesShareFullUrl();
+            const opUrlPreview = document.getElementById("opShareUrlPreviewText");
+            if (opUrlPreview) opUrlPreview.textContent = getOpShareFullUrl();
             renderSalesRosterList();
             document.getElementById("salesAccessModal").classList.remove("hidden");
         };
@@ -4449,10 +4455,9 @@
                 source: "後台新增人員",
                 isCustom: true
             }));
-            const initialSales = INITIAL_SALES_USERS_HASHED.map(u => ({ ...u, source: "首批業務名單", isCustom: false }));
             const addedSales = customSales.map(u => ({ ...u, role: "sales", roleLabel: "業務銷售權限", source: "後台新增業務", isCustom: true }));
 
-            const allRecords = [...coreControllers, ...addedStaff, ...initialSales, ...addedSales];
+            const allRecords = [...coreControllers, ...addedStaff, ...addedSales];
             const filteredRecords = rosterRoleFilterTab === "ALL"
                 ? allRecords
                 : allRecords.filter(u => u.role === rosterRoleFilterTab);
@@ -4528,8 +4533,11 @@
             if (!cleanName || !rawId) return;
 
             const hash = await sha256Hex(rawId);
-            if (hashedUserDirectory.some(u => u.hash === hash)) {
-                showToast("⚠️ 此身分證字號已在授權名單中！");
+            // 僅檢查「同一角色分類下」是否已重複（允許原本在業務名單的人員同時開通團控或 OP 權限）
+            const sameRoleExists = hashedUserDirectory.some(u => u.hash === hash && u.role === selectedRole);
+            if (sameRoleExists) {
+                const roleLabel = selectedRole === "controller" ? "團控" : selectedRole === "op" ? "OP" : "業務";
+                showToast(`⚠️ 此人員已在「${roleLabel}」授權名單中！`);
                 return;
             }
 
@@ -4586,31 +4594,6 @@
             renderSalesRosterList();
             renderAll();
             showToast("已移除該筆人員名單。");
-        };
-
-        window.toggleSalesUserStatus = async function(userId) {
-            if (!isManager()) return;
-            if (!Array.isArray(appState.disabledSalesIds)) appState.disabledSalesIds = [];
-            const idx = appState.disabledSalesIds.indexOf(userId);
-            if (idx === -1) {
-                appState.disabledSalesIds.push(userId);
-            } else {
-                appState.disabledSalesIds.splice(idx, 1);
-            }
-            await buildHashedDirectory();
-            await persistState();
-            renderSalesRosterList();
-            showToast("已更新業務人員存取狀態！");
-        };
-
-        window.deleteCustomSalesUser = async function(userId) {
-            if (!isManager()) return;
-            appState.customSalesUsers = (appState.customSalesUsers || []).filter(u => u.id !== userId);
-            appState.disabledSalesIds = (appState.disabledSalesIds || []).filter(id => id !== userId);
-            await buildHashedDirectory();
-            await persistState();
-            renderSalesRosterList();
-            showToast("已移除該筆新增業務名單。");
         };
 
         window.shiftSalesMonth = function(delta) {
