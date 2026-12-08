@@ -5,7 +5,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>何時旅遊 國內產品部｜產品上架與開團追蹤甘特圖中台</title>
-    <link rel="icon" type="image/png" href="./2026最新何時logo.png">
+    <link rel="icon" type="image/png" href="./2026%E6%9C%80%E6%96%B0%E4%BD%95%E6%99%82logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,7 +57,7 @@
         <div class="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl border border-slate-200 space-y-6">
             <div class="text-center space-y-2">
                 <div id="authGateIconBox" class="w-20 h-20 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-center mx-auto shadow-lg p-1.5 overflow-hidden">
-                    <img src="./2026最新何時logo.png" alt="何時旅遊 LOGO" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/120x120/062D73/C79204?text=HORAZ';">
+                    <img src="./2026%E6%9C%80%E6%96%B0%E4%BD%95%E6%99%82logo.png" alt="何時旅遊 LOGO" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/120x120/062D73/C79204?text=HORAZ';">
                 </div>
                 <h1 id="authGateTitle" class="text-xl font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</h1>
                 <p id="authGateSubtitle" class="text-xs text-slate-500">內部產品上架與開團追蹤中台・請輸入身分證字號驗證登入</p>
@@ -103,7 +103,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
                     <div id="headerBrandIconBox" class="w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center shadow-sm shrink-0 p-1 overflow-hidden">
-                        <img src="./2026最新何時logo.png" alt="何時旅遊 LOGO" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x80/062D73/C79204?text=HORAZ';">
+                        <img src="./2026%E6%9C%80%E6%96%B0%E4%BD%95%E6%99%82logo.png" alt="何時旅遊 LOGO" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x80/062D73/C79204?text=HORAZ';">
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -4486,6 +4486,89 @@
         };
 
         window.copySalesWebsiteLink = function(url, tourName) {
+            if (!url) return;
+            const tempTa = document.createElement("textarea");
+            tempTa.value = url;
+            document.body.appendChild(tempTa);
+            tempTa.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempTa);
+            showToast(`📋 已複製【${tourName}】官網推廣連結！`);
+        };
+
+        function classifyProductForSales(p) {
+            if (p.status === "LAUNCHED") return "LAUNCHED";
+            const isExtra = Boolean(p.isExtraBatch) || (p.tourName || "").includes("加開");
+            return isExtra ? "UPCOMING_EXTRA" : "UPCOMING_NEW";
+        }
+
+        window.renderSalesPortal = function() {
+            const stageFilter = document.getElementById("salesStageFilter")?.value || "ALL";
+            const ctrlFilter = document.getElementById("salesControllerFilter")?.value || "ALL";
+            const typeFilter = document.getElementById("salesTourTypeFilter")?.value || "ALL";
+            const keyword = (document.getElementById("salesSearchInput")?.value || "").trim().toLowerCase();
+
+            const allProducts = appState.products || [];
+            const upcomingNewCount = allProducts.filter(p => classifyProductForSales(p) === "UPCOMING_NEW").length;
+            const upcomingExtraCount = allProducts.filter(p => classifyProductForSales(p) === "UPCOMING_EXTRA").length;
+            const launchedCount = allProducts.filter(p => classifyProductForSales(p) === "LAUNCHED").length;
+
+            const statUpEl = document.getElementById("salesStatUpcoming");
+            const statExEl = document.getElementById("salesStatExtra");
+            const statLaEl = document.getElementById("salesStatLaunched");
+            if (statUpEl) statUpEl.textContent = upcomingNewCount;
+            if (statExEl) statExEl.textContent = upcomingExtraCount;
+            if (statLaEl) statLaEl.textContent = launchedCount;
+
+            const filteredList = allProducts.filter(p => {
+                const cat = classifyProductForSales(p);
+                if (stageFilter !== "ALL" && cat !== stageFilter) return false;
+                if (ctrlFilter !== "ALL" && p.controller !== ctrlFilter) return false;
+                if (typeFilter !== "ALL" && p.tourType !== typeFilter) return false;
+                if (keyword) {
+                    const hay = `${p.motherCode} ${p.tourType} ${p.tourName} ${p.controller}`.toLowerCase();
+                    if (!hay.includes(keyword)) return false;
+                }
+                return true;
+            });
+
+            const todayStr = formatYMD(new Date());
+            const todayHint = document.getElementById("salesTodayHint");
+            if (todayHint) todayHint.textContent = todayStr;
+
+            const monthLabel = document.getElementById("salesCurrentMonthLabel");
+            if (monthLabel) {
+                monthLabel.textContent = `${salesViewYear}年 ${String(salesViewMonth).padStart(2, "0")}月`;
+            }
+
+            const eventsByDate = {};
+            const addEvent = (ymd, evObj) => {
+                if (!ymd) return;
+                if (!eventsByDate[ymd]) eventsByDate[ymd] = [];
+                eventsByDate[ymd].push(evObj);
+            };
+
+            filteredList.forEach(p => {
+                const cat = classifyProductForSales(p);
+                if (cat === "UPCOMING_NEW") {
+                    addEvent(p.launchDate, { prod: p, kind: "UPCOMING_NEW", label: "🔜 新品即將上架" });
+                } else if (cat === "UPCOMING_EXTRA") {
+                    addEvent(p.launchDate, { prod: p, kind: "UPCOMING_EXTRA", label: "🔥 加開預計上架" });
+                } else {
+                    (p.departureDates || []).forEach(d => {
+                        addEvent(d, { prod: p, kind: "LAUNCHED", label: "" });
+                    });
+                }
+            });
+
+            const monthPrefix = `${salesViewYear}-${String(salesViewMonth).padStart(2, "0")}`;
+            let monthEventCount = 0;
+            Object.keys(eventsByDate).forEach(k => {
+                if (k.startsWith(monthPrefix)) monthEventCount += eventsByDate[k].length;
+            });
+            const summaryBadge = document.getElementById("salesMonthSummaryBadge");
+            if (summaryBadge) summaryBadge.textContent = `本月 ${monthEventCount} 筆動態`;
+
             // 2. 渲染上半部銷售月曆（週一至週日：手機版方案 A 顯示彩色標記圓點；電腦版顯示完整卡片）
             const calGrid = document.getElementById("salesCalendarGrid");
             if (calGrid) {
