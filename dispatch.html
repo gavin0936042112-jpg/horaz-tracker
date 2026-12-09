@@ -533,7 +533,7 @@
                     <button type="button" id="subTabBtn_LEADERS" onclick="switchMasterSubTab('LEADERS')"
                             class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-flag text-purple-600"></i>
-                        <span>🚩 領隊檔案 DATA（姓名／電話／居住地／生日年齡／身分證）</span>
+                        <span>🚩 領隊檔案 DATA（姓名／電話／居住地址／衣服尺寸／生日年齡／身分證）</span>
                         <span id="subTabCount_LEADERS" class="px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 text-[11px]">0</span>
                     </button>
                 </div>
@@ -634,8 +634,22 @@
                             <input type="text" id="lmPhoneInput" placeholder="0912-345-678" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">居住地</label>
-                            <input type="text" id="lmResidenceInput" placeholder="例如：台北市中山區" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                            <label class="block font-bold text-slate-700 mb-1">居住地址</label>
+                            <input type="text" id="lmResidenceInput" placeholder="例如：新北市三重區..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-indigo-900 mb-1">衣服尺寸</label>
+                            <select id="lmShirtSizeInput" class="w-full bg-indigo-50/40 focus:bg-white border border-indigo-300 rounded-xl px-3 py-2 font-bold">
+                                <option value="">-- 選擇尺寸 --</option>
+                                <option value="XS">XS</option>
+                                <option value="S">S</option>
+                                <option value="M">M</option>
+                                <option value="L">L</option>
+                                <option value="XL">XL</option>
+                                <option value="2XL">2XL</option>
+                                <option value="3XL">3XL</option>
+                                <option value="4XL">4XL</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">生日（自動算年齡）</label>
@@ -720,7 +734,7 @@
                 <!-- 領隊主檔表格 -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="table-scroll overflow-x-auto">
-                        <table class="w-full text-left border-collapse min-w-[1960px] text-xs">
+                        <table class="w-full text-left border-collapse min-w-[2180px] text-xs">
                             <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                                 <tr>
                                     <th class="py-3 px-3 w-16">編號</th>
@@ -735,7 +749,9 @@
                                     <th class="py-3 px-3 w-32">預計下一階段考核</th>
                                     <th class="py-3 px-3 w-52">已通過主題標籤</th>
                                     <th class="py-3 px-3 w-56">業務客指定明細</th>
-                                    <th class="py-3 px-3 w-32">電話／居住地</th>
+                                    <th class="py-3 px-3 w-32">電話</th>
+                                    <th class="py-3 px-3 w-52">居住地址</th>
+                                    <th class="py-3 px-3 w-24 text-center text-indigo-950 bg-indigo-50/70">衣服尺寸</th>
                                     <th class="py-3 px-3 w-28">生日（年齡）</th>
                                     <th class="py-3 px-3 w-28">身分證</th>
                                     <th class="py-3 px-3 w-56 bg-emerald-50/70 text-emerald-950">領隊帳戶資訊（銀行／分行／戶名／帳號）</th>
@@ -951,15 +967,31 @@
                         </select>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">電話</label>
                         <input type="text" id="editLmPhone" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
                     </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">居住地</label>
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">居住地址</label>
                         <input type="text" id="editLmResidence" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
                     </div>
+                    <div>
+                        <label class="block font-bold text-indigo-900 mb-1">衣服尺寸</label>
+                        <select id="editLmShirtSize" class="w-full bg-indigo-50/40 focus:bg-white border border-indigo-300 rounded-xl px-3 py-2 font-bold">
+                            <option value="">-- 未填 --</option>
+                            <option value="XS">XS</option>
+                            <option value="S">S</option>
+                            <option value="M">M</option>
+                            <option value="L">L</option>
+                            <option value="XL">XL</option>
+                            <option value="2XL">2XL</option>
+                            <option value="3XL">3XL</option>
+                            <option value="4XL">4XL</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">生日</label>
                         <input type="date" id="editLmBirthday" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
@@ -4112,7 +4144,7 @@
                 }
 
                 if (filtered.length === 0) {
-                    lTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 17 : 18}" class="py-10 text-center text-slate-400">目前沒有符合條件的領隊檔案 DATA，請上方新增或使用 Excel / CSV 匯入。</td></tr>`;
+                    lTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 19 : 20}" class="py-10 text-center text-slate-400">目前沒有符合條件的領隊檔案 DATA，請上方新增或使用 Excel / CSV 匯入。</td></tr>`;
                 } else {
                     lTbody.innerHTML = filtered.map(({ lm, idx }) => {
                         const age = calculateAgeFromBirthday(lm.birthday);
@@ -4162,10 +4194,9 @@
                             <td class="py-3 px-3 font-mono text-sky-800 font-bold whitespace-nowrap">${escapeHtml(lm.nextAssessmentDate || "-")}</td>
                             <td class="py-3 px-3">${tagsHtml}</td>
                             <td class="py-3 px-3">${detailsHtml}</td>
-                            <td class="py-3 px-3 text-slate-700 whitespace-nowrap">
-                                <div class="font-mono font-semibold">${escapeHtml(lm.phone || "-")}</div>
-                                <div class="text-[11px] text-slate-500">${escapeHtml(lm.residence || "")}</div>
-                            </td>
+                            <td class="py-3 px-3 font-mono font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(lm.phone || "-")}</td>
+                            <td class="py-3 px-3 text-slate-700 max-w-[220px] break-words leading-snug">${escapeHtml(lm.residence || "-")}</td>
+                            <td class="py-3 px-3 text-center bg-indigo-50/30 whitespace-nowrap">${lm.shirtSize ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-200 font-black text-[11px]">${escapeHtml(lm.shirtSize)}</span>` : `<span class="text-slate-400">-</span>`}</td>
                             <td class="py-3 px-3 font-mono text-slate-700 whitespace-nowrap">${birthdayAgeDisplay}</td>
                             <td class="py-3 px-3 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(lm.idCard || lm.idNumber || "-")}</td>
                             <td class="py-3 px-3 bg-emerald-50/30 whitespace-nowrap">
@@ -4268,6 +4299,7 @@
             const nickname = (document.getElementById("lmNicknameInput")?.value || "").trim();
             const phone = (document.getElementById("lmPhoneInput").value || "").trim();
             const residence = (document.getElementById("lmResidenceInput").value || "").trim();
+            const shirtSize = (document.getElementById("lmShirtSizeInput")?.value || "").trim().toUpperCase();
             const birthday = (document.getElementById("lmBirthdayInput").value || "").trim();
             const idCard = (document.getElementById("lmIdCardInput").value || "").trim().toUpperCase();
             const currentLevel = (document.getElementById("lmLevelInput")?.value || "C").toUpperCase();
@@ -4290,6 +4322,7 @@
                 nickname,
                 phone,
                 residence,
+                shirtSize,
                 birthday,
                 idCard,
                 idNumber: idCard,
@@ -4310,7 +4343,7 @@
                 statusNote: note
             });
 
-            ["lmNameInput", "lmNicknameInput", "lmPhoneInput", "lmResidenceInput", "lmBirthdayInput", "lmIdCardInput", "lmPassedDateInput", "lmNextAssessmentInput", "lmThemeTagsInput", "lmDesignatedDetailsInput", "lmNoteInput", "lmBankNameInput", "lmBankBranchInput", "lmAccountNameInput", "lmAccountNumberInput"].forEach(elId => {
+            ["lmNameInput", "lmNicknameInput", "lmPhoneInput", "lmResidenceInput", "lmShirtSizeInput", "lmBirthdayInput", "lmIdCardInput", "lmPassedDateInput", "lmNextAssessmentInput", "lmThemeTagsInput", "lmDesignatedDetailsInput", "lmNoteInput", "lmBankNameInput", "lmBankBranchInput", "lmAccountNameInput", "lmAccountNumberInput"].forEach(elId => {
                 const el = document.getElementById(elId);
                 if (el) el.value = "";
             });
@@ -4343,6 +4376,7 @@
             document.getElementById("editLmAccessEnabled").value = (lm.accessEnabled !== false) ? "true" : "false";
             document.getElementById("editLmPhone").value = lm.phone || "";
             document.getElementById("editLmResidence").value = lm.residence || "";
+            if (document.getElementById("editLmShirtSize")) document.getElementById("editLmShirtSize").value = (lm.shirtSize || "").toUpperCase();
             document.getElementById("editLmBirthday").value = lm.birthday || "";
             document.getElementById("editLmLevel").value = (lm.currentLevel || "C").toUpperCase();
             document.getElementById("editLmStability").value = lm.stability || "出團穩定無重大疏失";
@@ -4383,6 +4417,7 @@
             lm.accessEnabled = document.getElementById("editLmAccessEnabled").value === "true";
             lm.phone = (document.getElementById("editLmPhone").value || "").trim();
             lm.residence = (document.getElementById("editLmResidence").value || "").trim();
+            lm.shirtSize = (document.getElementById("editLmShirtSize")?.value || "").trim().toUpperCase();
             lm.birthday = (document.getElementById("editLmBirthday").value || "").trim();
             lm.currentLevel = (document.getElementById("editLmLevel").value || "C").toUpperCase();
             lm.stability = (document.getElementById("editLmStability").value || "").trim() || "出團穩定無重大疏失";
@@ -4418,13 +4453,13 @@
         // ==========================================
         window.downloadLeaderImportTemplateCSV = function() {
             const headers = [
-                "領隊姓名", "領隊綽號", "身分證字號", "電話", "居住地", "生日",
+                "領隊姓名", "領隊綽號", "身分證字號", "電話", "居住地址", "衣服尺寸", "生日",
                 "銀行名稱", "分行名稱", "戶名", "帳號",
                 "目前職級", "系統權限", "出團穩定度", "主題專長數", "業務指定數",
                 "本級通過日期", "預計下一階段考核", "已通過主題標籤", "業務客指定明細", "備註"
             ];
             const sampleRow = [
-                "王小明", "小明哥", "A123456789", "0912-345-678", "台北市中山區", "1990-05-12",
+                "王小明", "小明哥", "A123456789", "0912-345-678", "新北市三重區重新路一段100號", "L", "1990-05-12",
                 "822 中國信託", "敦南分行", "王小明", "123456789012",
                 "A", "啟用", "出團穩定無重大疏失", "3", "3",
                 "2026-11-10", "2027-05-10", "寵物旅遊、緩慢時光、親子企劃", "2026/10/15 苗栗寵物團(業務張小姐指定); 2026/11/02 花東三日(全團指定)", "山岳與寵物線主力"
@@ -4460,7 +4495,8 @@
                 const idxNick = findIdx("領隊綽號", "綽號", "暱稱");
                 const idxId = findIdx("身分證");
                 const idxPhone = findIdx("電話", "手機");
-                const idxRes = findIdx("居住地", "居住", "縣市");
+                const idxRes = findIdx("居住地址", "居住地", "地址", "居住");
+                const idxShirt = findIdx("衣服尺寸", "制服尺寸", "尺寸");
                 const idxBirth = findIdx("生日", "出生");
                 const idxLevel = findIdx("職級", "等級");
                 const idxAccess = findIdx("權限", "狀態");
@@ -4524,6 +4560,7 @@
                         idNumber: idCard || existing?.idNumber || "",
                         phone: phone || existing?.phone || "",
                         residence: residence || existing?.residence || "",
+                        shirtSize: (idxShirt >= 0 ? String(row[idxShirt] || "").trim().toUpperCase() : "") || existing?.shirtSize || "",
                         birthday: birthday || existing?.birthday || "",
                         bankName: (idxBankName >= 0 ? String(row[idxBankName] || "").trim() : "") || existing?.bankName || "",
                         bankBranch: (idxBankBranch >= 0 ? String(row[idxBankBranch] || "").trim() : "") || existing?.bankBranch || "",
