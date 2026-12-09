@@ -721,6 +721,9 @@
                     </div>
                 </form>
 
+                <!-- 領隊職級樞紐（S / A / B / C 人數統計與一鍵篩選） -->
+                <div id="lmLevelPivotBar" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs"></div>
+
                 <!-- 領隊名單搜尋篩選列 -->
                 <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div class="flex flex-wrap items-center gap-2">
@@ -729,6 +732,13 @@
                             <input type="text" id="lmSearchInput" oninput="renderMasterDataPage()" placeholder="搜尋姓名、綽號、身分證或主題標籤..."
                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-1.5 text-xs">
                         </div>
+                        <select id="lmLevelFilter" onchange="renderMasterDataPage()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700">
+                            <option value="ALL">全部職級（S→A→B→C）</option>
+                            <option value="S">S 級</option>
+                            <option value="A">A 級</option>
+                            <option value="B">B 級</option>
+                            <option value="C">C 級</option>
+                        </select>
                         <select id="lmAccessFilter" onchange="renderMasterDataPage()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700">
                             <option value="ALL">全部權限狀態</option>
                             <option value="ENABLED">✅ 系統權限啟用中</option>
@@ -832,13 +842,18 @@
                     </div>
 
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">選擇要派團的團體（當日／進行中）</label>
-                        <select id="dcTargetGroupSelect" onchange="renderDispatchCalendarDayDetail()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
-                            <option value="">-- 請先選擇團體 --</option>
-                        </select>
+                        <label class="block font-bold text-slate-700 mb-1">輸入或選擇要派團的團體代碼（團號）</label>
+                        <input type="text" id="dcTargetGroupSelect" list="dcGroupCodeDatalist" oninput="renderDispatchCalendarDayDetail()" onchange="renderDispatchCalendarDayDetail()"
+                               placeholder="直接輸入團號（例如：STWNTO2E261210A）或點選帶入..."
+                               class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-black uppercase text-slate-900">
+                        <datalist id="dcGroupCodeDatalist"></datalist>
+                        <div id="dcMatchedGroupSummary" class="mt-1 text-[11px] font-bold text-indigo-800 truncate"></div>
                     </div>
 
-                    <div id="dcDayLeadersList" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
+                    <!-- 領隊職級樞紐（S / A / B / C 篩選） -->
+                    <div id="dcLevelPivotBar" class="flex flex-wrap items-center gap-1.5 pt-1"></div>
+
+                    <div id="dcDayLeadersList" class="space-y-2 max-h-[480px] overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </section>
@@ -4210,10 +4225,45 @@
             const countHint = document.getElementById("lmFilteredCountHint");
             if (lTbody) {
                 const kw = (document.getElementById("lmSearchInput")?.value || "").trim().toLowerCase();
+                const lvlFilter = (document.getElementById("lmLevelFilter")?.value || "ALL").toUpperCase();
                 const accFilter = document.getElementById("lmAccessFilter")?.value || "ALL";
 
-                const indexed = lList.map((lm, idx) => ({ lm, idx }));
+                const lvlCounts = { S: 0, A: 0, B: 0, C: 0 };
+                lList.forEach(item => {
+                    const lv = String(item.currentLevel || "C").toUpperCase();
+                    if (lvlCounts[lv] !== undefined) lvlCounts[lv]++;
+                    else lvlCounts.C++;
+                });
+
+                const pivotBar = document.getElementById("lmLevelPivotBar");
+                if (pivotBar) {
+                    const pivotItems = [
+                        { key: "ALL", label: "全部領隊", count: lList.length, cls: lvlFilter === "ALL" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-800 border-slate-200 hover:border-slate-400" },
+                        { key: "S", label: "S 級", count: lvlCounts.S, cls: lvlFilter === "S" ? "bg-amber-500 text-white border-amber-600" : "bg-amber-50/70 text-amber-950 border-amber-300 hover:bg-amber-100" },
+                        { key: "A", label: "A 級", count: lvlCounts.A, cls: lvlFilter === "A" ? "bg-sky-600 text-white border-sky-700" : "bg-sky-50/70 text-sky-950 border-sky-300 hover:bg-sky-100" },
+                        { key: "B", label: "B 級", count: lvlCounts.B, cls: lvlFilter === "B" ? "bg-slate-700 text-white border-slate-800" : "bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200" },
+                        { key: "C", label: "C 級", count: lvlCounts.C, cls: lvlFilter === "C" ? "bg-slate-600 text-white border-slate-700" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100" }
+                    ];
+                    pivotBar.innerHTML = pivotItems.map(p => `
+                        <button type="button" onclick="selectLeaderMasterLevelPivot('${p.key}')"
+                                class="p-2.5 rounded-xl border ${p.cls} flex items-center justify-between transition shadow-2xs">
+                            <span class="font-black">${p.label}</span>
+                            <span class="font-mono font-black">${p.count} 位</span>
+                        </button>
+                    `).join("");
+                }
+
+                const indexed = lList
+                    .map((lm, idx) => ({ lm, idx }))
+                    .sort((a, b) => {
+                        const rDiff = getLevelRankOrder(a.lm.currentLevel) - getLevelRankOrder(b.lm.currentLevel);
+                        if (rDiff !== 0) return rDiff;
+                        return a.idx - b.idx;
+                    });
+
                 const filtered = indexed.filter(({ lm }) => {
+                    const lv = String(lm.currentLevel || "C").toUpperCase();
+                    if (lvlFilter !== "ALL" && lv !== lvlFilter) return false;
                     const isEnabled = lm.accessEnabled !== false;
                     if (accFilter === "ENABLED" && !isEnabled) return false;
                     if (accFilter === "DISABLED" && isEnabled) return false;
@@ -4377,6 +4427,12 @@
                 .map(s => s.trim())
                 .filter(Boolean);
         }
+
+        window.selectLeaderMasterLevelPivot = function(levelKey) {
+            const sel = document.getElementById("lmLevelFilter");
+            if (sel) sel.value = levelKey;
+            renderMasterDataPage();
+        };
 
         window.handleAddLeaderMaster = async function(event) {
             event.preventDefault();
@@ -4842,7 +4898,15 @@
             renderDispatchCalendarPage();
         };
 
-        function getLeaderUnavailableSet(leaderRecord) {
+                function getLevelRankOrder(level) {
+            const lvl = String(level || "C").trim().toUpperCase();
+            if (lvl === "S") return 1;
+            if (lvl === "A") return 2;
+            if (lvl === "B") return 3;
+            return 4;
+        }
+
+function getLeaderUnavailableSet(leaderRecord) {
             const map = dispatchState.leaderUnavailableDates || {};
             const keys = [leaderRecord?.id, leaderRecord?.idCard, leaderRecord?.idNumber, leaderRecord?.name].filter(Boolean);
             const set = new Set();
@@ -4966,19 +5030,27 @@
             renderDispatchCalendarPage();
         };
 
+        let dcLevelPivotFilter = "ALL";
+
+        window.setDcLevelPivotFilter = function(lvl) {
+            dcLevelPivotFilter = lvl;
+            renderDispatchCalendarDayDetail();
+        };
+
         function syncDispatchCalendarGroupSelect() {
-            const sel = document.getElementById("dcTargetGroupSelect");
-            if (!sel) return;
-            const prevVal = sel.value;
+            const inp = document.getElementById("dcTargetGroupSelect");
+            const dl = document.getElementById("dcGroupCodeDatalist");
+            if (!inp || !dl) return;
             const activeGroups = (dispatchState.groups || []).filter(g => !g.isCancelled);
             const exactDayGroups = activeGroups.filter(g => g.departureDate === dcSelectedYmd);
-            const listToShow = exactDayGroups.length > 0 ? exactDayGroups : activeGroups;
+            const orderedGroups = [...exactDayGroups, ...activeGroups.filter(g => g.departureDate !== dcSelectedYmd)];
 
-            sel.innerHTML = `<option value="">-- 請選擇要派團的團體（共 ${listToShow.length} 團）--</option>` +
-                listToShow.map(g => `<option value="${escapeHtml(g.groupCode)}" ${prevVal === g.groupCode ? "selected" : ""}>${escapeHtml(g.departureDate)}｜${escapeHtml(g.groupCode)}｜${escapeHtml(g.tourName)}</option>`).join("");
+            dl.innerHTML = orderedGroups.map(g =>
+                `<option value="${escapeHtml(g.groupCode)}">${escapeHtml(g.departureDate)}｜${escapeHtml(g.tourName)}</option>`
+            ).join("");
 
-            if (!sel.value && exactDayGroups.length > 0) {
-                sel.value = exactDayGroups[0].groupCode;
+            if (!String(inp.value || "").trim() && exactDayGroups.length > 0) {
+                inp.value = exactDayGroups[0].groupCode;
             }
         }
 
@@ -4986,13 +5058,66 @@
             const titleEl = document.getElementById("dcSelectedDateTitle");
             const freeBadge = document.getElementById("dcSelectedDateFreeBadge");
             const listEl = document.getElementById("dcDayLeadersList");
+            const summaryEl = document.getElementById("dcMatchedGroupSummary");
             if (!listEl) return;
 
             if (titleEl) titleEl.textContent = `${dcSelectedYmd} 領隊檔期總覽`;
 
-            const leaders = (dispatchState.leaderMaster || []).filter(l => l.accessEnabled !== false);
-            const selectedGroupCode = (document.getElementById("dcTargetGroupSelect")?.value || "").trim().toUpperCase();
-            const targetGroup = (dispatchState.groups || []).find(g => g.groupCode.toUpperCase() === selectedGroupCode) || null;
+            const allActiveLeaders = (dispatchState.leaderMaster || [])
+                .filter(l => l.accessEnabled !== false)
+                .map((l, idx) => ({ l, idx }))
+                .sort((a, b) => {
+                    const rDiff = getLevelRankOrder(a.l.currentLevel) - getLevelRankOrder(b.l.currentLevel);
+                    if (rDiff !== 0) return rDiff;
+                    return a.idx - b.idx;
+                })
+                .map(x => x.l);
+
+            const lvlCounts = { S: 0, A: 0, B: 0, C: 0 };
+            allActiveLeaders.forEach(l => {
+                const lv = String(l.currentLevel || "C").toUpperCase();
+                if (lvlCounts[lv] !== undefined) lvlCounts[lv]++;
+                else lvlCounts.C++;
+            });
+
+            const pivotEl = document.getElementById("dcLevelPivotBar");
+            if (pivotEl) {
+                const items = [
+                    { key: "ALL", label: `全部(${allActiveLeaders.length})` },
+                    { key: "S", label: `S級(${lvlCounts.S})` },
+                    { key: "A", label: `A級(${lvlCounts.A})` },
+                    { key: "B", label: `B級(${lvlCounts.B})` },
+                    { key: "C", label: `C級(${lvlCounts.C})` }
+                ];
+                pivotEl.innerHTML = items.map(it => {
+                    const active = dcLevelPivotFilter === it.key;
+                    return `<button type="button" onclick="setDcLevelPivotFilter('${it.key}')"
+                                    class="px-2.5 py-1 rounded-lg border text-[11px] font-black transition ${active ? "bg-purple-600 text-white border-purple-700" : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"}">
+                                ${it.label}
+                            </button>`;
+                }).join("");
+            }
+
+            const leaders = dcLevelPivotFilter === "ALL"
+                ? allActiveLeaders
+                : allActiveLeaders.filter(l => String(l.currentLevel || "C").toUpperCase() === dcLevelPivotFilter);
+
+            const rawInputCode = (document.getElementById("dcTargetGroupSelect")?.value || "").trim().toUpperCase();
+            const extractedCode = rawInputCode.split(/[｜|\s]/)[0].trim();
+            const targetGroup = (dispatchState.groups || []).find(g => g.groupCode.toUpperCase() === extractedCode) || null;
+
+            if (summaryEl) {
+                if (targetGroup) {
+                    summaryEl.className = "mt-1 text-[11px] font-bold text-emerald-800 truncate";
+                    summaryEl.textContent = `✓ 已帶入：${targetGroup.departureDate || ""}｜${targetGroup.tourName}`;
+                } else if (extractedCode) {
+                    summaryEl.className = "mt-1 text-[11px] font-bold text-rose-600 truncate";
+                    summaryEl.textContent = `⚠️ 查無此團號「${extractedCode}」，請確認團號是否正確`;
+                } else {
+                    summaryEl.className = "mt-1 text-[11px] text-slate-400 truncate";
+                    summaryEl.textContent = "輸入團號後可直接於下方對有空領隊發起徵詢或派定";
+                }
+            }
 
             let freeCount = 0;
             const rowsHtml = leaders.map(l => {
