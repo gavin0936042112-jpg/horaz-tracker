@@ -329,7 +329,7 @@
                 </div>
 
                 <div class="table-scroll overflow-x-auto max-h-[650px] overflow-y-auto">
-                    <table class="w-full text-left border-collapse min-w-[2470px] text-xs">
+                    <table class="w-full text-left border-collapse min-w-[2310px] text-xs">
                         <thead class="sticky top-0 z-20 bg-slate-100 border-b border-slate-300 text-slate-700 font-bold whitespace-nowrap">
                             <tr>
                                 <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 border-r border-slate-200 w-[86px] min-w-[86px] max-w-[86px] text-center whitespace-nowrap">團控人員</th>
@@ -340,7 +340,6 @@
                                 <th class="py-3 px-3 w-20 text-center bg-amber-50/80 whitespace-nowrap">車輛數</th>
                                 <th class="py-3 px-3 w-36 bg-amber-50/80 whitespace-nowrap">🚌 車輛調度</th>
                                 <th class="py-3 px-3 w-36 bg-purple-50/80 whitespace-nowrap">🚩 領隊調度</th>
-                                <th class="py-3 px-3 w-40 bg-orange-50/80 text-orange-950 whitespace-nowrap">⏳ 徵詢中（待回覆）</th>
                                 <th class="py-3 px-3 w-36 text-center bg-indigo-50/80 text-indigo-950 whitespace-nowrap">📋 作業稽核 (簽核鎖定)</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-sky-900 whitespace-nowrap">確認</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-amber-800 whitespace-nowrap">預訂</th>
@@ -2502,7 +2501,12 @@
                             </select>
                         </div>` : ""}
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">領隊資訊（姓名／綽號／聯絡方式）</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[11px] font-bold text-slate-600">領隊資訊（姓名／綽號／聯絡方式）</label>
+                                <button type="button" onclick="clearLeaderDispatchSlot(${i})" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black transition">
+                                    <i class="fa-solid fa-xmark mr-0.5"></i>取消此車領隊／徵詢
+                                </button>
+                            </div>
                             <input type="text" id="qaDispatchSlot_${i}" value="${escapeHtml(prefillText)}"
                                    placeholder="例如：王小明（小明哥・0912-345-678）"
                                    class="w-full bg-white border border-purple-300 rounded-lg px-3 py-2 font-bold text-slate-900">
@@ -2525,6 +2529,14 @@
             } else if (input.value && /（.*・.*）$/.test(input.value)) {
                 input.value = input.value.replace(/（.*・.*）$/, `（${year}・${seat}）`);
             }
+        };
+
+        window.clearLeaderDispatchSlot = function(slotIdx) {
+            const sel = document.getElementById(`qaLeaderSelect_${slotIdx}`);
+            const input = document.getElementById(`qaDispatchSlot_${slotIdx}`);
+            if (sel) sel.value = "";
+            if (input) input.value = "";
+            showToast(`已清除第 ${slotIdx + 1} 車領隊／徵詢欄位，按「送出並寫入備註資訊」即可取消`);
         };
 
         window.onSelectLeaderPreset = function(slotIdx) {
@@ -3030,7 +3042,7 @@
             }
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="27" class="py-14 text-center text-slate-400">目前篩選條件下沒有團體資料，請調整上方篩選或點擊「每日雙檔案匯入」。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="26" class="py-14 text-center text-slate-400">目前篩選條件下沒有團體資料，請調整上方篩選或點擊「每日雙檔案匯入」。</td></tr>`;
                 return;
             }
 
@@ -3094,72 +3106,34 @@
                         : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${vBadges.join("")}</button>`;
                 }
 
-                // 領隊調度儲存格（已確認派定）＋ 徵詢中儲存格（獨立一格，待領隊同意）
-                const assignedLeaders = leadersArr.filter(Boolean);
+                // 領隊調度儲存格：合併呈現「🚩 已確認派定」與「⏳ 徵詢中（＋一鍵複製 LINE）」
                 const inquiryArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries : [];
-                let leaderCellHtml = "";
-                if (vCount <= 1) {
-                    const lText = assignedLeaders[0] || "";
-                    if (readOnlyOp) {
-                        leaderCellHtml = lText
-                            ? `<span title="${escapeHtml(lText)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${escapeHtml(getShortThreeChars(lText))}</span>`
-                            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold whitespace-nowrap">待派領隊</span>`;
-                    } else {
-                        leaderCellHtml = lText
-                            ? `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" title="${escapeHtml(lText)}"
-                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">
-                                   <span>🚩 ${escapeHtml(getShortThreeChars(lText))}</span>
-                               </button>`
-                            : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')"
-                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-50 text-slate-500 hover:text-purple-800 border border-dashed border-slate-300 text-[11px] font-semibold whitespace-nowrap">
-                                   + 待派領隊
-                               </button>`;
-                    }
-                } else {
-                    const slotBadges = [];
-                    for (let i = 0; i < vCount; i++) {
-                        const lText = (leadersArr[i] || "").trim();
-                        if (lText) {
-                            slotBadges.push(`<span title="第${i + 1}車領隊：${escapeHtml(lText)}" class="inline-flex items-center px-2 py-0.5 rounded-md bg-purple-100 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${i + 1}:${escapeHtml(getShortThreeChars(lText))}</span>`);
+                const leaderPartsHtml = [];
+                for (let i = 0; i < vCount; i++) {
+                    const lText = (leadersArr[i] || "").trim();
+                    const inq = inquiryArr[i];
+                    const slotPrefix = vCount > 1 ? `${i + 1}:` : "";
+
+                    if (lText) {
+                        if (readOnlyOp) {
+                            leaderPartsHtml.push(`<span title="第${i + 1}車已派領隊：${escapeHtml(lText)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-100 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${slotPrefix}${escapeHtml(getShortThreeChars(lText))}</span>`);
                         } else {
-                            slotBadges.push(`<span title="第${i + 1}車尚未指派領隊" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${readOnlyOp ? `第${i + 1}車待派` : `+ 第${i + 1}車待派`}</span>`);
+                            leaderPartsHtml.push(`<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" title="第${i + 1}車已派領隊：${escapeHtml(lText)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${slotPrefix}${escapeHtml(getShortThreeChars(lText))}</button>`);
+                        }
+                    } else if (inq && (inq.leaderName || inq.displayText)) {
+                        const inqLabel = getShortThreeChars(inq.leaderNickname || inq.leaderName || inq.displayText);
+                        const fullTip = `第${i + 1}車徵詢中：${inq.leaderName || inq.displayText}${inq.note ? "｜" + inq.note : ""}`;
+                        const copyBtn = readOnlyOp ? "" : `<button type="button" onclick="event.stopPropagation(); copyLeaderInquiryLineText('${escapeHtml(g.groupCode)}', ${i})" title="一鍵複製 LINE 派團徵詢訊息與同意連結" class="ml-0.5 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black"><i class="fa-regular fa-copy"></i> LINE</button>`;
+                        leaderPartsHtml.push(`<div class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-orange-100 text-orange-950 border border-orange-300 font-bold text-[11px] whitespace-nowrap" title="${escapeHtml(fullTip)}"><span onclick="${readOnlyOp ? "" : `openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')`}" class="${readOnlyOp ? "" : "cursor-pointer hover:underline"}">⏳ 徵詢：${slotPrefix}${escapeHtml(inqLabel)}</span>${copyBtn}</div>`);
+                    } else {
+                        if (readOnlyOp) {
+                            leaderPartsHtml.push(`<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${vCount > 1 ? `第${i + 1}車待派` : "待派領隊"}</span>`);
+                        } else {
+                            leaderPartsHtml.push(`<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" class="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-50 hover:bg-purple-50 text-slate-500 hover:text-purple-800 border border-dashed border-slate-300 text-[10px] font-semibold whitespace-nowrap">${vCount > 1 ? `+ 第${i + 1}車待派` : "+ 待派領隊"}</button>`);
                         }
                     }
-                    leaderCellHtml = readOnlyOp
-                        ? `<div class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</div>`
-                        : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
                 }
-
-                // ⏳ 徵詢中（另外一格）
-                let inquiryCellHtml = "";
-                const activeInqSlots = [];
-                for (let i = 0; i < vCount; i++) {
-                    const inq = inquiryArr[i];
-                    if (inq && (inq.leaderName || inq.displayText)) {
-                        activeInqSlots.push({ slotIdx: i, inq });
-                    }
-                }
-                if (activeInqSlots.length === 0) {
-                    inquiryCellHtml = readOnlyOp
-                        ? `<span class="text-slate-300 text-[11px] whitespace-nowrap">-</span>`
-                        : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')"
-                                   title="設定領隊徵詢中並複製 LINE 通知連結"
-                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 hover:bg-orange-50 text-slate-400 hover:text-orange-700 border border-dashed border-slate-200 text-[11px] whitespace-nowrap">
-                               <span>+ 發起徵詢</span>
-                           </button>`;
-                } else {
-                    const inqChips = activeInqSlots.map(({ slotIdx, inq }) => {
-                        const labelShort = getShortThreeChars(inq.leaderNickname || inq.leaderName || inq.displayText);
-                        const prefix = vCount > 1 ? `${slotIdx + 1}:` : "";
-                        const fullTip = `第${slotIdx + 1}車徵詢中：${inq.leaderName || inq.displayText}${inq.note ? "｜" + inq.note : ""}`;
-                        const copyBtn = readOnlyOp ? "" : `<button type="button" onclick="event.stopPropagation(); copyLeaderInquiryLineText('${escapeHtml(g.groupCode)}', ${slotIdx})" title="一鍵複製 LINE 派團徵詢訊息與同意連結" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black"><i class="fa-regular fa-copy"></i> LINE</button>`;
-                        return `<div class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-orange-100 text-orange-950 border border-orange-300 font-bold text-[11px] whitespace-nowrap" title="${escapeHtml(fullTip)}">
-                                    <span onclick="${readOnlyOp ? "" : `openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')`}" class="${readOnlyOp ? "" : "cursor-pointer hover:underline"}">⏳ ${prefix}${escapeHtml(labelShort)}</span>
-                                    ${copyBtn}
-                                </div>`;
-                    }).join("");
-                    inquiryCellHtml = `<div class="flex flex-wrap items-center gap-1">${inqChips}</div>`;
-                }
+                const leaderCellHtml = `<div class="flex flex-wrap items-center gap-1">${leaderPartsHtml.join("")}</div>`;
 
                 // 動態開團作業步驟稽核燈號（精簡不佔寬度：最多顯示 7 顆緊湊色塊，超過自動彙整）
                 const dynamicSteps = getAuditStepsForGroup(g);
@@ -3279,7 +3253,6 @@
                     </td>
                     <td class="py-2.5 px-3 bg-amber-50/20 whitespace-nowrap">${vehicleCellHtml}</td>
                     <td class="py-2.5 px-3 bg-purple-50/20 whitespace-nowrap">${leaderCellHtml}</td>
-                    <td class="py-2.5 px-3 bg-orange-50/20 whitespace-nowrap">${inquiryCellHtml}</td>
                     <td class="py-2.5 px-3 text-center bg-indigo-50/20 whitespace-nowrap">${auditCellHtml}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-black text-sky-700 bg-sky-50/20 whitespace-nowrap">${Number(g.confirmedPax || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-700 bg-sky-50/20 whitespace-nowrap">${Number(g.reservedPax || 0)}</td>
