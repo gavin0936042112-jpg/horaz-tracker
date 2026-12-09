@@ -147,12 +147,11 @@
                         <span id="tabCount_CONTROL_BOARD" class="px-2 py-0.5 rounded-full text-[11px] bg-white/20 text-white">0 團</span>
                     </button>
 
-                    <button type="button" id="tabBtn_PRODUCT_DATA" onclick="switchActiveTab('PRODUCT_DATA')"
+                    <button type="button" id="tabBtn_DISPATCH_CALENDAR" onclick="switchActiveTab('DISPATCH_CALENDAR')"
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
-                        <i class="fa-solid fa-database text-indigo-600"></i>
-                        <span>2. 產品 DATA（成團人數設定）</span>
-                        <span id="tabCount_PRODUCT_DATA" class="px-2 py-0.5 rounded-full text-[11px] bg-indigo-100 text-indigo-800">0 支</span>
-                        <span id="tabUnsetPdBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white animate-pulse">0 未設人數</span>
+                        <i class="fa-solid fa-calendar-check text-purple-600"></i>
+                        <span>2. 雙向派團行事曆（領隊行事曆）</span>
+                        <span id="tabCount_DISPATCH_CALENDAR" class="px-2 py-0.5 rounded-full text-[11px] bg-purple-100 text-purple-900">全體</span>
                     </button>
 
                     <button type="button" id="tabBtn_GUARANTEED" onclick="switchActiveTab('GUARANTEED')"
@@ -162,18 +161,19 @@
                         <span id="tabCount_GUARANTEED" class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-800">0 團</span>
                     </button>
 
+                    <button type="button" id="tabBtn_PRODUCT_DATA" onclick="switchActiveTab('PRODUCT_DATA')"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
+                        <i class="fa-solid fa-database text-indigo-600"></i>
+                        <span>4. 產品 DATA（成團人數設定）</span>
+                        <span id="tabCount_PRODUCT_DATA" class="px-2 py-0.5 rounded-full text-[11px] bg-indigo-100 text-indigo-800">0 支</span>
+                        <span id="tabUnsetPdBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white animate-pulse">0 未設人數</span>
+                    </button>
+
                     <button type="button" id="tabBtn_MASTER_DATA" onclick="switchActiveTab('MASTER_DATA')"
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
                         <i class="fa-solid fa-sliders text-amber-600"></i>
-                        <span>4. 基礎設定 DATA（車行／領隊）</span>
+                        <span>5. 基礎設定 DATA（車行／領隊）</span>
                         <span id="tabCount_MASTER_DATA" class="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-900">0 筆</span>
-                    </button>
-
-                    <button type="button" id="tabBtn_DISPATCH_CALENDAR" onclick="switchActiveTab('DISPATCH_CALENDAR')"
-                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
-                        <i class="fa-solid fa-calendar-check text-purple-600"></i>
-                        <span>5. 雙向派團行事曆</span>
-                        <span id="tabCount_DISPATCH_CALENDAR" class="px-2 py-0.5 rounded-full text-[11px] bg-purple-100 text-purple-900">全體</span>
                     </button>
                 </div>
 
@@ -773,8 +773,6 @@
             </div>
         </section>
 
-    </main>
-
 
         <!-- ======================================
              分頁 5：雙向派團行事曆（全體領隊畫 X 檔期 ＋ 徵詢中／已同意派團 ＋ 挑團派人）
@@ -844,6 +842,10 @@
                 </div>
             </div>
         </section>
+
+
+    </main>
+
 
     <!-- ==========================================
          輕量提示 Toast
@@ -1765,6 +1767,9 @@
                 }
             });
             renderAll();
+            if (tabName === "DISPATCH_CALENDAR") {
+                renderDispatchCalendarPage();
+            }
         };
 
         window.switchMasterSubTab = function(subName) {
@@ -5141,6 +5146,7 @@
             renderProductDataPage();
             renderGuaranteedPage();
             renderMasterDataPage();
+            renderDispatchCalendarPage();
         }
 
         window.exportDispatchBackupJSON = function() {
