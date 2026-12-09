@@ -4224,8 +4224,7 @@
         function parseDelimitedList(rawStr) {
             if (Array.isArray(rawStr)) return rawStr.map(s => String(s || "").trim()).filter(Boolean);
             return String(rawStr || "")
-                .split(/[、,，;；
-]+/)
+                .split(/[、,，;；\r\n]+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
@@ -4233,8 +4232,7 @@
         function parseDesignatedDetailsList(rawStr) {
             if (Array.isArray(rawStr)) return rawStr.map(s => String(s || "").trim()).filter(Boolean);
             return String(rawStr || "")
-                .split(/[;；
-]+/)
+                .split(/[;；\r\n]+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
