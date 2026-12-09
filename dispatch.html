@@ -470,8 +470,7 @@
                             </tr>
                         </thead>
                         <tbody id="guaranteedTbody" class="divide-y divide-slate-200"></tbody>
-                    </table>
-                </div>
+                </table>
             </div>
         </section>
 
@@ -945,7 +944,7 @@
     =========================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const FIREBASE_CONFIG = {
             apiKey: "AIzaSyB2n3R7t9vL1xQ5w8zP4kM6jH0cF2dG9sA",
@@ -963,6 +962,10 @@
             { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
         ];
 
+        // 依團體天數（N日 -> N-1晚住宿）動態產生稽核步驟：
+        // 1日遊(0晚): 1.操作書開立 -> 2.SLACK開團 -> 5.操作書簽核
+        // 2日遊(1晚): 1.操作書開立 -> 2.SLACK開團 -> 3.飯店分房提供 -> 4.尾款請款 -> 5.操作書簽核
+        // 3日遊(2晚): 1 -> 2 -> 3-1(第1晚分房) -> 3-2(第2晚分房) -> 4-1(第1晚尾款) -> 4-2(第2晚尾款) -> 5.操作書簽核
         function parseTourDaysFromGroup(group) {
             const name = String(group?.tourName || "");
             const cnMap = { "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 };
@@ -977,7 +980,7 @@
                 const d = parseInt(codeDayMatch[1], 10);
                 if (d >= 1 && d <= 9) return d;
             }
-            return 2;
+            return 2; // 預設二日遊（1晚住宿）
         }
 
         function getAuditStepsForGroup(group) {
@@ -1040,6 +1043,9 @@
         let tempImportFile1Map = new Map();
         let tempImportFile2Map = new Map();
 
+        // ==========================================
+        // 基礎工具函式
+        // ==========================================
         function escapeHtml(str) {
             return String(str ?? "")
                 .replace(/&/g, "&amp;")
@@ -1115,6 +1121,9 @@
             return 1;
         }
 
+        // ==========================================
+        // SHA-256 身分驗證（自動繼承甘特圖中台登入狀態）
+        // ==========================================
         async function sha256Hex(str) {
             const encoder = new TextEncoder();
             const data = encoder.encode(str);
@@ -1266,6 +1275,9 @@
             updateUserUI();
         };
 
+        // ==========================================
+        // 分頁切換與子分頁切換
+        // ==========================================
         window.switchActiveTab = function(tabName) {
             activeTab = tabName;
             ["CONTROL_BOARD", "PRODUCT_DATA", "GUARANTEED", "MASTER_DATA"].forEach(t => {
@@ -1303,6 +1315,9 @@
             renderMasterDataPage();
         };
 
+        // ==========================================
+        // 產品 DATA 比對與成團判定引擎
+        // ==========================================
         function findMatchedProductData(groupCode) {
             const code = (groupCode || "").trim().toUpperCase();
             if (!code) return null;
@@ -1318,6 +1333,7 @@
             const groupCode = String(group?.groupCode || "").trim().toUpperCase();
             const ganttList = Array.isArray(ganttAllProducts) ? ganttAllProducts : [];
 
+            // 1. 優先以「團型（母團團號）」去甘特圖中台（main_board_v1）比對負責團控
             if (tourTypeCode) {
                 const exactGantt = ganttList.find(gp => String(gp.motherCode || "").trim().toUpperCase() === tourTypeCode);
                 if (exactGantt && exactGantt.controller) return exactGantt.controller;
@@ -1329,6 +1345,7 @@
                 if (prefixGantt) return prefixGantt.controller;
             }
 
+            // 2. 若團型未命中，以團體代碼前綴比對甘特圖母團團號
             if (groupCode) {
                 const codeGantt = [...ganttList]
                     .filter(gp => gp.motherCode && gp.controller)
@@ -1337,9 +1354,11 @@
                 if (codeGantt) return codeGantt.controller;
             }
 
+            // 3. 備援比對產品 DATA 主檔
             const matchedPd = (tourTypeCode ? findMatchedProductData(tourTypeCode) : null) || findMatchedProductData(groupCode);
             if (matchedPd && matchedPd.controller) return matchedPd.controller;
 
+            // 4. 甘特圖與主檔皆無紀錄時，預設呈現「譚　珍」
             return "譚　珍";
         }
 
@@ -1404,7 +1423,7 @@
         }
 
         // ==========================================
-        // Firebase Firestore 雲端即時同步引擎（免 getDoc 阻塞秒連版）
+        // Firebase Firestore 雲端即時同步引擎
         // ==========================================
         function updateSyncBadge(status, text) {
             const badge = document.getElementById("syncStatusBadge");
@@ -1461,16 +1480,9 @@
             }
         }
 
-        function initFirebaseSync() {
+        async function initFirebaseSync() {
             loadLocalCache();
             renderAll();
-
-            // 8 秒連線逾時保護，避免網路卡住時無限轉圈
-            const connectTimeout = setTimeout(() => {
-                if (!isCloudConnected) {
-                    updateSyncBadge("error", "單機離線模式（雲端連線逾時）");
-                }
-            }, 8000);
 
             try {
                 const app = initializeApp(FIREBASE_CONFIG);
@@ -1478,9 +1490,30 @@
                 dispatchDocRef = doc(db, "horaz_product_department", "dispatch_board_v1");
                 mainBoardDocRef = doc(db, "horaz_product_department", "main_board_v1");
 
-                // 直接建立即時監聽，不經過阻塞式 getDoc()，秒速完成連線
-                onSnapshot(dispatchDocRef, async (docSnap) => {
-                    clearTimeout(connectTimeout);
+                onSnapshot(mainBoardDocRef, async (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data) {
+                            cloudCustomStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
+                            cloudDisabledStaffIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
+                            await buildCoreUsers();
+                            restoreSessionUser();
+                        }
+                        if (data && Array.isArray(data.products)) {
+                            ganttAllProducts = data.products;
+                            ganttLaunchedProducts = data.products.filter(p => p.status === "LAUNCHED");
+                            mergeGanttProductsIntoProductData(false);
+                            renderAll();
+                        }
+                    }
+                });
+
+                const snap = await getDoc(dispatchDocRef);
+                if (!snap.exists()) {
+                    await setDoc(dispatchDocRef, { ...dispatchState, updatedAt: new Date().toISOString() });
+                }
+
+                onSnapshot(dispatchDocRef, (docSnap) => {
                     isCloudConnected = true;
                     updateSyncBadge("online", "☁️ 雲端即時同步中");
                     if (docSnap.exists()) {
@@ -1495,40 +1528,15 @@
                         };
                         saveLocalCache();
                         if (!dispatchState.skipAutoGanttSeed) {
-                            await mergeGanttProductsIntoProductData(false);
+                            mergeGanttProductsIntoProductData(false);
                         }
                         renderAll();
-                    } else {
-                        // 若雲端尚未建立此文件，自動初始化寫入
-                        await setDoc(dispatchDocRef, { ...dispatchState, updatedAt: new Date().toISOString() });
                     }
-                }, (err) => {
-                    clearTimeout(connectTimeout);
-                    console.error("Dispatch snapshot error:", err);
+                }, () => {
                     isCloudConnected = false;
                     updateSyncBadge("error", "單機離線模式");
                 });
-
-                onSnapshot(mainBoardDocRef, async (snap) => {
-                    if (snap.exists()) {
-                        const data = snap.data();
-                        if (data) {
-                            cloudCustomStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
-                            cloudDisabledStaffIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
-                            await buildCoreUsers();
-                            restoreSessionUser();
-                        }
-                        if (data && Array.isArray(data.products)) {
-                            ganttAllProducts = data.products;
-                            ganttLaunchedProducts = data.products.filter(p => p.status === "LAUNCHED");
-                            await mergeGanttProductsIntoProductData(false);
-                            renderAll();
-                        }
-                    }
-                });
             } catch (e) {
-                clearTimeout(connectTimeout);
-                console.error("Firebase init error:", e);
                 isCloudConnected = false;
                 updateSyncBadge("error", "單機離線模式");
             }
@@ -1700,10 +1708,10 @@
                     const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
                     if (!rows || rows.length === 0) return;
 
-                    let groupCodeColIdx = 2;
-                    let confirmedColIdx = 18;
-                    let reservedColIdx = 19;
-                    let overdueColIdx = 20;
+                    let groupCodeColIdx = 2; // 預設 C 欄 (index 2)
+                    let confirmedColIdx = 18; // 預設 S 欄 (index 18)
+                    let reservedColIdx = 19; // 預設 T 欄 (index 19)
+                    let overdueColIdx = 20; // 預設 U 欄 (index 20)
 
                     for (let r = 0; r < Math.min(rows.length, 15); r++) {
                         const row = rows[r] || [];
@@ -2337,6 +2345,9 @@
             document.getElementById("groupMemoDetailModal").classList.add("hidden");
         };
 
+        // ==========================================
+        // 員工備註（報表）完整內容檢視彈窗
+        // ==========================================
         let currentViewingStaffNoteText = "";
 
         window.openStaffNoteModal = function(groupCode) {
@@ -2386,7 +2397,6 @@
                 };
             });
         }
-
         window.renderControlBoard = function() {
             const tbody = document.getElementById("controlBoardTbody");
             if (!tbody) return;
@@ -2480,6 +2490,7 @@
                 rangeLbl.textContent = `${monthBuckets[0].shortLabel} ～ ${monthBuckets[monthBuckets.length - 1].shortLabel}`;
             }
 
+            // 卡片選中狀態高亮提示
             const vCard = document.getElementById("statCardFormedNoVehicle");
             const lCard = document.getElementById("statCardFormedNoLeader");
             const vHint = document.getElementById("statCardFormedNoVehicleHint");
@@ -2532,6 +2543,7 @@
                 }).join("");
             }
 
+            // 依可見性、成團／派車／派領隊狀態、團控與關鍵字過濾團控表資料
             const filtered = allGroups.filter(g => {
                 const f = evaluateGroupFormation(g);
                 const expired = isGroupExpired(g);
@@ -2600,6 +2612,7 @@
                     formationBadge = `<span title="確認 ${f.confirmedPax} / 門檻 ${f.minPax}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] whitespace-nowrap">${escapeHtml(f.reasonLabel)}</span>`;
                 }
 
+                // 車輛調度儲存格（OP 僅唯讀展示，不可點擊派車）
                 const assignedVehicles = vehiclesArr.filter(Boolean);
                 let vehicleCellHtml = "";
                 if (vCount <= 1) {
@@ -2634,6 +2647,7 @@
                         : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
                 }
 
+                // 領隊調度儲存格（OP 僅唯讀展示，不可點擊派領隊）
                 const assignedLeaders = leadersArr.filter(Boolean);
                 let leaderCellHtml = "";
                 if (vCount <= 1) {
@@ -2668,6 +2682,7 @@
                         : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
                 }
 
+                // 動態開團作業步驟稽核燈號（OP 僅唯讀展示進度）
                 const dynamicSteps = getAuditStepsForGroup(g);
                 const auditState = (g.auditSteps && typeof g.auditSteps === "object") ? g.auditSteps : {};
                 const allLocked = isGroupAuditAllLocked(g);
@@ -2810,6 +2825,9 @@
             renderControlBoard();
         };
 
+        // ==========================================
+        // 全部過往與未來所有月份「已成團」統計彈窗
+        // ==========================================
         window.openMonthlyStatsHistoryModal = function() {
             const allGroups = dispatchState.groups || [];
             const yearsSet = new Set();
@@ -2954,7 +2972,7 @@
         };
 
         // ==========================================
-        // 分頁 2：產品 DATA
+        // 分頁 2：產品 DATA（甘特圖產品自動永久留存 ＋ 預設 0 人 ＋ 新產品置頂）
         // ==========================================
         async function mergeGanttProductsIntoProductData(shouldPersist = true, forceSync = false) {
             if (dispatchState.skipAutoGanttSeed && !forceSync) return false;
@@ -3148,7 +3166,7 @@
         };
 
         // ==========================================
-        // 分頁 3：保證成團頁面
+        // 分頁 3：保證成團頁面（S 系列團達成團人數門檻，未取消且未過期）
         // ==========================================
         function getGuaranteedSSeriesGroups() {
             return (dispatchState.groups || []).filter(g => {
@@ -3236,7 +3254,7 @@
         };
 
         // ==========================================
-        // 分頁 4：基礎設定 DATA（車行 DATA ＋ 領隊檔案 DATA）
+        // 分頁 4：基礎設定 DATA（車行 DATA 僅車行名稱 ＋ 領隊檔案 DATA）
         // ==========================================
         window.renderMasterDataPage = function() {
             const vList = dispatchState.vehicleMaster || [];
