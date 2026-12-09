@@ -188,7 +188,7 @@
         <section id="panel_CONTROL_BOARD" class="space-y-4">
             <!-- 操作工具列：雙檔案匯入 ＋ 作業動態 / 車輛調度 / 領隊調度 需求單按鈕 -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2.5">
+                <div id="cbWriteActionButtonsGroup" class="flex flex-wrap items-center gap-2.5">
                     <button type="button" onclick="openDualImportModal()"
                             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
                         <i class="fa-solid fa-file-excel text-base"></i>
@@ -214,6 +214,12 @@
                         <i class="fa-solid fa-flag text-purple-600"></i>
                         <span>🚩 領隊調度</span>
                     </button>
+                </div>
+
+                <!-- OP 唯讀提示徽章 -->
+                <div id="cbOpReadOnlyBanner" class="hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold">
+                    <i class="fa-solid fa-eye text-sky-600"></i>
+                    <span>OP 唯讀檢視模式（僅供查詢各團進度與備註，無法異動資料）</span>
                 </div>
 
                 <!-- 篩選與關鍵字搜尋 -->
@@ -392,7 +398,7 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div id="pdWriteActionButtons" class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="syncProductsFromGanttBoard(true)"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">
                         <i class="fa-solid fa-rotate"></i>
@@ -460,11 +466,12 @@
                                 <th class="py-3 px-4 w-44 text-center whitespace-nowrap">確認／成團門檻</th>
                                 <th class="py-3 px-4 w-28 whitespace-nowrap">負責團控</th>
                                 <th class="py-3 px-4 w-52 whitespace-nowrap">保證出團作業狀態</th>
-                                <th class="py-3 px-4 w-52 text-right whitespace-nowrap">連動公司系統前台</th>
+                                <th id="guarActionColHeader" class="py-3 px-4 w-52 text-right whitespace-nowrap">連動公司系統前台</th>
                             </tr>
                         </thead>
                         <tbody id="guaranteedTbody" class="divide-y divide-slate-200"></tbody>
-                </table>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -495,7 +502,7 @@
 
             <!-- 子分頁 A：車行 DATA（僅需維護車行名稱，年份與座位數改於團控表派車需求單下拉選取） -->
             <div id="masterSubPanel_VEHICLES" class="space-y-4">
-                <form onsubmit="handleAddVehicleMaster(event)" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-xs space-y-3 text-xs">
+                <form id="vehicleMasterAddForm" onsubmit="handleAddVehicleMaster(event)" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-xs space-y-3 text-xs">
                     <div class="font-black text-amber-950 flex items-center gap-1.5">
                         <i class="fa-solid fa-plus-circle text-amber-600"></i>
                         <span>新增合作車行 DATA（車輛年份與座位數將於團控表派車時下拉選取）</span>
@@ -520,7 +527,7 @@
                                 <tr>
                                     <th class="py-3 px-4 w-24 whitespace-nowrap">編號</th>
                                     <th class="py-3 px-4 whitespace-nowrap">車行名稱</th>
-                                    <th class="py-3 px-4 w-36 text-right whitespace-nowrap">操作</th>
+                                    <th id="vmActionColHeader" class="py-3 px-4 w-36 text-right whitespace-nowrap">操作</th>
                                 </tr>
                             </thead>
                             <tbody id="vehicleMasterTbody" class="divide-y divide-slate-200"></tbody>
@@ -531,7 +538,7 @@
 
             <!-- 子分頁 B：領隊檔案 DATA -->
             <div id="masterSubPanel_LEADERS" class="hidden space-y-4">
-                <form onsubmit="handleAddLeaderMaster(event)" class="bg-white rounded-2xl border border-purple-200 p-4 shadow-xs space-y-3 text-xs">
+                <form id="leaderMasterAddForm" onsubmit="handleAddLeaderMaster(event)" class="bg-white rounded-2xl border border-purple-200 p-4 shadow-xs space-y-3 text-xs">
                     <div class="font-black text-purple-950 flex items-center gap-1.5">
                         <i class="fa-solid fa-user-plus text-purple-600"></i>
                         <span>新增領隊檔案 DATA</span>
@@ -581,7 +588,7 @@
                                     <th class="py-3 px-4 w-36">生日（年齡）</th>
                                     <th class="py-3 px-4 w-32">身分證</th>
                                     <th class="py-3 px-4">備註</th>
-                                    <th class="py-3 px-4 w-24 text-right">操作</th>
+                                    <th id="lmActionColHeader" class="py-3 px-4 w-24 text-right">操作</th>
                                 </tr>
                             </thead>
                             <tbody id="leaderMasterTbody" class="divide-y divide-slate-200"></tbody>
@@ -938,7 +945,7 @@
     =========================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const FIREBASE_CONFIG = {
             apiKey: "AIzaSyB2n3R7t9vL1xQ5w8zP4kM6jH0cF2dG9sA",
@@ -956,10 +963,6 @@
             { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
         ];
 
-        // 依團體天數（N日 -> N-1晚住宿）動態產生稽核步驟：
-        // 1日遊(0晚): 1.操作書開立 -> 2.SLACK開團 -> 5.操作書簽核
-        // 2日遊(1晚): 1.操作書開立 -> 2.SLACK開團 -> 3.飯店分房提供 -> 4.尾款請款 -> 5.操作書簽核
-        // 3日遊(2晚): 1 -> 2 -> 3-1(第1晚分房) -> 3-2(第2晚分房) -> 4-1(第1晚尾款) -> 4-2(第2晚尾款) -> 5.操作書簽核
         function parseTourDaysFromGroup(group) {
             const name = String(group?.tourName || "");
             const cnMap = { "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 };
@@ -974,7 +977,7 @@
                 const d = parseInt(codeDayMatch[1], 10);
                 if (d >= 1 && d <= 9) return d;
             }
-            return 2; // 預設二日遊（1晚住宿）
+            return 2;
         }
 
         function getAuditStepsForGroup(group) {
@@ -1037,9 +1040,6 @@
         let tempImportFile1Map = new Map();
         let tempImportFile2Map = new Map();
 
-        // ==========================================
-        // 基礎工具函式
-        // ==========================================
         function escapeHtml(str) {
             return String(str ?? "")
                 .replace(/&/g, "&amp;")
@@ -1115,9 +1115,6 @@
             return 1;
         }
 
-        // ==========================================
-        // SHA-256 身分驗證（自動繼承甘特圖中台登入狀態）
-        // ==========================================
         async function sha256Hex(str) {
             const encoder = new TextEncoder();
             const data = encoder.encode(str);
@@ -1180,6 +1177,11 @@
             const resetBtn = document.getElementById("resetAllDataNavBtn");
             const backBtn = document.getElementById("backToGanttNavBtn");
             const statsSection = document.getElementById("cbStatsOverviewSection");
+            const cbWriteBtns = document.getElementById("cbWriteActionButtonsGroup");
+            const cbOpBanner = document.getElementById("cbOpReadOnlyBanner");
+            const pdWriteBtns = document.getElementById("pdWriteActionButtons");
+            const vmAddForm = document.getElementById("vehicleMasterAddForm");
+            const lmAddForm = document.getElementById("leaderMasterAddForm");
 
             if (currentUser) {
                 gate?.classList.add("hidden");
@@ -1191,9 +1193,19 @@
                 if (isOpUser()) {
                     backBtn?.classList.add("hidden");
                     statsSection?.classList.add("hidden");
+                    cbWriteBtns?.classList.add("hidden");
+                    cbOpBanner?.classList.remove("hidden");
+                    pdWriteBtns?.classList.add("hidden");
+                    vmAddForm?.classList.add("hidden");
+                    lmAddForm?.classList.add("hidden");
                 } else {
                     backBtn?.classList.remove("hidden");
                     statsSection?.classList.remove("hidden");
+                    cbWriteBtns?.classList.remove("hidden");
+                    cbOpBanner?.classList.add("hidden");
+                    pdWriteBtns?.classList.remove("hidden");
+                    vmAddForm?.classList.remove("hidden");
+                    lmAddForm?.classList.remove("hidden");
                 }
             } else {
                 gate?.classList.remove("hidden");
@@ -1254,9 +1266,6 @@
             updateUserUI();
         };
 
-        // ==========================================
-        // 分頁切換與子分頁切換
-        // ==========================================
         window.switchActiveTab = function(tabName) {
             activeTab = tabName;
             ["CONTROL_BOARD", "PRODUCT_DATA", "GUARANTEED", "MASTER_DATA"].forEach(t => {
@@ -1294,9 +1303,6 @@
             renderMasterDataPage();
         };
 
-        // ==========================================
-        // 產品 DATA 比對與成團判定引擎
-        // ==========================================
         function findMatchedProductData(groupCode) {
             const code = (groupCode || "").trim().toUpperCase();
             if (!code) return null;
@@ -1312,7 +1318,6 @@
             const groupCode = String(group?.groupCode || "").trim().toUpperCase();
             const ganttList = Array.isArray(ganttAllProducts) ? ganttAllProducts : [];
 
-            // 1. 優先以「團型（母團團號）」去甘特圖中台（main_board_v1）比對負責團控
             if (tourTypeCode) {
                 const exactGantt = ganttList.find(gp => String(gp.motherCode || "").trim().toUpperCase() === tourTypeCode);
                 if (exactGantt && exactGantt.controller) return exactGantt.controller;
@@ -1324,7 +1329,6 @@
                 if (prefixGantt) return prefixGantt.controller;
             }
 
-            // 2. 若團型未命中，以團體代碼前綴比對甘特圖母團團號
             if (groupCode) {
                 const codeGantt = [...ganttList]
                     .filter(gp => gp.motherCode && gp.controller)
@@ -1333,11 +1337,9 @@
                 if (codeGantt) return codeGantt.controller;
             }
 
-            // 3. 備援比對產品 DATA 主檔
             const matchedPd = (tourTypeCode ? findMatchedProductData(tourTypeCode) : null) || findMatchedProductData(groupCode);
             if (matchedPd && matchedPd.controller) return matchedPd.controller;
 
-            // 4. 甘特圖與主檔皆無紀錄時，預設呈現「譚　珍」
             return "譚　珍";
         }
 
@@ -1402,7 +1404,7 @@
         }
 
         // ==========================================
-        // Firebase Firestore 雲端即時同步引擎
+        // Firebase Firestore 雲端即時同步引擎（免 getDoc 阻塞秒連版）
         // ==========================================
         function updateSyncBadge(status, text) {
             const badge = document.getElementById("syncStatusBadge");
@@ -1459,9 +1461,16 @@
             }
         }
 
-        async function initFirebaseSync() {
+        function initFirebaseSync() {
             loadLocalCache();
             renderAll();
+
+            // 8 秒連線逾時保護，避免網路卡住時無限轉圈
+            const connectTimeout = setTimeout(() => {
+                if (!isCloudConnected) {
+                    updateSyncBadge("error", "單機離線模式（雲端連線逾時）");
+                }
+            }, 8000);
 
             try {
                 const app = initializeApp(FIREBASE_CONFIG);
@@ -1469,30 +1478,9 @@
                 dispatchDocRef = doc(db, "horaz_product_department", "dispatch_board_v1");
                 mainBoardDocRef = doc(db, "horaz_product_department", "main_board_v1");
 
-                onSnapshot(mainBoardDocRef, async (snap) => {
-                    if (snap.exists()) {
-                        const data = snap.data();
-                        if (data) {
-                            cloudCustomStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
-                            cloudDisabledStaffIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
-                            await buildCoreUsers();
-                            restoreSessionUser();
-                        }
-                        if (data && Array.isArray(data.products)) {
-                            ganttAllProducts = data.products;
-                            ganttLaunchedProducts = data.products.filter(p => p.status === "LAUNCHED");
-                            mergeGanttProductsIntoProductData(false);
-                            renderAll();
-                        }
-                    }
-                });
-
-                const snap = await getDoc(dispatchDocRef);
-                if (!snap.exists()) {
-                    await setDoc(dispatchDocRef, { ...dispatchState, updatedAt: new Date().toISOString() });
-                }
-
-                onSnapshot(dispatchDocRef, (docSnap) => {
+                // 直接建立即時監聽，不經過阻塞式 getDoc()，秒速完成連線
+                onSnapshot(dispatchDocRef, async (docSnap) => {
+                    clearTimeout(connectTimeout);
                     isCloudConnected = true;
                     updateSyncBadge("online", "☁️ 雲端即時同步中");
                     if (docSnap.exists()) {
@@ -1507,15 +1495,44 @@
                         };
                         saveLocalCache();
                         if (!dispatchState.skipAutoGanttSeed) {
-                            mergeGanttProductsIntoProductData(false);
+                            await mergeGanttProductsIntoProductData(false);
                         }
                         renderAll();
+                    } else {
+                        // 若雲端尚未建立此文件，自動初始化寫入
+                        try {
+                            await setDoc(dispatchDocRef, { ...dispatchState, updatedAt: new Date().toISOString() });
+                        } catch (writeErr) {
+                            console.warn("Initial dispatch doc write skipped:", writeErr);
+                        }
                     }
-                }, () => {
+                }, (err) => {
+                    clearTimeout(connectTimeout);
+                    console.error("Dispatch snapshot error:", err);
                     isCloudConnected = false;
                     updateSyncBadge("error", "單機離線模式");
                 });
+
+                onSnapshot(mainBoardDocRef, async (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data) {
+                            cloudCustomStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
+                            cloudDisabledStaffIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
+                            await buildCoreUsers();
+                            restoreSessionUser();
+                        }
+                        if (data && Array.isArray(data.products)) {
+                            ganttAllProducts = data.products;
+                            ganttLaunchedProducts = data.products.filter(p => p.status === "LAUNCHED");
+                            await mergeGanttProductsIntoProductData(false);
+                            renderAll();
+                        }
+                    }
+                });
             } catch (e) {
+                clearTimeout(connectTimeout);
+                console.error("Firebase init error:", e);
                 isCloudConnected = false;
                 updateSyncBadge("error", "單機離線模式");
             }
@@ -1525,6 +1542,10 @@
         // 每日雙檔案 Excel 匯入與合併引擎
         // ==========================================
         window.openDualImportModal = function() {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法執行報表匯入！");
+                return;
+            }
             tempImportFile1Map.clear();
             tempImportFile2Map.clear();
             document.getElementById("importFile1Status").textContent = "尚未選檔";
@@ -1683,10 +1704,10 @@
                     const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
                     if (!rows || rows.length === 0) return;
 
-                    let groupCodeColIdx = 2; // 預設 C 欄 (index 2)
-                    let confirmedColIdx = 18; // 預設 S 欄 (index 18)
-                    let reservedColIdx = 19; // 預設 T 欄 (index 19)
-                    let overdueColIdx = 20; // 預設 U 欄 (index 20)
+                    let groupCodeColIdx = 2;
+                    let confirmedColIdx = 18;
+                    let reservedColIdx = 19;
+                    let overdueColIdx = 20;
 
                     for (let r = 0; r < Math.min(rows.length, 15); r++) {
                         const row = rows[r] || [];
@@ -1824,6 +1845,10 @@
         // 三大快捷需求單（作業動態 / 車輛調度 / 領隊調度）
         // ==========================================
         window.openQuickActionModal = function(actionType, presetGroupCode = "") {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法修改作業動態或派車／派領隊！");
+                return;
+            }
             const modal = document.getElementById("quickActionModal");
             const titleEl = document.getElementById("quickActionModalTitle");
             const typeInput = document.getElementById("quickActionType");
@@ -1922,6 +1947,10 @@
         }
 
         window.toggleSingleAuditStepQuick = async function(groupCode, stepKey) {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法勾選或異動作業稽核步驟！");
+                return;
+            }
             const g = (dispatchState.groups || []).find(item => item.groupCode === groupCode);
             if (!g) return;
             const dynamicSteps = getAuditStepsForGroup(g);
@@ -2312,9 +2341,6 @@
             document.getElementById("groupMemoDetailModal").classList.add("hidden");
         };
 
-        // ==========================================
-        // 員工備註（報表）完整內容檢視彈窗
-        // ==========================================
         let currentViewingStaffNoteText = "";
 
         window.openStaffNoteModal = function(groupCode) {
@@ -2364,6 +2390,7 @@
                 };
             });
         }
+
         window.renderControlBoard = function() {
             const tbody = document.getElementById("controlBoardTbody");
             if (!tbody) return;
@@ -2457,7 +2484,6 @@
                 rangeLbl.textContent = `${monthBuckets[0].shortLabel} ～ ${monthBuckets[monthBuckets.length - 1].shortLabel}`;
             }
 
-            // 卡片選中狀態高亮提示
             const vCard = document.getElementById("statCardFormedNoVehicle");
             const lCard = document.getElementById("statCardFormedNoLeader");
             const vHint = document.getElementById("statCardFormedNoVehicleHint");
@@ -2510,7 +2536,6 @@
                 }).join("");
             }
 
-            // 依可見性、成團／派車／派領隊狀態、團控與關鍵字過濾團控表資料
             const filtered = allGroups.filter(g => {
                 const f = evaluateGroupFormation(g);
                 const expired = isGroupExpired(g);
@@ -2558,6 +2583,7 @@
                 const clean = String(raw || "").trim().replace(/[（(].*$/, "");
                 return Array.from(clean).slice(0, 3).join("") || Array.from(String(raw || "").trim()).slice(0, 3).join("");
             };
+            const readOnlyOp = isOpUser();
 
             tbody.innerHTML = filtered.map(g => {
                 const f = evaluateGroupFormation(g);
@@ -2578,20 +2604,25 @@
                     formationBadge = `<span title="確認 ${f.confirmedPax} / 門檻 ${f.minPax}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] whitespace-nowrap">${escapeHtml(f.reasonLabel)}</span>`;
                 }
 
-                // 車輛調度儲存格
                 const assignedVehicles = vehiclesArr.filter(Boolean);
                 let vehicleCellHtml = "";
                 if (vCount <= 1) {
                     const vText = assignedVehicles[0] || "";
-                    vehicleCellHtml = vText
-                        ? `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" title="${escapeHtml(vText)}"
-                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">
-                               <span>🚌 ${escapeHtml(getShortThreeChars(vText))}</span>
-                           </button>`
-                        : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')"
-                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-500 hover:text-amber-800 border border-dashed border-slate-300 text-[11px] font-semibold whitespace-nowrap">
-                               + 待派車
-                           </button>`;
+                    if (readOnlyOp) {
+                        vehicleCellHtml = vText
+                            ? `<span title="${escapeHtml(vText)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">🚌 ${escapeHtml(getShortThreeChars(vText))}</span>`
+                            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold whitespace-nowrap">待派車</span>`;
+                    } else {
+                        vehicleCellHtml = vText
+                            ? `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" title="${escapeHtml(vText)}"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">
+                                   <span>🚌 ${escapeHtml(getShortThreeChars(vText))}</span>
+                               </button>`
+                            : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-500 hover:text-amber-800 border border-dashed border-slate-300 text-[11px] font-semibold whitespace-nowrap">
+                                   + 待派車
+                               </button>`;
+                    }
                 } else {
                     const slotBadges = [];
                     for (let i = 0; i < vCount; i++) {
@@ -2599,26 +2630,33 @@
                         if (vText) {
                             slotBadges.push(`<span title="第${i + 1}車：${escapeHtml(vText)}" class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">🚌 ${i + 1}:${escapeHtml(getShortThreeChars(vText))}</span>`);
                         } else {
-                            slotBadges.push(`<span title="第${i + 1}車尚未指派車輛" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-dashed border-slate-300 text-[10px] font-semibold whitespace-nowrap">+ 第${i + 1}車待派</span>`);
+                            slotBadges.push(`<span title="第${i + 1}車尚未指派車輛" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${readOnlyOp ? `第${i + 1}車待派` : `+ 第${i + 1}車待派`}</span>`);
                         }
                     }
-                    vehicleCellHtml = `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
+                    vehicleCellHtml = readOnlyOp
+                        ? `<div class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</div>`
+                        : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
                 }
 
-                // 領隊調度儲存格
                 const assignedLeaders = leadersArr.filter(Boolean);
                 let leaderCellHtml = "";
                 if (vCount <= 1) {
                     const lText = assignedLeaders[0] || "";
-                    leaderCellHtml = lText
-                        ? `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" title="${escapeHtml(lText)}"
-                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">
-                               <span>🚩 ${escapeHtml(getShortThreeChars(lText))}</span>
-                           </button>`
-                        : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')"
-                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-50 text-slate-500 hover:text-purple-800 border border-dashed border-slate-300 text-[11px] font-semibold whitespace-nowrap">
-                               + 待派領隊
-                           </button>`;
+                    if (readOnlyOp) {
+                        leaderCellHtml = lText
+                            ? `<span title="${escapeHtml(lText)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${escapeHtml(getShortThreeChars(lText))}</span>`
+                            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold whitespace-nowrap">待派領隊</span>`;
+                    } else {
+                        leaderCellHtml = lText
+                            ? `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" title="${escapeHtml(lText)}"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">
+                                   <span>🚩 ${escapeHtml(getShortThreeChars(lText))}</span>
+                               </button>`
+                            : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-50 text-slate-500 hover:text-purple-800 border border-dashed border-slate-300 text-[11px] font-semibold whitespace-nowrap">
+                                   + 待派領隊
+                               </button>`;
+                    }
                 } else {
                     const slotBadges = [];
                     for (let i = 0; i < vCount; i++) {
@@ -2626,13 +2664,14 @@
                         if (lText) {
                             slotBadges.push(`<span title="第${i + 1}車領隊：${escapeHtml(lText)}" class="inline-flex items-center px-2 py-0.5 rounded-md bg-purple-100 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${i + 1}:${escapeHtml(getShortThreeChars(lText))}</span>`);
                         } else {
-                            slotBadges.push(`<span title="第${i + 1}車尚未指派領隊" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-dashed border-slate-300 text-[10px] font-semibold whitespace-nowrap">+ 第${i + 1}領隊待派</span>`);
+                            slotBadges.push(`<span title="第${i + 1}車尚未指派領隊" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${readOnlyOp ? `第${i + 1}領隊待派` : `+ 第${i + 1}領隊待派`}</span>`);
                         }
                     }
-                    leaderCellHtml = `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
+                    leaderCellHtml = readOnlyOp
+                        ? `<div class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</div>`
+                        : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
                 }
 
-                // 動態開團作業步驟稽核燈號
                 const dynamicSteps = getAuditStepsForGroup(g);
                 const auditState = (g.auditSteps && typeof g.auditSteps === "object") ? g.auditSteps : {};
                 const allLocked = isGroupAuditAllLocked(g);
@@ -2649,18 +2688,20 @@
                     } else if (isDone) {
                         pillCls = "bg-emerald-600 text-white border-emerald-700 font-black";
                     } else if (st.managerOnly) {
-                        pillCls = "bg-rose-50 text-rose-500 border-rose-300 border-dashed hover:border-rose-500 font-bold";
+                        pillCls = "bg-rose-50 text-rose-500 border-rose-300 border-dashed font-bold";
                     } else {
-                        pillCls = "bg-slate-100 text-slate-400 border-slate-300 hover:border-indigo-400 hover:text-indigo-700 font-bold";
+                        pillCls = "bg-slate-100 text-slate-400 border-slate-300 font-bold";
                     }
 
                     const tipText = allLocked
                         ? `🔒 已簽核鎖定｜${st.fullLabel}：已完成 (${rec?.by || ""} ${rec?.at || ""})`
                         : isDone
-                            ? `${st.fullLabel}：已完成 (${rec.by || ""} ${rec.at || ""})｜點擊可取消`
-                            : st.managerOnly
-                                ? `${st.fullLabel}：尚未完成｜🔒 僅限主管卡卡點擊簽核`
-                                : `${st.fullLabel}：尚未完成｜點擊立即完成稽核`;
+                            ? `${st.fullLabel}：已完成 (${rec.by || ""} ${rec.at || ""})`
+                            : `${st.fullLabel}：尚未完成`;
+
+                    if (readOnlyOp) {
+                        return `<span title="${escapeHtml(tipText)}" class="px-1.5 py-0.5 rounded border text-[10px] leading-none whitespace-nowrap ${pillCls}">${st.badgeText}</span>`;
+                    }
 
                     return `<button type="button" onclick="toggleSingleAuditStepQuick('${escapeHtml(g.groupCode)}', '${st.key}')"
                                     title="${escapeHtml(tipText)}"
@@ -2686,11 +2727,13 @@
                            <i class="fa-solid fa-file-lines text-sky-600"></i>
                            <span>${logs.length}</span>
                        </button>`
-                    : `<button type="button" onclick="openQuickActionModal('DYNAMIC', '${escapeHtml(g.groupCode)}')"
-                               title="尚無動態紀錄，點擊新增作業動態"
-                               class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-sky-600 border border-dashed border-slate-300 transition whitespace-nowrap">
-                           <i class="fa-solid fa-plus text-[10px]"></i>
-                       </button>`;
+                    : readOnlyOp
+                        ? `<span class="text-slate-300 whitespace-nowrap">-</span>`
+                        : `<button type="button" onclick="openQuickActionModal('DYNAMIC', '${escapeHtml(g.groupCode)}')"
+                                   title="尚無動態紀錄，點擊新增作業動態"
+                                   class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-sky-600 border border-dashed border-slate-300 transition whitespace-nowrap">
+                               <i class="fa-solid fa-plus text-[10px]"></i>
+                           </button>`;
 
                 const staffNoteText = String(g.staffNote || "").trim();
                 const charterMatch = staffNoteText.match(/([^\s，,、；;：:（）()【】\[\]]{2,8}包團)/);
@@ -2771,9 +2814,6 @@
             renderControlBoard();
         };
 
-        // ==========================================
-        // 全部過往與未來所有月份「已成團」統計彈窗
-        // ==========================================
         window.openMonthlyStatsHistoryModal = function() {
             const allGroups = dispatchState.groups || [];
             const yearsSet = new Set();
@@ -2918,7 +2958,7 @@
         };
 
         // ==========================================
-        // 分頁 2：產品 DATA（甘特圖產品自動永久留存 ＋ 預設 0 人 ＋ 新產品置頂）
+        // 分頁 2：產品 DATA
         // ==========================================
         async function mergeGanttProductsIntoProductData(shouldPersist = true, forceSync = false) {
             if (dispatchState.skipAutoGanttSeed && !forceSync) return false;
@@ -3002,9 +3042,27 @@
             }
 
             const total = list.length;
+            const readOnlyOp = isOpUser();
             tbody.innerHTML = list.map((item, idx) => {
                 const isUnset = !(Number(item.minPax) > 0);
                 const rowNum = String(total - idx).padStart(3, "0");
+                const minPaxCell = readOnlyOp
+                    ? `<span class="font-black ${isUnset ? "text-amber-700" : "text-indigo-950"}">${Number(item.minPax) || 0} 人成團</span>`
+                    : `<div class="flex flex-wrap items-center gap-2">
+                            <input type="number" min="0" max="200" value="${Number(item.minPax) || 0}"
+                                   onchange="updateProductDataMinPax('${item.id}', this.value)"
+                                   class="w-20 border ${isUnset ? "bg-white border-amber-500 ring-2 ring-amber-200 text-amber-900" : "bg-indigo-50/60 border-indigo-300 text-indigo-950"} rounded-lg px-2.5 py-1.5 font-black text-center">
+                            <span class="text-slate-500 font-semibold">人成團</span>
+                            ${isUnset ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black animate-pulse">⚠️ 請填寫成團人數</span>` : ""}
+                        </div>`;
+                const ctrlCell = readOnlyOp
+                    ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">${escapeHtml(item.controller || "-")}</span>`
+                    : `<select onchange="updateProductDataController('${item.id}', this.value)"
+                                class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700">
+                            ${Array.from(new Set([...activeControllersList, item.controller].filter(Boolean))).map(c =>
+                                `<option value="${escapeHtml(c)}" ${item.controller === c ? "selected" : ""}>${escapeHtml(c)}</option>`
+                            ).join("")}
+                        </select>`;
                 return `
                 <tr class="${isUnset ? "bg-amber-50/70 hover:bg-amber-100/50" : "hover:bg-slate-50"} align-middle transition">
                     <td class="py-3 px-4 font-mono font-bold text-slate-500">
@@ -3013,23 +3071,8 @@
                     </td>
                     <td class="py-3 px-4 font-mono font-black text-slate-900">${escapeHtml(item.code)}</td>
                     <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(item.name)}</td>
-                    <td class="py-3 px-4">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <input type="number" min="0" max="200" value="${Number(item.minPax) || 0}"
-                                   onchange="updateProductDataMinPax('${item.id}', this.value)"
-                                   class="w-20 border ${isUnset ? "bg-white border-amber-500 ring-2 ring-amber-200 text-amber-900" : "bg-indigo-50/60 border-indigo-300 text-indigo-950"} rounded-lg px-2.5 py-1.5 font-black text-center">
-                            <span class="text-slate-500 font-semibold">人成團</span>
-                            ${isUnset ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black animate-pulse">⚠️ 請填寫成團人數</span>` : ""}
-                        </div>
-                    </td>
-                    <td class="py-3 px-4">
-                        <select onchange="updateProductDataController('${item.id}', this.value)"
-                                class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700">
-                            ${Array.from(new Set([...activeControllersList, item.controller].filter(Boolean))).map(c =>
-                                `<option value="${escapeHtml(c)}" ${item.controller === c ? "selected" : ""}>${escapeHtml(c)}</option>`
-                            ).join("")}
-                        </select>
-                    </td>
+                    <td class="py-3 px-4">${minPaxCell}</td>
+                    <td class="py-3 px-4">${ctrlCell}</td>
                     <td class="py-3 px-4 text-right space-x-2">
                         <span class="text-[11px] text-slate-400">${escapeHtml(item.source || "甘特圖")}</span>
                         ${isManagerUser() ? `<button type="button" onclick="deleteProductDataItem('${item.id}')" class="text-rose-500 hover:text-rose-700" title="刪除"><i class="fa-solid fa-trash-can"></i></button>` : ""}
@@ -3039,213 +3082,23 @@
         };
 
         window.updateProductDataMinPax = async function(id, val) {
+            if (isOpUser()) return;
             const item = (dispatchState.productData || []).find(p => p.id === id);
             if (!item) return;
             item.minPax = Math.max(0, parseInt(val, 10) || 0);
-            await persistDispatchState();
-            renderAll();
-            showToast(item.minPax > 0 ? `已更新【${item.code}】成團門檻為 ${item.minPax} 人！` : `已將【${item.code}】重設為 0 人（未設門檻）。`);
-        };
-
-        window.updateProductDataController = async function(id, ctrl) {
-            const item = (dispatchState.productData || []).find(p => p.id === id);
-            if (!item) return;
-            item.controller = ctrl;
-            await persistDispatchState();
-            renderAll();
-            showToast(`已更新【${item.code}】負責團控為 ${ctrl}`);
-        };
-
-        window.deleteProductDataItem = async function(id) {
-            if (!isManagerUser()) return;
-            dispatchState.productData = (dispatchState.productData || []).filter(p => p.id !== id);
-            await persistDispatchState();
-            renderAll();
-            showToast("已移除該筆產品 DATA。");
-        };
-
-        window.openAddManualProductDataModal = function() {
-            document.getElementById("manualPdCode").value = "";
-            document.getElementById("manualPdName").value = "";
-            document.getElementById("manualPdMinPax").value = "0";
-            document.getElementById("manualProductDataModal").classList.remove("hidden");
-        };
-
-        window.closeAddManualProductDataModal = function() {
-            document.getElementById("manualProductDataModal").classList.add("hidden");
-        };
-
-        window.handleSaveManualProductData = async function(event) {
-            event.preventDefault();
-            const code = (document.getElementById("manualPdCode").value || "").trim().toUpperCase();
-            const name = (document.getElementById("manualPdName").value || "").trim();
-            const minPax = Math.max(0, parseInt(document.getElementById("manualPdMinPax").value, 10) || 0);
-            const controller = document.getElementById("manualPdController").value;
-            if (!code || !name) return;
-
-            if (!Array.isArray(dispatchState.productData)) dispatchState.productData = [];
-            const exist = dispatchState.productData.find(p => p.code.toUpperCase() === code);
-            if (exist) {
-                exist.name = name;
-                exist.minPax = minPax;
-                exist.controller = controller;
-            } else {
-                dispatchState.productData.unshift({
-                    id: "PD_" + code + "_" + Date.now(),
-                    code,
-                    name,
-                    minPax,
-                    controller,
-                    source: "手動補建"
-                });
-            }
-            await persistDispatchState();
-            closeAddManualProductDataModal();
-            renderAll();
-            showToast(`✅ 已儲存產品 DATA【${code}】至最上方！`);
-        };
-
-        // ==========================================
-        // 分頁 3：保證成團頁面（S 系列團達成團人數門檻，未取消且未過期）
-        // ==========================================
-        function getGuaranteedSSeriesGroups() {
-            return (dispatchState.groups || []).filter(g => {
-                const f = evaluateGroupFormation(g);
-                return f.isSSeries && f.isFormed && !f.isCancelled && !isGroupExpired(g);
-            });
-        }
-
-        window.renderGuaranteedPage = function() {
-            const tbody = document.getElementById("guaranteedTbody");
-            if (!tbody) return;
-            const filterVal = document.getElementById("guarFilterSelect")?.value || "ALL";
-
-            let list = getGuaranteedSSeriesGroups();
-            if (filterVal === "TODO") list = list.filter(g => !g.guaranteedDone);
-            if (filterVal === "DONE") list = list.filter(g => Boolean(g.guaranteedDone));
-
-            if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-12 text-center text-slate-400">目前尚無符合條件的 S 系列保證成團名單。</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = list.map(g => {
-                const f = evaluateGroupFormation(g);
-                const statusBadge = g.guaranteedDone
-                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-[11px] whitespace-nowrap"><i class="fa-solid fa-circle-check text-emerald-600"></i>已執行 (${escapeHtml(g.guaranteedDoneBy)} ${escapeHtml(g.guaranteedDoneAt)})</span>`
-                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] whitespace-nowrap"><i class="fa-solid fa-clock text-amber-600"></i>待下保證出團</span>`;
-
-                return `
-                <tr class="hover:bg-emerald-50/30 align-middle transition">
-                    <td class="py-3.5 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">${escapeHtml(g.departureDate || "-")}</td>
-                    <td class="py-3.5 px-4 whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-black whitespace-nowrap">${escapeHtml(g.groupCode)}</span></td>
-                    <td class="py-3.5 px-4 font-bold text-slate-900 leading-snug">${escapeHtml(g.tourName)}</td>
-                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                        <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black whitespace-nowrap">確認 ${f.confirmedPax} 人 / 門檻 ${f.minPax} 人</span>
-                    </td>
-                    <td class="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">${escapeHtml(f.controller)}</td>
-                    <td class="py-3.5 px-4 whitespace-nowrap">${statusBadge}</td>
-                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                        <button type="button" onclick="triggerGuaranteeSystemAction('${escapeHtml(g.groupCode)}')"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap ${g.guaranteedDone ? "bg-slate-800 hover:bg-slate-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"} transition">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                            <span>前往系統下保證出團</span>
-                        </button>
-                    </td>
-                </tr>`;
-            }).join("");
-        };
-
-        window.triggerGuaranteeSystemAction = async function(groupCode) {
-            const g = (dispatchState.groups || []).find(item => item.groupCode === groupCode);
-            if (!g) return;
-            const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
-            const nowStr = formatNowStr();
-
-            g.guaranteedDone = true;
-            g.guaranteedDoneBy = operatorName;
-            g.guaranteedDoneAt = nowStr;
-            if (!Array.isArray(g.memoLogs)) g.memoLogs = [];
-            g.memoLogs.push({
-                id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-                category: "保證出團",
-                content: "已點擊「前往系統下保證出團」並開啟公司系統前台作業",
-                operator: operatorName,
-                createdAt: nowStr
-            });
-
-            await persistDispatchState();
-            renderAll();
-            window.open("https://www.horaz.com", "_blank", "noopener");
-            showToast(`✅ 已記錄【${groupCode}】保證出團作業並開啟系統前台！`);
-        };
-
-        // ==========================================
-        // 分頁 4：基礎設定 DATA（車行 DATA 僅車行名稱 ＋ 領隊檔案 DATA）
-        // ==========================================
-        window.renderMasterDataPage = function() {
-            const vList = dispatchState.vehicleMaster || [];
-            const lList = dispatchState.leaderMaster || [];
-
-            const vSubBadge = document.getElementById("subTabCount_VEHICLES");
-            const lSubBadge = document.getElementById("subTabCount_LEADERS");
-            if (vSubBadge) vSubBadge.textContent = vList.length;
-            if (lSubBadge) lSubBadge.textContent = lList.length;
-
-            const vTbody = document.getElementById("vehicleMasterTbody");
-            if (vTbody) {
-                if (vList.length === 0) {
-                    vTbody.innerHTML = `<tr><td colspan="3" class="py-10 text-center text-slate-400">尚未建立任何車行 DATA，請由上方表單新增車行名稱。</td></tr>`;
-                } else {
-                    vTbody.innerHTML = vList.map((vm, idx) => `
-                        <tr class="hover:bg-amber-50/40 align-middle transition whitespace-nowrap">
-                            <td class="py-3 px-4 font-mono font-bold text-slate-500 whitespace-nowrap">${String(idx + 1).padStart(3, "0")}</td>
-                            <td class="py-3 px-4 font-black text-slate-900 whitespace-nowrap">🚌 ${escapeHtml(vm.companyName)}</td>
-                            <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
-                                <button type="button" onclick="openEditVehicleMasterModal('${vm.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition whitespace-nowrap">
-                                    <i class="fa-solid fa-pen-to-square mr-0.5"></i>編輯
-                                </button>
-                                <button type="button" onclick="deleteVehicleMaster('${vm.id}')" class="text-rose-500 hover:text-rose-700 whitespace-nowrap" title="刪除">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    `).join("");
-                }
-            }
-
-            const lTbody = document.getElementById("leaderMasterTbody");
-            if (lTbody) {
-                if (lList.length === 0) {
-                    lTbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">尚未建立任何領隊檔案 DATA，請由上方表單新增。</td></tr>`;
-                } else {
-                    lTbody.innerHTML = lList.map((lm, idx) => {
-                        const age = calculateAgeFromBirthday(lm.birthday);
-                        const birthdayAgeDisplay = lm.birthday
-                            ? `${escapeHtml(lm.birthday)}${age !== null ? `（<span class="text-purple-700 font-black">${age}歲</span>）` : ""}`
-                            : "-";
-                        return `
-                        <tr class="hover:bg-purple-50/40 align-middle transition">
-                            <td class="py-3 px-4 font-mono font-bold text-slate-500">${String(idx + 1).padStart(3, "0")}</td>
-                            <td class="py-3 px-4 font-black text-slate-900">🚩 ${escapeHtml(lm.name)}</td>
-                            <td class="py-3 px-4 font-mono font-semibold text-slate-700">${escapeHtml(lm.phone || "-")}</td>
-                            <td class="py-3 px-4 text-slate-700">${escapeHtml(lm.residence || "-")}</td>
-                            <td class="py-3 px-4 font-mono text-slate-700">${birthdayAgeDisplay}</td>
-                            <td class="py-3 px-4 font-mono text-slate-700">${escapeHtml(lm.idCard || "-")}</td>
-                            <td class="py-3 px-4 text-slate-500">${escapeHtml(lm.note || "-")}</td>
-                            <td class="py-3 px-4 text-right">
-                                <button type="button" onclick="deleteLeaderMaster('${lm.id}')" class="text-rose-500 hover:text-rose-700" title="刪除">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </td>
-                        </tr>`;
-                    }).join("");
-                }
+            try {
+                await persistDispatchState();
+                renderAll();
+                showToast(item.minPax > 0 ? `已更新【${item.code}】成團門檻為 ${item.minPax} 人！` : `已將【${item.code}】重設為 0 人（未設門檻）。`);
+            } catch (err) {
+                console.error("更新成團人數失敗:", err);
+                showToast("⚠️ 儲存成團人數時發生錯誤，請稍後再試。");
             }
         };
 
         window.handleAddVehicleMaster = async function(event) {
             event.preventDefault();
+            if (isOpUser()) return;
             const companyName = (document.getElementById("vmCompanyInput").value || "").trim();
             if (!companyName) return;
             if (!Array.isArray(dispatchState.vehicleMaster)) dispatchState.vehicleMaster = [];
@@ -3287,6 +3140,7 @@
         };
 
         window.deleteVehicleMaster = async function(id) {
+            if (isOpUser()) return;
             dispatchState.vehicleMaster = (dispatchState.vehicleMaster || []).filter(v => v.id !== id);
             await persistDispatchState();
             renderAll();
@@ -3295,6 +3149,7 @@
 
         window.handleAddLeaderMaster = async function(event) {
             event.preventDefault();
+            if (isOpUser()) return;
             const name = (document.getElementById("lmNameInput").value || "").trim();
             const phone = (document.getElementById("lmPhoneInput").value || "").trim();
             const residence = (document.getElementById("lmResidenceInput").value || "").trim();
@@ -3324,6 +3179,7 @@
         };
 
         window.deleteLeaderMaster = async function(id) {
+            if (isOpUser()) return;
             dispatchState.leaderMaster = (dispatchState.leaderMaster || []).filter(l => l.id !== id);
             await persistDispatchState();
             renderAll();
