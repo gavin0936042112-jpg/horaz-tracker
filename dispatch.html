@@ -381,44 +381,87 @@
              分頁 2：產品 DATA（自動同步甘特圖已上架產品，填寫成團人數）
         ======================================= -->
         <section id="panel_PRODUCT_DATA" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="text-base font-black text-slate-900 flex items-center gap-2">
-                            <i class="fa-solid fa-database text-indigo-600"></i>
-                            <span>產品 DATA（母團主檔與成團人數門檻設定）</span>
-                        </h2>
-                        <span id="pdUnsetAlertBanner" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300">
-                            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
-                            <span id="pdUnsetAlertText">尚有 0 支產品未設定成團人數</span>
-                        </span>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-base font-black text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-database text-indigo-600"></i>
+                                <span>產品 DATA（母團主檔與成團人數門檻設定）</span>
+                            </h2>
+                            <span id="pdUnsetAlertBanner" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300">
+                                <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                                <span id="pdUnsetAlertText">尚有 0 支產品未設定成團人數</span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500">
+                            新上架產品自動置頂於最上方（預設 0 人成團，即使甘特圖無日期亦永久留存於此主檔）；請團控填寫<strong>「成團人數」</strong>以便 S 系列團自動判定成團！
+                        </p>
                     </div>
-                    <p class="text-xs text-slate-500">
-                        新上架產品自動置頂於最上方（預設 0 人成團，即使甘特圖無日期亦永久留存於此主檔）；請團控填寫<strong>「成團人數」</strong>以便 S 系列團自動判定成團！
-                    </p>
+
+                    <div id="pdWriteActionButtons" class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="syncProductsFromGanttBoard(true)"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>立即同步甘特圖產品</span>
+                        </button>
+                        <button type="button" onclick="openAddManualProductDataModal()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>手動補建母團代號</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div id="pdWriteActionButtons" class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="syncProductsFromGanttBoard(true)"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">
-                        <i class="fa-solid fa-rotate"></i>
-                        <span>立即同步甘特圖產品</span>
-                    </button>
-                    <button type="button" onclick="openAddManualProductDataModal()"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>手動補建母團代號</span>
-                    </button>
+                <!-- 團型與狀態篩選列 -->
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-indigo-50/80 border border-indigo-200 rounded-xl px-2.5 py-1.5">
+                            <i class="fa-solid fa-tags text-indigo-600 text-xs"></i>
+                            <span class="text-xs font-black text-indigo-950">團型：</span>
+                            <select id="pdCategoryFilter" onchange="renderProductDataPage()" class="bg-transparent text-xs font-black text-indigo-900 focus:outline-none">
+                                <option value="ALL">全部團型</option>
+                            </select>
+                        </div>
+
+                        <select id="pdStatusFilter" onchange="renderProductDataPage()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">全部成團設定</option>
+                            <option value="UNSET">⚠️ 尚未設定成團人數</option>
+                            <option value="SET">✅ 已設定成團人數</option>
+                        </select>
+
+                        <select id="pdControllerFilter" onchange="renderProductDataPage()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">全部團控</option>
+                            <option value="張仟汶">張仟汶</option>
+                            <option value="譚　珍">譚　珍</option>
+                            <option value="黃秀紜">黃秀紜</option>
+                        </select>
+
+                        <div class="relative min-w-[220px]">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="pdSearchInput" oninput="renderProductDataPage()" placeholder="搜尋團型代號、團型或產品名稱..."
+                                   class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <button type="button" id="pdResetFilterBtn" onclick="resetProductDataFilters()" class="hidden px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            清除篩選
+                        </button>
+                    </div>
+
+                    <div class="text-xs font-bold text-slate-600">
+                        顯示 <span id="pdVisibleCountLabel" class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-black">0 / 0</span> 支
+                    </div>
                 </div>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse min-w-[820px] text-xs">
+                    <table class="w-full text-left border-collapse min-w-[960px] text-xs">
                         <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
                             <tr>
                                 <th class="py-3 px-4 w-24">編號</th>
-                                <th class="py-3 px-4 w-44">團型代號（母團團號）</th>
+                                <th class="py-3 px-4 w-40">團型代號（母團團號）</th>
+                                <th class="py-3 px-4 w-36">團型</th>
                                 <th class="py-3 px-4">產品名稱</th>
                                 <th class="py-3 px-4 w-64">成團人數（填寫門檻）</th>
                                 <th class="py-3 px-4 w-32">團控</th>
@@ -619,9 +662,16 @@
                 </button>
             </div>
             <form onsubmit="handleSaveManualProductData(event)" class="space-y-3">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">團型代號（母團團號） <span class="text-rose-500">*</span></label>
-                    <input type="text" id="manualPdCode" required placeholder="例如：STW261201" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold uppercase">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">團型代號（母團團號） <span class="text-rose-500">*</span></label>
+                        <input type="text" id="manualPdCode" required placeholder="例如：STW261201" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold uppercase">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">團型分類</label>
+                        <input type="text" id="manualPdCategory" list="pdCategoryDatalist" placeholder="例如：寵物旅遊、一人旅行" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                        <datalist id="pdCategoryDatalist"></datalist>
+                    </div>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">產品名稱 <span class="text-rose-500">*</span></label>
@@ -1164,6 +1214,13 @@
                 cbFilter.innerHTML = `<option value="ALL">全部團控</option>` +
                     activeControllersList.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
                 cbFilter.value = (prev === "ALL" || activeControllersList.includes(prev)) ? prev : "ALL";
+            }
+            const pdCtrlFilter = document.getElementById("pdControllerFilter");
+            if (pdCtrlFilter) {
+                const prev = pdCtrlFilter.value;
+                pdCtrlFilter.innerHTML = `<option value="ALL">全部團控</option>` +
+                    activeControllersList.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+                pdCtrlFilter.value = (prev === "ALL" || activeControllersList.includes(prev)) ? prev : "ALL";
             }
             const manualCtrl = document.getElementById("manualPdController");
             if (manualCtrl) {
@@ -2996,6 +3053,57 @@
                 </tr>`;
         };
 
+        const DEFAULT_PRODUCT_CATEGORIES = [
+            "寵物旅遊",
+            "一人旅行",
+            "運動美學",
+            "緩慢時光",
+            "親子企劃",
+            "花系列",
+            "主題企劃",
+            "鐵道旅遊",
+            "離島旅遊",
+            "深度文化",
+            "季節限定",
+            "傳統團"
+        ];
+
+        function extractProductCategoryFromGanttOrName(gp, fallbackName = "") {
+            if (gp && typeof gp === "object") {
+                const rawCat = String(gp.category || gp.tourCategory || gp.tourType || gp.type || "").trim();
+                if (rawCat) return rawCat;
+            }
+            const title = String((gp && gp.tourName) || fallbackName || "").trim();
+            if (!title) return "";
+            const bracketMatch = title.match(/【([^】]{2,10})】/);
+            if (bracketMatch && bracketMatch[1]) {
+                const tag = bracketMatch[1].trim();
+                if (tag.includes("緩慢")) return "緩慢時光";
+                if (tag.includes("親子")) return "親子企劃";
+                return tag;
+            }
+            if (title.includes("旺旅趣") || title.includes("寵物")) return "寵物旅遊";
+            if (title.includes("一人旅行")) return "一人旅行";
+            if (title.includes("緩慢")) return "緩慢時光";
+            if (title.includes("親子")) return "親子企劃";
+            if (title.includes("賞花") || title.includes("櫻花") || title.includes("繡球花") || title.includes("金針花") || title.includes("楓")) return "花系列";
+            if (title.includes("藍皮") || title.includes("鐵道") || title.includes("阿里山眠月")) return "鐵道旅遊";
+            return "";
+        }
+
+        function getAllAvailableProductCategories() {
+            const set = new Set(DEFAULT_PRODUCT_CATEGORIES);
+            (Array.isArray(ganttAllProducts) ? ganttAllProducts : []).forEach(gp => {
+                const c = String(gp?.category || gp?.tourCategory || gp?.tourType || gp?.type || "").trim();
+                if (c) set.add(c);
+            });
+            (Array.isArray(dispatchState.productData) ? dispatchState.productData : []).forEach(item => {
+                const c = String(item?.category || "").trim();
+                if (c) set.add(c);
+            });
+            return Array.from(set);
+        }
+
         async function mergeGanttProductsIntoProductData(shouldPersist = true, forceSync = false) {
             if (dispatchState.skipAutoGanttSeed && !forceSync) return false;
             if (!Array.isArray(dispatchState.productData)) dispatchState.productData = [];
@@ -3011,8 +3119,18 @@
                     if ((Number(item.minPax) || 0) > (Number(kept.minPax) || 0)) {
                         kept.minPax = Number(item.minPax) || 0;
                     }
+                    if (!kept.category && item.category) {
+                        kept.category = String(item.category).trim();
+                    }
                     changed = true;
                 } else {
+                    if (!item.category) {
+                        const inferred = extractProductCategoryFromGanttOrName(null, item.name);
+                        if (inferred) {
+                            item.category = inferred;
+                            changed = true;
+                        }
+                    }
                     existingMap.set(c, item);
                     dedupedList.push(item);
                 }
@@ -3025,9 +3143,11 @@
             ganttAllProducts.forEach(gp => {
                 const code = (gp.motherCode || "").trim().toUpperCase();
                 if (!code) return;
+                const cleanTitle = String(gp.tourName || "").replace(/（加開梯次）$/, "");
+                const ganttCat = extractProductCategoryFromGanttOrName(gp, cleanTitle);
+
                 if (existingMap.has(code)) {
                     const prev = existingMap.get(code);
-                    const cleanTitle = String(gp.tourName || "").replace(/（加開梯次）$/, "");
                     if (cleanTitle && prev.name !== cleanTitle) {
                         prev.name = cleanTitle;
                         changed = true;
@@ -3036,13 +3156,17 @@
                         prev.controller = gp.controller;
                         changed = true;
                     }
+                    if (ganttCat && !prev.category) {
+                        prev.category = ganttCat;
+                        changed = true;
+                    }
                 } else if (!seenNewCodes.has(code)) {
                     seenNewCodes.add(code);
-                    const cleanTitle = String(gp.tourName || "").replace(/（加開梯次）$/, "") || "未命名產品";
                     newlyCreated.push({
                         id: "PD_" + code + "_" + Date.now() + "_" + newlyCreated.length,
                         code,
-                        name: cleanTitle,
+                        category: ganttCat || "",
+                        name: cleanTitle || "未命名產品",
                         minPax: 0,
                         controller: gp.controller || "譚　珍",
                         source: "甘特圖同步"
@@ -3070,14 +3194,32 @@
             const changed = await mergeGanttProductsIntoProductData(true, manualClick);
             renderAll();
             if (manualClick) {
-                showToast(changed ? "✅ 已從甘特圖中台同步最新產品至最上方！" : "產品 DATA 已是最新狀態（所有母團均永久留存）。");
+                showToast(changed ? "✅ 已從甘特圖中台同步最新產品與團型至最上方！" : "產品 DATA 已是最新狀態（所有母團均永久留存）。");
             }
+        };
+
+        window.resetProductDataFilters = function() {
+            const catSel = document.getElementById("pdCategoryFilter");
+            const stSel = document.getElementById("pdStatusFilter");
+            const ctrlSel = document.getElementById("pdControllerFilter");
+            const searchInp = document.getElementById("pdSearchInput");
+            if (catSel) catSel.value = "ALL";
+            if (stSel) stSel.value = "ALL";
+            if (ctrlSel) ctrlSel.value = "ALL";
+            if (searchInp) searchInp.value = "";
+            renderProductDataPage();
         };
 
         window.renderProductDataPage = function() {
             const tbody = document.getElementById("productDataTbody");
             const banner = document.getElementById("pdUnsetAlertBanner");
             const bannerText = document.getElementById("pdUnsetAlertText");
+            const catFilterEl = document.getElementById("pdCategoryFilter");
+            const stFilterEl = document.getElementById("pdStatusFilter");
+            const ctrlFilterEl = document.getElementById("pdControllerFilter");
+            const searchEl = document.getElementById("pdSearchInput");
+            const countLabelEl = document.getElementById("pdVisibleCountLabel");
+            const resetBtnEl = document.getElementById("pdResetFilterBtn");
             if (!tbody) return;
 
             const list = dispatchState.productData || [];
@@ -3092,16 +3234,95 @@
                 }
             }
 
-            if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-slate-400">尚無產品 DATA，請點擊「立即同步甘特圖產品」或手動補建。</td></tr>`;
-                return;
+            const allCategories = getAllAvailableProductCategories();
+            const hasUncategorized = list.some(item => !String(item.category || "").trim());
+
+            if (catFilterEl) {
+                const prevCat = catFilterEl.value || "ALL";
+                const catCountMap = new Map();
+                list.forEach(item => {
+                    const c = String(item.category || "").trim() || "__NONE__";
+                    catCountMap.set(c, (catCountMap.get(c) || 0) + 1);
+                });
+                let optsHtml = `<option value="ALL">全部團型（${list.length}）</option>`;
+                allCategories.forEach(cat => {
+                    const cnt = catCountMap.get(cat) || 0;
+                    optsHtml += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}（${cnt}）</option>`;
+                });
+                if (hasUncategorized) {
+                    optsHtml += `<option value="__NONE__">未分類團型（${catCountMap.get("__NONE__") || 0}）</option>`;
+                }
+                catFilterEl.innerHTML = optsHtml;
+                catFilterEl.value = (prevCat === "ALL" || prevCat === "__NONE__" || allCategories.includes(prevCat)) ? prevCat : "ALL";
+            }
+
+            const catFilter = catFilterEl?.value || "ALL";
+            const statusFilter = stFilterEl?.value || "ALL";
+            const ctrlFilter = ctrlFilterEl?.value || "ALL";
+            const keyword = (searchEl?.value || "").trim().toLowerCase();
+
+            const isFiltering = catFilter !== "ALL" || statusFilter !== "ALL" || ctrlFilter !== "ALL" || keyword !== "";
+            if (resetBtnEl) {
+                if (isFiltering) resetBtnEl.classList.remove("hidden");
+                else resetBtnEl.classList.add("hidden");
             }
 
             const total = list.length;
+            const indexedList = list.map((item, idx) => ({
+                item,
+                idx,
+                rowNum: String(total - idx).padStart(3, "0")
+            }));
+
+            const filtered = indexedList.filter(({ item }) => {
+                const itemCat = String(item.category || "").trim();
+                if (catFilter === "__NONE__" && itemCat !== "") return false;
+                if (catFilter !== "ALL" && catFilter !== "__NONE__" && itemCat !== catFilter) return false;
+
+                const isSet = Number(item.minPax) > 0;
+                if (statusFilter === "UNSET" && isSet) return false;
+                if (statusFilter === "SET" && !isSet) return false;
+
+                if (ctrlFilter !== "ALL" && (item.controller || "") !== ctrlFilter) return false;
+
+                if (keyword) {
+                    const hay = `${item.code || ""} ${itemCat} ${item.name || ""} ${item.controller || ""}`.toLowerCase();
+                    if (!hay.includes(keyword)) return false;
+                }
+                return true;
+            });
+
+            if (countLabelEl) {
+                countLabelEl.textContent = `${filtered.length} / ${total}`;
+            }
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-12 text-center text-slate-400">尚無產品 DATA，請點擊「立即同步甘特圖產品」或手動補建。</td></tr>`;
+                return;
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-12 text-center text-slate-400">目前篩選條件下沒有符合的產品，請調整上方團型或關鍵字篩選。</td></tr>`;
+                return;
+            }
+
             const readOnlyOp = isOpUser();
-            tbody.innerHTML = list.map((item, idx) => {
+            tbody.innerHTML = filtered.map(({ item, idx, rowNum }) => {
                 const isUnset = !(Number(item.minPax) > 0);
-                const rowNum = String(total - idx).padStart(3, "0");
+                const curCat = String(item.category || "").trim();
+                const catOptions = Array.from(new Set([...allCategories, curCat].filter(Boolean)));
+
+                const categoryCell = readOnlyOp
+                    ? (curCat
+                        ? `<span class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px] whitespace-nowrap">${escapeHtml(curCat)}</span>`
+                        : `<span class="text-slate-400 text-[11px]">未分類</span>`)
+                    : `<select onchange="updateProductDataCategory('${item.id}', this.value)"
+                               class="w-full max-w-[145px] bg-white border ${curCat ? "border-indigo-200 text-indigo-900 bg-indigo-50/40" : "border-slate-300 text-slate-500"} rounded-lg px-2 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                           <option value="" ${!curCat ? "selected" : ""}>-- 未分類 --</option>
+                           ${catOptions.map(c => `<option value="${escapeHtml(c)}" ${curCat === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                           <option value="__CUSTOM__">+ 自訂團型...</option>
+                       </select>`;
+
                 const minPaxCell = readOnlyOp
                     ? `<span class="font-black ${isUnset ? "text-amber-700" : "text-indigo-950"}">${Number(item.minPax) || 0} 人成團</span>`
                     : `<div class="flex flex-wrap items-center gap-2">
@@ -3123,20 +3344,44 @@
                         </select>`;
                 return `
                 <tr class="${isUnset ? "bg-amber-50/70 hover:bg-amber-100/50" : "hover:bg-slate-50"} align-middle transition">
-                    <td class="py-3 px-4 font-mono font-bold text-slate-500">
+                    <td class="py-3 px-4 font-mono font-bold text-slate-500 whitespace-nowrap">
                         ${rowNum}
                         ${idx === 0 ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-indigo-600 text-white text-[9px] font-black">NEW</span>` : ""}
                     </td>
-                    <td class="py-3 px-4 font-mono font-black text-slate-900">${escapeHtml(item.code)}</td>
+                    <td class="py-3 px-4 font-mono font-black text-slate-900 whitespace-nowrap">${escapeHtml(item.code)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${categoryCell}</td>
                     <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(item.name)}</td>
                     <td class="py-3 px-4">${minPaxCell}</td>
                     <td class="py-3 px-4">${ctrlCell}</td>
-                    <td class="py-3 px-4 text-right space-x-2">
+                    <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                         <span class="text-[11px] text-slate-400">${escapeHtml(item.source || "甘特圖")}</span>
                         ${isManagerUser() ? `<button type="button" onclick="deleteProductDataItem('${item.id}')" class="text-rose-500 hover:text-rose-700" title="刪除"><i class="fa-solid fa-trash-can"></i></button>` : ""}
                     </td>
                 </tr>`;
             }).join("");
+        };
+
+        window.updateProductDataCategory = async function(id, val) {
+            if (isOpUser()) return;
+            const item = (dispatchState.productData || []).find(p => p.id === id);
+            if (!item) return;
+            let nextCat = String(val || "").trim();
+            if (nextCat === "__CUSTOM__") {
+                const customInput = window.prompt(`請輸入【${item.code}】的自訂團型名稱：`, item.category || "");
+                if (customInput === null) {
+                    renderProductDataPage();
+                    return;
+                }
+                nextCat = String(customInput).trim();
+            }
+            if ((item.category || "") === nextCat) {
+                renderProductDataPage();
+                return;
+            }
+            item.category = nextCat;
+            await persistDispatchState();
+            renderAll();
+            showToast(nextCat ? `已更新【${item.code}】團型為「${nextCat}」！` : `已清除【${item.code}】團型設定。`);
         };
 
         window.updateProductDataMinPax = async function(id, val) {
@@ -3172,6 +3417,14 @@
         window.openAddManualProductDataModal = function() {
             if (isOpUser()) return;
             document.getElementById("manualPdCode").value = "";
+            const catInput = document.getElementById("manualPdCategory");
+            const catDatalist = document.getElementById("pdCategoryDatalist");
+            if (catInput) catInput.value = "";
+            if (catDatalist) {
+                catDatalist.innerHTML = getAllAvailableProductCategories()
+                    .map(c => `<option value="${escapeHtml(c)}">`)
+                    .join("");
+            }
             document.getElementById("manualPdName").value = "";
             document.getElementById("manualPdMinPax").value = "0";
             document.getElementById("manualProductDataModal").classList.remove("hidden");
@@ -3184,21 +3437,24 @@
         window.handleSaveManualProductData = async function(event) {
             event.preventDefault();
             const code = (document.getElementById("manualPdCode").value || "").trim().toUpperCase();
+            const category = (document.getElementById("manualPdCategory")?.value || "").trim();
             const name = (document.getElementById("manualPdName").value || "").trim();
             const minPax = Math.max(0, parseInt(document.getElementById("manualPdMinPax").value, 10) || 0);
             const controller = document.getElementById("manualPdController").value;
             if (!code || !name) return;
 
             if (!Array.isArray(dispatchState.productData)) dispatchState.productData = [];
-            const exist = dispatchState.productData.find(p => p.code.toUpperCase() === code);
+            const exist = dispatchState.productData.find(p => String(p.code || "").trim().toUpperCase() === code);
             if (exist) {
                 exist.name = name;
+                if (category) exist.category = category;
                 exist.minPax = minPax;
                 exist.controller = controller;
             } else {
                 dispatchState.productData.unshift({
                     id: "PD_" + code + "_" + Date.now(),
                     code,
+                    category: category || extractProductCategoryFromGanttOrName(null, name),
                     name,
                     minPax,
                     controller,
