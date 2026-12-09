@@ -1577,9 +1577,23 @@
                     updateSyncBadge("online", "☁️ 雲端即時同步中");
                     if (docSnap.exists()) {
                         const d = docSnap.data();
+                        const incomingPd = Array.isArray(d.productData) ? d.productData : [];
+                        const nowTs = Date.now();
+                        incomingPd.forEach(item => {
+                            const normCode = String(item?.code || "").trim().toUpperCase();
+                            const byId = pendingLocalMinPaxById.get(item?.id);
+                            const byCode = normCode ? pendingLocalMinPaxByCode.get(normCode) : null;
+                            const pending = (byId && byId.expiresAt > nowTs) ? byId : ((byCode && byCode.expiresAt > nowTs) ? byCode : null);
+                            if (pending && (Number(item.minPax) || 0) !== pending.minPax) {
+                                item.minPax = pending.minPax;
+                            } else if (pending && (Number(item.minPax) || 0) === pending.minPax) {
+                                if (item?.id) pendingLocalMinPaxById.delete(item.id);
+                                if (normCode) pendingLocalMinPaxByCode.delete(normCode);
+                            }
+                        });
                         dispatchState = {
                             groups: Array.isArray(d.groups) ? d.groups : [],
-                            productData: Array.isArray(d.productData) ? d.productData : [],
+                            productData: incomingPd,
                             vehicleMaster: Array.isArray(d.vehicleMaster) ? d.vehicleMaster : [],
                             leaderMaster: Array.isArray(d.leaderMaster) ? d.leaderMaster : [],
                             lastImportAt: d.lastImportAt || "",
@@ -3053,26 +3067,47 @@
                 </tr>`;
         };
 
-        const DEFAULT_PRODUCT_CATEGORIES = [
+        // 甘特圖中台（index.html）12 大標準團型順序（優先對應甘特圖 tourType）
+        const GANTT_TOUR_TYPES_ORDER = [
+            "傳統系列",
             "寵物旅遊",
-            "一人旅行",
-            "運動美學",
-            "緩慢時光",
             "親子企劃",
+            "緩慢時光",
             "花系列",
-            "主題企劃",
-            "鐵道旅遊",
-            "離島旅遊",
-            "深度文化",
-            "季節限定",
-            "傳統團"
+            "一人旅行",
+            "旅拍拾光",
+            "美食尋味",
+            "不准客訴",
+            "探索者",
+            "運動美學",
+            "活動團型"
         ];
 
-        function extractProductCategoryFromGanttOrName(gp, fallbackName = "") {
-            if (gp && typeof gp === "object") {
-                const rawCat = String(gp.category || gp.tourCategory || gp.tourType || gp.type || "").trim();
-                if (rawCat) return rawCat;
+        function findMatchedGanttProduct(codeOrType) {
+            const target = String(codeOrType || "").trim().toUpperCase();
+            if (!target) return null;
+            const list = Array.isArray(ganttAllProducts) ? ganttAllProducts : [];
+            const exact = list.find(gp => String(gp?.motherCode || "").trim().toUpperCase() === target);
+            if (exact) return exact;
+            const sorted = [...list]
+                .filter(gp => gp && String(gp.motherCode || "").trim())
+                .sort((a, b) => String(b.motherCode).trim().length - String(a.motherCode).trim().length);
+            return sorted.find(gp => target.startsWith(String(gp.motherCode).trim().toUpperCase())) || null;
+        }
+
+        function resolveProductCategoryFromGantt(gpOrCode, fallbackName = "") {
+            let gp = null;
+            if (gpOrCode && typeof gpOrCode === "object") {
+                gp = gpOrCode;
+            } else if (typeof gpOrCode === "string" && gpOrCode.trim()) {
+                gp = findMatchedGanttProduct(gpOrCode);
             }
+
+            if (gp) {
+                const rawTourType = String(gp.tourType || gp.category || gp.tourCategory || gp.type || "").trim();
+                if (rawTourType) return rawTourType;
+            }
+
             const title = String((gp && gp.tourName) || fallbackName || "").trim();
             if (!title) return "";
             const bracketMatch = title.match(/【([^】]{2,10})】/);
@@ -3080,6 +3115,13 @@
                 const tag = bracketMatch[1].trim();
                 if (tag.includes("緩慢")) return "緩慢時光";
                 if (tag.includes("親子")) return "親子企劃";
+                if (tag.includes("寵物") || tag.includes("旺旅趣")) return "寵物旅遊";
+                if (tag.includes("一人")) return "一人旅行";
+                if (tag.includes("運動")) return "運動美學";
+                if (tag.includes("旅拍")) return "旅拍拾光";
+                if (tag.includes("美食")) return "美食尋味";
+                if (tag.includes("探索")) return "探索者";
+                if (tag.includes("活動")) return "活動團型";
                 return tag;
             }
             if (title.includes("旺旅趣") || title.includes("寵物")) return "寵物旅遊";
@@ -3092,16 +3134,19 @@
         }
 
         function getAllAvailableProductCategories() {
-            const set = new Set(DEFAULT_PRODUCT_CATEGORIES);
+            const ordered = [...GANTT_TOUR_TYPES_ORDER];
+            const extraSet = new Set();
+
             (Array.isArray(ganttAllProducts) ? ganttAllProducts : []).forEach(gp => {
-                const c = String(gp?.category || gp?.tourCategory || gp?.tourType || gp?.type || "").trim();
-                if (c) set.add(c);
+                const c = String(gp?.tourType || gp?.category || gp?.tourCategory || gp?.type || "").trim();
+                if (c && !ordered.includes(c)) extraSet.add(c);
             });
             (Array.isArray(dispatchState.productData) ? dispatchState.productData : []).forEach(item => {
                 const c = String(item?.category || "").trim();
-                if (c) set.add(c);
+                if (c && !ordered.includes(c)) extraSet.add(c);
             });
-            return Array.from(set);
+
+            return [...ordered, ...Array.from(extraSet)];
         }
 
         async function mergeGanttProductsIntoProductData(shouldPersist = true, forceSync = false) {
@@ -3114,18 +3159,27 @@
             dispatchState.productData.forEach(item => {
                 const c = String(item.code || "").trim().toUpperCase();
                 if (!c) return;
+                const ganttMatch = findMatchedGanttProduct(c);
+                const ganttCat = ganttMatch ? resolveProductCategoryFromGantt(ganttMatch, item.name) : "";
+
                 if (existingMap.has(c)) {
                     const kept = existingMap.get(c);
                     if ((Number(item.minPax) || 0) > (Number(kept.minPax) || 0)) {
                         kept.minPax = Number(item.minPax) || 0;
                     }
-                    if (!kept.category && item.category) {
+                    if (ganttCat && kept.category !== ganttCat) {
+                        kept.category = ganttCat;
+                        changed = true;
+                    } else if (!kept.category && item.category) {
                         kept.category = String(item.category).trim();
                     }
                     changed = true;
                 } else {
-                    if (!item.category) {
-                        const inferred = extractProductCategoryFromGanttOrName(null, item.name);
+                    if (ganttCat && item.category !== ganttCat) {
+                        item.category = ganttCat;
+                        changed = true;
+                    } else if (!item.category) {
+                        const inferred = resolveProductCategoryFromGantt(null, item.name);
                         if (inferred) {
                             item.category = inferred;
                             changed = true;
@@ -3144,7 +3198,7 @@
                 const code = (gp.motherCode || "").trim().toUpperCase();
                 if (!code) return;
                 const cleanTitle = String(gp.tourName || "").replace(/（加開梯次）$/, "");
-                const ganttCat = extractProductCategoryFromGanttOrName(gp, cleanTitle);
+                const ganttCat = resolveProductCategoryFromGantt(gp, cleanTitle);
 
                 if (existingMap.has(code)) {
                     const prev = existingMap.get(code);
@@ -3156,7 +3210,7 @@
                         prev.controller = gp.controller;
                         changed = true;
                     }
-                    if (ganttCat && !prev.category) {
+                    if (ganttCat && prev.category !== ganttCat) {
                         prev.category = ganttCat;
                         changed = true;
                     }
@@ -3384,15 +3438,23 @@
             showToast(nextCat ? `已更新【${item.code}】團型為「${nextCat}」！` : `已清除【${item.code}】團型設定。`);
         };
 
+        let pendingLocalMinPaxByCode = new Map();
+        let pendingLocalMinPaxById = new Map();
+
         window.updateProductDataMinPax = async function(id, val) {
             if (isOpUser()) return;
             const item = (dispatchState.productData || []).find(p => p.id === id);
             if (!item) return;
             const parsedNum = Math.max(0, parseInt(String(val ?? "").replace(/[^\d]/g, ""), 10) || 0);
-            if (Number(item.minPax || 0) === parsedNum) return;
+            const normCode = String(item.code || "").trim().toUpperCase();
+            if (Number(item.minPax || 0) === parsedNum && !pendingLocalMinPaxById.has(id)) return;
             item.minPax = parsedNum;
-            await persistDispatchState();
+            pendingLocalMinPaxById.set(id, { minPax: parsedNum, expiresAt: Date.now() + 8000 });
+            if (normCode) {
+                pendingLocalMinPaxByCode.set(normCode, { minPax: parsedNum, expiresAt: Date.now() + 8000 });
+            }
             renderAll();
+            await persistDispatchState();
             showToast(item.minPax > 0 ? `已更新【${item.code}】成團門檻為 ${item.minPax} 人！` : `已將【${item.code}】重設為 0 人（未設門檻）。`);
         };
 
@@ -3454,7 +3516,7 @@
                 dispatchState.productData.unshift({
                     id: "PD_" + code + "_" + Date.now(),
                     code,
-                    category: category || extractProductCategoryFromGanttOrName(null, name),
+                    category: category || resolveProductCategoryFromGantt(code, name),
                     name,
                     minPax,
                     controller,
