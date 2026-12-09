@@ -49,7 +49,38 @@
     <!-- ==========================================
          登入權限驗證閘門（自動繼承產品中台登入狀態，亦可直接輸入身分證登入）
     =========================================== -->
-    <div id="authGateOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <!-- ==========================================
+         車行專屬派車確認獨立畫面（僅在網址帶有 ?acceptVehicle= 參數時顯示）
+    =========================================== -->
+    <div id="vehicleConfirmStandaloneView" class="hidden max-w-2xl w-full mx-auto px-4 sm:px-6 py-12 z-50">
+        <div class="bg-white rounded-3xl border-2 border-emerald-300 shadow-xl overflow-hidden text-xs sm:text-sm">
+            <div class="px-6 py-5 bg-gradient-to-r from-slate-900 to-emerald-950 text-white flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center text-xl font-black shadow">
+                    <i class="fa-solid fa-bus"></i>
+                </div>
+                <div>
+                    <div class="text-[11px] font-bold text-emerald-300 tracking-wider uppercase">HORAZ VEHICLE DISPATCH CONFIRMATION</div>
+                    <h2 class="text-lg sm:text-xl font-black text-white">何時旅遊 車輛派車確認回覆</h2>
+                </div>
+            </div>
+            <div class="p-6 sm:p-8 space-y-5">
+                <div id="vcStatusBox" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 space-y-2.5">
+                    <div class="flex items-center gap-2 text-base font-black text-emerald-950" id="vcStatusTitle">
+                        <i class="fa-solid fa-spinner fa-spin text-emerald-600"></i>
+                        <span>正在為您確認派車資訊...</span>
+                    </div>
+                    <div class="text-slate-700 leading-relaxed space-y-1.5" id="vcDetailLines">
+                        <div>請稍候，系統正在同步更新至產品部調度後台。</div>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-500 bg-slate-50 rounded-xl p-4 border border-slate-200 leading-relaxed">
+                    若您已完成確認，可直接關閉此視窗；若行程或車輛安排有任何需要調整，請直接與負責團控聯繫。
+                </div>
+            </div>
+        </div>
+    </div>
+
+<div id="authGateOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl border border-slate-200 space-y-6">
             <div class="text-center space-y-2">
                 <div class="w-20 h-20 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-center mx-auto shadow-lg p-1.5 overflow-hidden">
@@ -2018,7 +2049,97 @@
             }
         }
 
-        async function initFirebaseSync() {
+                let hasProcessedVehicleDirectConfirm = false;
+
+        async function processVehicleDirectConfirmIfPresent() {
+            if (hasProcessedVehicleDirectConfirm) return;
+            const params = new URLSearchParams(window.location.search);
+            const acceptCode = (params.get("acceptVehicle") || "").trim().toUpperCase();
+            if (!acceptCode || !isCloudConnected || !dispatchDocRef) return;
+
+            hasProcessedVehicleDirectConfirm = true;
+            document.getElementById("authGateOverlay")?.classList.add("hidden");
+            document.querySelector("header")?.classList.add("hidden");
+            document.querySelector("main")?.classList.add("hidden");
+            const vcView = document.getElementById("vehicleConfirmStandaloneView");
+            const vcTitle = document.getElementById("vcStatusTitle");
+            const vcLines = document.getElementById("vcDetailLines");
+            const vcBox = document.getElementById("vcStatusBox");
+            if (vcView) vcView.classList.remove("hidden");
+
+            const slotIdx = Math.max(0, parseInt(params.get("slot") || "0", 10) || 0);
+            const paramVehicleName = (params.get("vehicle") || "").trim();
+
+            try {
+                const snap = await getDoc(dispatchDocRef);
+                if (snap.exists()) {
+                    const docData = snap.data() || {};
+                    const groups = Array.isArray(docData.groups) ? [...docData.groups] : [];
+                    const gIdx = groups.findIndex(g => String(g.groupCode || "").trim().toUpperCase() === acceptCode);
+                    if (gIdx >= 0) {
+                        const targetGroup = { ...groups[gIdx] };
+                        const vInqArr = Array.isArray(targetGroup.vehicleInquiries) ? [...targetGroup.vehicleInquiries] : [];
+                        const vConfArr = Array.isArray(targetGroup.vehicles) ? [...targetGroup.vehicles] : [];
+                        while (vConfArr.length <= slotIdx) vConfArr.push("");
+                        const vInqSlot = vInqArr[slotIdx] || null;
+                        const finalVehicleText = vInqSlot?.displayText || paramVehicleName || "已確認車行";
+                        const schedText = vInqSlot?.dailySchedule || (Array.isArray(targetGroup.vehicleSchedules) ? targetGroup.vehicleSchedules[slotIdx] : "") || "";
+
+                        vConfArr[slotIdx] = finalVehicleText;
+                        if (vInqArr[slotIdx]) vInqArr[slotIdx] = null;
+
+                        const nowStr = formatNowStr();
+                        const logs = Array.isArray(targetGroup.memoLogs) ? [...targetGroup.memoLogs] : [];
+                        logs.push({
+                            id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                            category: "車輛調度",
+                            content: `✅ 車行【${finalVehicleText}】已點擊專屬連結確認派車（第 ${slotIdx + 1} 車）`,
+                            operator: `${finalVehicleText}（線上確認）`,
+                            createdAt: nowStr
+                        });
+
+                        targetGroup.vehicles = vConfArr;
+                        targetGroup.vehicleInquiries = vInqArr;
+                        targetGroup.memoLogs = logs;
+                        groups[gIdx] = targetGroup;
+
+                        await setDoc(dispatchDocRef, {
+                            ...docData,
+                            groups,
+                            updatedAt: new Date().toISOString()
+                        });
+
+                        if (vcTitle && vcLines) {
+                            vcTitle.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i><span>已成功確認派車（第 ${slotIdx + 1} 車）！</span>`;
+                            vcLines.innerHTML = `
+                                <div><strong>出團日期：</strong>${escapeHtml(targetGroup.departureDate || "-")}</div>
+                                <div><strong>團體代碼：</strong><span class="font-mono">${escapeHtml(targetGroup.groupCode)}</span></div>
+                                <div><strong>行程名稱：</strong>${escapeHtml(targetGroup.tourName || "-")}</div>
+                                <div><strong>確認車輛：</strong>${escapeHtml(finalVehicleText)}</div>
+                                ${schedText ? `<div><strong>每日行程：</strong>${escapeHtml(schedText)}</div>` : ""}
+                                <div class="pt-1 text-emerald-800 font-bold">✓ 已即時回寫至產品部調度後台並更新為「已確認」。</div>
+                            `;
+                        }
+                        window.history.replaceState({}, document.title, window.location.origin + window.location.pathname);
+                        return;
+                    }
+                }
+                if (vcBox && vcTitle && vcLines) {
+                    vcBox.className = "rounded-2xl border border-amber-300 bg-amber-50 p-5 space-y-2";
+                    vcTitle.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i><span>找不到對應的派車單</span>`;
+                    vcLines.innerHTML = `<div>團體代碼 <strong>${escapeHtml(acceptCode)}</strong> 可能已異動或尚未同步，請直接聯繫負責團控確認。</div>`;
+                }
+            } catch (err) {
+                console.error("Vehicle direct confirm error:", err);
+                if (vcBox && vcTitle && vcLines) {
+                    vcBox.className = "rounded-2xl border border-rose-300 bg-rose-50 p-5 space-y-2";
+                    vcTitle.innerHTML = `<i class="fa-solid fa-circle-xmark text-rose-600"></i><span>確認時發生網路異常</span>`;
+                    vcLines.innerHTML = `<div>請稍後重新整理此頁面，或直接聯繫負責團控確認。</div>`;
+                }
+            }
+        }
+
+async function initFirebaseSync() {
             loadLocalCache();
             renderAll();
 
@@ -2051,8 +2172,9 @@
                     await setDoc(dispatchDocRef, { ...dispatchState, updatedAt: new Date().toISOString() });
                 }
 
-                onSnapshot(dispatchDocRef, (docSnap) => {
+                onSnapshot(dispatchDocRef, async (docSnap) => {
                     isCloudConnected = true;
+                    await processVehicleDirectConfirmIfPresent();
                     updateSyncBadge("online", "☁️ 雲端即時同步中");
                     if (docSnap.exists()) {
                         const d = docSnap.data();
@@ -4984,7 +5106,7 @@
         }
 
         function buildVehicleConfirmDirectUrl(groupCode, slotIdx, vInqObj) {
-            const baseUrl = "https://gavin0936042112-jpg.github.io/horaz-guide-2027/";
+            const baseUrl = "https://gavin0936042112-jpg.github.io/horaz-tracker/dispatch.html";
             const params = new URLSearchParams();
             params.set("acceptVehicle", groupCode);
             params.set("slot", String(slotIdx));
