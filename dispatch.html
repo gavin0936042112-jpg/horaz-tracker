@@ -3295,7 +3295,10 @@
                 const prevCat = catFilterEl.value || "ALL";
                 const catCountMap = new Map();
                 list.forEach(item => {
-                    const c = String(item.category || "").trim() || "__NONE__";
+                    const gm = findMatchedGanttProduct(item.code);
+                    const c = ((gm && String(gm.tourType || "").trim())
+                        ? String(gm.tourType).trim()
+                        : (String(item.category || "").trim() || resolveProductCategoryFromGantt(item.code, item.name))) || "__NONE__";
                     catCountMap.set(c, (catCountMap.get(c) || 0) + 1);
                 });
                 let optsHtml = `<option value="ALL">全部團型（${list.length}）</option>`;
@@ -3329,7 +3332,14 @@
             }));
 
             const filtered = indexedList.filter(({ item }) => {
-                const itemCat = String(item.category || "").trim();
+                const gm = findMatchedGanttProduct(item.code);
+                const itemCat = (gm && String(gm.tourType || "").trim())
+                    ? String(gm.tourType).trim()
+                    : (String(item.category || "").trim() || resolveProductCategoryFromGantt(item.code, item.name));
+                const itemCtrl = (gm && String(gm.controller || "").trim())
+                    ? String(gm.controller).trim()
+                    : String(item.controller || "").trim();
+
                 if (catFilter === "__NONE__" && itemCat !== "") return false;
                 if (catFilter !== "ALL" && catFilter !== "__NONE__" && itemCat !== catFilter) return false;
 
@@ -3337,10 +3347,10 @@
                 if (statusFilter === "UNSET" && isSet) return false;
                 if (statusFilter === "SET" && !isSet) return false;
 
-                if (ctrlFilter !== "ALL" && (item.controller || "") !== ctrlFilter) return false;
+                if (ctrlFilter !== "ALL" && itemCtrl !== ctrlFilter) return false;
 
                 if (keyword) {
-                    const hay = `${item.code || ""} ${itemCat} ${item.name || ""} ${item.controller || ""}`.toLowerCase();
+                    const hay = `${item.code || ""} ${itemCat} ${item.name || ""} ${itemCtrl}`.toLowerCase();
                     if (!hay.includes(keyword)) return false;
                 }
                 return true;
@@ -3363,19 +3373,17 @@
             const readOnlyOp = isOpUser();
             tbody.innerHTML = filtered.map(({ item, idx, rowNum }) => {
                 const isUnset = !(Number(item.minPax) > 0);
-                const curCat = String(item.category || "").trim();
-                const catOptions = Array.from(new Set([...allCategories, curCat].filter(Boolean)));
+                const ganttMatch = findMatchedGanttProduct(item.code);
+                const resolvedCat = (ganttMatch && String(ganttMatch.tourType || "").trim())
+                    ? String(ganttMatch.tourType).trim()
+                    : (String(item.category || "").trim() || resolveProductCategoryFromGantt(item.code, item.name));
+                const resolvedCtrl = (ganttMatch && String(ganttMatch.controller || "").trim())
+                    ? String(ganttMatch.controller).trim()
+                    : (String(item.controller || "").trim() || "-");
 
-                const categoryCell = readOnlyOp
-                    ? (curCat
-                        ? `<span class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px] whitespace-nowrap">${escapeHtml(curCat)}</span>`
-                        : `<span class="text-slate-400 text-[11px]">未分類</span>`)
-                    : `<select onchange="updateProductDataCategory('${item.id}', this.value)"
-                               class="w-full max-w-[145px] bg-white border ${curCat ? "border-indigo-200 text-indigo-900 bg-indigo-50/40" : "border-slate-300 text-slate-500"} rounded-lg px-2 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                           <option value="" ${!curCat ? "selected" : ""}>-- 未分類 --</option>
-                           ${catOptions.map(c => `<option value="${escapeHtml(c)}" ${curCat === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
-                           <option value="__CUSTOM__">+ 自訂團型...</option>
-                       </select>`;
+                const categoryCell = resolvedCat
+                    ? `<span title="同步自甘特圖中台團型設定（唯讀）" class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px] whitespace-nowrap">${escapeHtml(resolvedCat)}</span>`
+                    : `<span class="text-slate-400 text-[11px]">未分類</span>`;
 
                 const minPaxCell = readOnlyOp
                     ? `<span class="font-black ${isUnset ? "text-amber-700" : "text-indigo-950"}">${Number(item.minPax) || 0} 人成團</span>`
@@ -3388,14 +3396,7 @@
                             <span class="text-slate-500 font-semibold">人成團</span>
                             ${isUnset ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black animate-pulse">⚠️ 請填寫成團人數</span>` : ""}
                         </div>`;
-                const ctrlCell = readOnlyOp
-                    ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">${escapeHtml(item.controller || "-")}</span>`
-                    : `<select onchange="updateProductDataController('${item.id}', this.value)"
-                                class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700">
-                            ${Array.from(new Set([...activeControllersList, item.controller].filter(Boolean))).map(c =>
-                                `<option value="${escapeHtml(c)}" ${item.controller === c ? "selected" : ""}>${escapeHtml(c)}</option>`
-                            ).join("")}
-                        </select>`;
+                const ctrlCell = `<span title="同步自甘特圖中台負責團控（唯讀）" class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-bold text-[11px] whitespace-nowrap">${escapeHtml(resolvedCtrl)}</span>`;
                 return `
                 <tr class="${isUnset ? "bg-amber-50/70 hover:bg-amber-100/50" : "hover:bg-slate-50"} align-middle transition">
                     <td class="py-3 px-4 font-mono font-bold text-slate-500 whitespace-nowrap">
