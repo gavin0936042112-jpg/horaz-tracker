@@ -538,14 +538,34 @@
             <!-- 子分頁 B：領隊檔案 DATA -->
             <div id="masterSubPanel_LEADERS" class="hidden space-y-4">
                 <form id="leaderMasterAddForm" onsubmit="handleAddLeaderMaster(event)" class="bg-white rounded-2xl border border-purple-200 p-4 shadow-xs space-y-3 text-xs">
-                    <div class="font-black text-purple-950 flex items-center gap-1.5">
-                        <i class="fa-solid fa-user-plus text-purple-600"></i>
-                        <span>新增領隊檔案 DATA</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-black text-purple-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-plus text-purple-600"></i>
+                            <span>新增領隊檔案 DATA（同步控制領隊查詢與作業手冊系統登入權限）</span>
+                        </div>
+                        <a href="https://gavin0936042112-jpg.github.io/horaz-guide-2027/" target="_blank" rel="noopener"
+                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>開啟領隊查詢與手冊前台 ↗</span>
+                        </a>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">領隊姓名 <span class="text-rose-500">*</span></label>
                             <input type="text" id="lmNameInput" required placeholder="例如：王小明" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">身分證字號（登入帳號） <span class="text-rose-500">*</span></label>
+                            <input type="text" id="lmIdCardInput" required maxlength="12" placeholder="A123456789" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono uppercase font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">領隊職級</label>
+                            <select id="lmLevelInput" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-800">
+                                <option value="C" selected>C 級（NT$ 3,200/日）</option>
+                                <option value="B">B 級（NT$ 3,500/日）</option>
+                                <option value="A">A 級（NT$ 4,000/日）</option>
+                                <option value="S">S 級（NT$ 4,500/日）</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">電話</label>
@@ -559,35 +579,42 @@
                             <label class="block font-bold text-slate-700 mb-1">生日（自動算年齡）</label>
                             <input type="date" id="lmBirthdayInput" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
                         </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">身分證字號</label>
-                            <input type="text" id="lmIdCardInput" maxlength="12" placeholder="A123456789" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono uppercase">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">備註</label>
-                            <input type="text" id="lmNoteInput" placeholder="專長路線／證照備註" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
-                        </div>
                     </div>
-                    <div class="flex justify-end">
-                        <button type="submit" class="py-2 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black shadow-2xs transition">
-                            + 新增領隊檔案
-                        </button>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                        <div class="sm:col-span-3">
+                            <label class="block font-bold text-slate-700 mb-1">領隊系統登入權限</label>
+                            <select id="lmAccessEnabledInput" class="w-full bg-emerald-50 border border-emerald-300 rounded-xl px-3 py-2 font-bold text-emerald-900">
+                                <option value="true" selected>✅ 啟用登入（允許查職等與手冊）</option>
+                                <option value="false">⛔ 停用權限（禁止登入前台）</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-7">
+                            <label class="block font-bold text-slate-700 mb-1">備註／專長說明</label>
+                            <input type="text" id="lmNoteInput" placeholder="專長路線／證照／考核備註" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black shadow-2xs transition">
+                                + 新增領隊
+                            </button>
+                        </div>
                     </div>
                 </form>
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse min-w-[960px] text-xs">
-                            <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                        <table class="w-full text-left border-collapse min-w-[1160px] text-xs">
+                            <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                                 <tr>
-                                    <th class="py-3 px-4 w-20">編號</th>
-                                    <th class="py-3 px-4 w-32">領隊姓名</th>
-                                    <th class="py-3 px-4 w-36">電話</th>
-                                    <th class="py-3 px-4 w-36">居住地</th>
-                                    <th class="py-3 px-4 w-36">生日（年齡）</th>
+                                    <th class="py-3 px-4 w-16">編號</th>
+                                    <th class="py-3 px-4 w-28">領隊姓名</th>
+                                    <th class="py-3 px-4 w-24 text-center">職級</th>
+                                    <th class="py-3 px-4 w-32 text-center">系統登入權限</th>
                                     <th class="py-3 px-4 w-32">身分證</th>
+                                    <th class="py-3 px-4 w-32">電話</th>
+                                    <th class="py-3 px-4 w-32">居住地</th>
+                                    <th class="py-3 px-4 w-36">生日（年齡）</th>
                                     <th class="py-3 px-4">備註</th>
-                                    <th id="lmActionColHeader" class="py-3 px-4 w-24 text-right">操作</th>
+                                    <th id="lmActionColHeader" class="py-3 px-4 w-32 text-right">操作</th>
                                 </tr>
                             </thead>
                             <tbody id="leaderMasterTbody" class="divide-y divide-slate-200"></tbody>
@@ -780,45 +807,102 @@
     </div>
 
     <!-- ==========================================
-         全部過往與未來所有月份「已成團」營運數據總表 Modal
+         編輯領隊檔案與考核權限 Modal（雙向同步領隊系統）
     =========================================== -->
-    <div id="monthlyStatsHistoryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs">
-            <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div>
-                    <h3 class="text-base font-black flex items-center gap-2">
-                        <i class="fa-solid fa-chart-column text-emerald-400"></i>
-                        <span>全年度／全歷史與未來月份「已成團」出團數與確認人數總表</span>
-                    </h3>
-                    <p class="text-[11px] text-slate-300 mt-0.5">僅統計已達標成團（含非 S 包團與確認人數達標之 S 系列團），未成團與已取消團體不計入</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <select id="monthlyHistoryYearFilter" onchange="renderMonthlyStatsHistoryTable()" class="bg-slate-800 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 text-xs font-bold">
-                        <option value="ALL">全部年份</option>
-                    </select>
-                    <button type="button" onclick="closeMonthlyStatsHistoryModal()" class="text-slate-400 hover:text-white p-1">
-                        <i class="fa-solid fa-xmark text-lg"></i>
-                    </button>
-                </div>
+    <div id="editLeaderMasterModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-6 py-4 bg-purple-950 text-white flex items-center justify-between shrink-0">
+                <h3 class="text-base font-black flex items-center gap-2">
+                    <i class="fa-solid fa-id-card-clip text-amber-400"></i>
+                    <span>編輯領隊檔案、職級考核與系統登入權限</span>
+                </h3>
+                <button type="button" onclick="closeEditLeaderMasterModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
             </div>
+            <form onsubmit="handleSaveEditLeaderMaster(event)" class="p-6 overflow-y-auto space-y-4 flex-1">
+                <input type="hidden" id="editLmId">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">領隊姓名 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="editLmName" required class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">身分證字號（登入帳號） <span class="text-rose-500">*</span></label>
+                        <input type="text" id="editLmIdCard" required maxlength="12" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono uppercase font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">系統登入權限控制</label>
+                        <select id="editLmAccessEnabled" class="w-full bg-emerald-50 border border-emerald-300 rounded-xl px-3 py-2 font-bold text-emerald-900">
+                            <option value="true">✅ 啟用登入（允許查職等與手冊）</option>
+                            <option value="false">⛔ 停用權限（立即禁止登入）</option>
+                        </select>
+                    </div>
+                </div>
 
-            <div class="overflow-auto flex-1">
-                <table class="w-full text-left border-collapse min-w-[820px] text-xs">
-                    <thead class="sticky top-0 bg-slate-100 border-b border-slate-300 text-slate-800 font-black whitespace-nowrap">
-                        <tr>
-                            <th class="py-3 px-4">出團月份</th>
-                            <th class="py-3 px-4 text-right bg-sky-50/70 text-sky-900">系列團（S開頭已成團）</th>
-                            <th class="py-3 px-4 text-right bg-emerald-50/70 text-emerald-900">特別團（非S已成團）</th>
-                            <th class="py-3 px-4 text-right bg-slate-200/60">單月成團總計</th>
-                            <th class="py-3 px-4 text-right">張仟汶（成團）</th>
-                            <th class="py-3 px-4 text-right">譚　珍（成團）</th>
-                            <th class="py-3 px-4 text-right">黃秀紜（成團）</th>
-                        </tr>
-                    </thead>
-                    <tbody id="monthlyHistoryTbody" class="divide-y divide-slate-200 bg-white"></tbody>
-                    <tfoot id="monthlyHistoryTfoot" class="sticky bottom-0 bg-slate-900 text-white font-black whitespace-nowrap"></tfoot>
-                </table>
-            </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">目前領隊職級</label>
+                        <select id="editLmLevel" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                            <option value="S">S 級（NT$ 4,500 / 日）</option>
+                            <option value="A">A 級（NT$ 4,000 / 日）</option>
+                            <option value="B">B 級（NT$ 3,500 / 日）</option>
+                            <option value="C">C 級（NT$ 3,200 / 日）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">電話</label>
+                        <input type="text" id="editLmPhone" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">居住地</label>
+                        <input type="text" id="editLmResidence" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">生日</label>
+                        <input type="date" id="editLmBirthday" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">本級通過日期</label>
+                        <input type="date" id="editLmPassedDate" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">預計半年複審日</label>
+                        <input type="date" id="editLmNextDate" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">已考核通過之同好主題標籤（以逗號分隔，如：寵物旅遊, 花系列）</label>
+                    <input type="text" id="editLmThemeTags" placeholder="美食尋味, 緩慢時光, 花系列, 親子企劃, 寵物旅遊, 一人旅行, 不准客訴, 探索者, 旅拍拾光, 運動美學"
+                           class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">業務 / 客人指定出團明細（每行一筆，格式：日期 | 團名 | 團號 | 指定人）</label>
+                    <textarea id="editLmDesignatedDetails" rows="3" placeholder="2026/12/15 | 家庭旅遊台南二日 | STWHWA2A261215A | 業務王小明"
+                              class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-2.5 font-mono text-[11px]"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">出團穩定度說明</label>
+                        <input type="text" id="editLmStability" placeholder="出團穩定無重大疏失" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">備註／考核現況說明</label>
+                        <input type="text" id="editLmNote" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                    <button type="button" onclick="closeEditLeaderMasterModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black shadow-xs">儲存並同步領隊系統</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -3348,24 +3432,48 @@
             const lTbody = document.getElementById("leaderMasterTbody");
             if (lTbody) {
                 if (lList.length === 0) {
-                    lTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 7 : 8}" class="py-10 text-center text-slate-400">尚未建立任何領隊檔案 DATA。</td></tr>`;
+                    lTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 9 : 10}" class="py-10 text-center text-slate-400">尚未建立任何領隊檔案 DATA。</td></tr>`;
                 } else {
                     lTbody.innerHTML = lList.map((lm, idx) => {
                         const age = calculateAgeFromBirthday(lm.birthday);
                         const birthdayAgeDisplay = lm.birthday
                             ? `${escapeHtml(lm.birthday)}${age !== null ? `（<span class="text-purple-700 font-black">${age}歲</span>）` : ""}`
                             : "-";
+                        const lvl = (lm.currentLevel || "C").toUpperCase();
+                        const lvlBadgeCls = lvl === "S"
+                            ? "bg-amber-100 text-amber-900 border-amber-400"
+                            : lvl === "A"
+                                ? "bg-sky-100 text-sky-900 border-sky-300"
+                                : lvl === "B"
+                                    ? "bg-slate-200 text-slate-800 border-slate-300"
+                                    : "bg-slate-100 text-slate-600 border-slate-200";
+                        const isEnabled = lm.accessEnabled !== false;
+                        const accessBtnHtml = readOnlyOp
+                            ? (isEnabled
+                                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">✅ 啟用中</span>`
+                                : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[11px]">⛔ 已停用</span>`)
+                            : `<button type="button" onclick="toggleLeaderAccessEnabled('${lm.id}')"
+                                       title="點擊立即切換該領隊於領隊系統的登入權限"
+                                       class="px-2.5 py-1 rounded-full border text-[11px] font-black transition whitespace-nowrap ${isEnabled ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300"}">
+                                   ${isEnabled ? "✅ 啟用登入" : "⛔ 停用權限"}
+                               </button>`;
+
                         return `
-                        <tr class="hover:bg-purple-50/40 align-middle transition">
+                        <tr class="${isEnabled ? "hover:bg-purple-50/40" : "bg-slate-50/80 opacity-75"} align-middle transition whitespace-nowrap">
                             <td class="py-3 px-4 font-mono font-bold text-slate-500">${String(idx + 1).padStart(3, "0")}</td>
                             <td class="py-3 px-4 font-black text-slate-900">🚩 ${escapeHtml(lm.name)}</td>
+                            <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded border font-black text-[11px] ${lvlBadgeCls}">${escapeHtml(lvl)} 級</span></td>
+                            <td class="py-3 px-4 text-center">${accessBtnHtml}</td>
+                            <td class="py-3 px-4 font-mono font-bold text-slate-700">${escapeHtml(lm.idCard || "-")}</td>
                             <td class="py-3 px-4 font-mono font-semibold text-slate-700">${escapeHtml(lm.phone || "-")}</td>
                             <td class="py-3 px-4 text-slate-700">${escapeHtml(lm.residence || "-")}</td>
                             <td class="py-3 px-4 font-mono text-slate-700">${birthdayAgeDisplay}</td>
-                            <td class="py-3 px-4 font-mono text-slate-700">${escapeHtml(lm.idCard || "-")}</td>
-                            <td class="py-3 px-4 text-slate-500">${escapeHtml(lm.note || "-")}</td>
+                            <td class="py-3 px-4 text-slate-500 max-w-[180px] truncate" title="${escapeHtml(lm.note || "")}">${escapeHtml(lm.note || "-")}</td>
                             ${readOnlyOp ? "" : `
-                            <td class="py-3 px-4 text-right">
+                            <td class="py-3 px-4 text-right space-x-1.5">
+                                <button type="button" onclick="openEditLeaderMasterModal('${lm.id}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold">
+                                    <i class="fa-solid fa-pen-to-square"></i> 編輯
+                                </button>
                                 <button type="button" onclick="deleteLeaderMaster('${lm.id}')" class="text-rose-500 hover:text-rose-700" title="刪除">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
@@ -3435,9 +3543,16 @@
             const residence = (document.getElementById("lmResidenceInput").value || "").trim();
             const birthday = (document.getElementById("lmBirthdayInput").value || "").trim();
             const idCard = (document.getElementById("lmIdCardInput").value || "").trim().toUpperCase();
+            const currentLevel = document.getElementById("lmLevelInput")?.value || "C";
+            const accessEnabled = (document.getElementById("lmAccessEnabledInput")?.value || "true") === "true";
             const note = (document.getElementById("lmNoteInput").value || "").trim();
-            if (!name) return;
+            if (!name || !idCard) return;
             if (!Array.isArray(dispatchState.leaderMaster)) dispatchState.leaderMaster = [];
+            const dup = dispatchState.leaderMaster.find(l => (l.idCard || "").toUpperCase() === idCard);
+            if (dup) {
+                showToast(`⚠️ 身分證字號 ${idCard} 已存在於領隊檔案（${dup.name}）中！`);
+                return;
+            }
             dispatchState.leaderMaster.push({
                 id: "LM_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
                 name,
@@ -3445,6 +3560,15 @@
                 residence,
                 birthday,
                 idCard,
+                currentLevel,
+                accessEnabled,
+                stability: "出團穩定無重大疏失",
+                themeTags: [],
+                themeCount: 0,
+                designatedDetails: [],
+                designatedCount: 0,
+                passedDate: formatTodayYmd(),
+                nextAssessmentDate: "",
                 note
             });
             document.getElementById("lmNameInput").value = "";
@@ -3455,7 +3579,83 @@
             document.getElementById("lmNoteInput").value = "";
             await persistDispatchState();
             renderAll();
-            showToast(`✅ 已新增領隊檔案【${name}】！`);
+            showToast(`✅ 已新增領隊【${name}】（${currentLevel}級）並同步開放領隊系統權限！`);
+        };
+
+        window.toggleLeaderAccessEnabled = async function(id) {
+            if (isOpUser()) return;
+            const lm = (dispatchState.leaderMaster || []).find(l => l.id === id);
+            if (!lm) return;
+            lm.accessEnabled = !(lm.accessEnabled !== false);
+            await persistDispatchState();
+            renderAll();
+            showToast(lm.accessEnabled
+                ? `✅ 已啟用領隊【${lm.name}】的系統登入權限！`
+                : `⛔ 已停用領隊【${lm.name}】的系統登入權限（前台將無法登入）！`
+            );
+        };
+
+        window.openEditLeaderMasterModal = function(id) {
+            if (isOpUser()) return;
+            const lm = (dispatchState.leaderMaster || []).find(l => l.id === id);
+            if (!lm) return;
+            document.getElementById("editLmId").value = lm.id;
+            document.getElementById("editLmName").value = lm.name || "";
+            document.getElementById("editLmIdCard").value = lm.idCard || "";
+            document.getElementById("editLmAccessEnabled").value = (lm.accessEnabled !== false) ? "true" : "false";
+            document.getElementById("editLmLevel").value = lm.currentLevel || "C";
+            document.getElementById("editLmPhone").value = lm.phone || "";
+            document.getElementById("editLmResidence").value = lm.residence || "";
+            document.getElementById("editLmBirthday").value = lm.birthday || "";
+            document.getElementById("editLmPassedDate").value = lm.passedDate || "";
+            document.getElementById("editLmNextDate").value = lm.nextAssessmentDate || "";
+            document.getElementById("editLmThemeTags").value = Array.isArray(lm.themeTags) ? lm.themeTags.join(", ") : "";
+            document.getElementById("editLmDesignatedDetails").value = Array.isArray(lm.designatedDetails) ? lm.designatedDetails.join("\n") : "";
+            document.getElementById("editLmStability").value = lm.stability || "出團穩定無重大疏失";
+            document.getElementById("editLmNote").value = lm.note || "";
+            document.getElementById("editLeaderMasterModal").classList.remove("hidden");
+        };
+
+        window.closeEditLeaderMasterModal = function() {
+            document.getElementById("editLeaderMasterModal").classList.add("hidden");
+        };
+
+        window.handleSaveEditLeaderMaster = async function(event) {
+            event.preventDefault();
+            if (isOpUser()) return;
+            const id = document.getElementById("editLmId").value;
+            const lm = (dispatchState.leaderMaster || []).find(l => l.id === id);
+            if (!lm) return;
+
+            const tagsArr = (document.getElementById("editLmThemeTags").value || "")
+                .split(/[,，、]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            const desArr = (document.getElementById("editLmDesignatedDetails").value || "")
+                .split("\n")
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            lm.name = (document.getElementById("editLmName").value || "").trim();
+            lm.idCard = (document.getElementById("editLmIdCard").value || "").trim().toUpperCase();
+            lm.accessEnabled = document.getElementById("editLmAccessEnabled").value === "true";
+            lm.currentLevel = document.getElementById("editLmLevel").value || "C";
+            lm.phone = (document.getElementById("editLmPhone").value || "").trim();
+            lm.residence = (document.getElementById("editLmResidence").value || "").trim();
+            lm.birthday = document.getElementById("editLmBirthday").value || "";
+            lm.passedDate = document.getElementById("editLmPassedDate").value || "";
+            lm.nextAssessmentDate = document.getElementById("editLmNextDate").value || "";
+            lm.themeTags = tagsArr;
+            lm.themeCount = tagsArr.length;
+            lm.designatedDetails = desArr;
+            lm.designatedCount = desArr.length;
+            lm.stability = (document.getElementById("editLmStability").value || "").trim();
+            lm.note = (document.getElementById("editLmNote").value || "").trim();
+
+            await persistDispatchState();
+            closeEditLeaderMasterModal();
+            renderAll();
+            showToast(`✅ 已更新領隊【${lm.name}】檔案並同步至領隊系統！`);
         };
 
         window.deleteLeaderMaster = async function(id) {
