@@ -549,38 +549,50 @@
             </div>
 
             <div class="p-6 overflow-y-auto space-y-5 flex-1 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+                    <div class="text-emerald-950 font-bold">
+                        <i class="fa-solid fa-circle-info text-emerald-600 mr-1"></i>可下載標準 Excel (.xlsx) 雙報表範本測試，或直接從系統匯出報表上傳／複製貼上
+                    </div>
+                    <button type="button" onclick="downloadDualReportTemplates()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-black shadow-2xs transition shrink-0">
+                        <i class="fa-solid fa-file-excel text-emerald-600 mr-1"></i>下載雙報表範本 (.xlsx)
+                    </button>
+                </div>
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="font-black text-slate-900">📄 檔案一：動態表（15 欄）</span>
                             <label class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer">
-                                上傳檔案
+                                <i class="fa-solid fa-upload mr-1 text-emerald-600"></i>上傳 Excel / CSV
                                 <input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="handleDualFileUpload(event, 'dynamicReportTextarea')" class="hidden">
                             </label>
                         </div>
                         <p class="text-[11px] text-slate-500">欄位：出發日、團體代碼、團名、同業價、直客價、總機位、保留、報名、可售、預計成團、收訂、略訂、訂金、狀態、團型</p>
-                        <textarea id="dynamicReportTextarea" rows="7" oninput="previewDualImport()" placeholder="請從 Excel 全選複製「動態表」貼上至此..." class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                        <textarea id="dynamicReportTextarea" rows="6" oninput="previewDualImport()" placeholder="請從 Excel 全選複製「動態表」貼上至此..." class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                     </div>
 
                     <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="font-black text-slate-900">📊 檔案二：預計銷售報表（14 欄）</span>
                             <label class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer">
-                                上傳檔案
+                                <i class="fa-solid fa-upload mr-1 text-emerald-600"></i>上傳 Excel / CSV
                                 <input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="handleDualFileUpload(event, 'salesForecastTextarea')" class="hidden">
                             </label>
                         </div>
                         <p class="text-[11px] text-slate-500">欄位：出發日、團體代碼、團名、總機位、保留、確認、預訂、可售、逾期、業務姓名、狀態、取消出團、團控人員、員工備註</p>
-                        <textarea id="salesForecastTextarea" rows="7" oninput="previewDualImport()" placeholder="請從 Excel 全選複製「預計銷售報表」貼上至此..." class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                        <textarea id="salesForecastTextarea" rows="6" oninput="previewDualImport()" placeholder="請從 Excel 全選複製「預計銷售報表」貼上至此..." class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                     </div>
                 </div>
 
-                <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
-                    <div class="space-y-0.5">
-                        <div class="font-black text-sky-950" id="dualPreviewSummaryText">尚未貼入資料，請貼上兩份報表內容進行解析比對</div>
-                        <div class="text-[11px] text-sky-800">自動保留原有「車輛調度、領隊調度、5步驟作業稽核與系統備註」，僅更新最新人數與價格狀態</div>
+                <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                            <div class="font-black text-sky-950" id="dualPreviewSummaryText">尚未貼入資料，請貼上兩份報表內容進行解析比對</div>
+                            <div class="text-[11px] text-sky-800">自動保留原有「車輛調度、領隊調度、5步驟作業稽核與系統備註」，僅更新最新人數與價格狀態</div>
+                        </div>
+                        <span id="dualPreviewCountBadge" class="px-3 py-1 rounded-full bg-sky-600 text-white font-black">0 團待匯入</span>
                     </div>
-                    <span id="dualPreviewCountBadge" class="px-3 py-1 rounded-full bg-sky-600 text-white font-black">0 團待匯入</span>
+                    <div id="dualPreviewTableContainer" class="max-h-48 overflow-y-auto border border-sky-200/80 rounded-xl bg-white divide-y divide-slate-200"></div>
                 </div>
             </div>
 
@@ -1924,6 +1936,94 @@
             document.getElementById("dualImportModal").classList.add("hidden");
         };
 
+        window.executeDualImport = async function() {
+            if (isOpUser()) return;
+            if (!Array.isArray(parsedDualGroups) || parsedDualGroups.length === 0) {
+                showToast("⚠️ 請先貼上或上傳「動態表」與「預計銷售報表」資料！");
+                return;
+            }
+            if (!Array.isArray(dispatchState.groups)) dispatchState.groups = [];
+            const existingMap = new Map(
+                dispatchState.groups.map(g => [(g.groupCode || "").trim().toUpperCase(), g])
+            );
+
+            let addedCount = 0;
+            let updatedCount = 0;
+
+            parsedDualGroups.forEach((item, idx) => {
+                const code = (item.groupCode || "").trim().toUpperCase();
+                if (!code) return;
+                const prev = existingMap.get(code);
+                if (prev) {
+                    prev.departureDate = item.departureDate || prev.departureDate || "";
+                    prev.tourName = item.tourName || prev.tourName || "";
+                    if (item.tradePrice !== undefined) prev.tradePrice = item.tradePrice;
+                    if (item.directPrice !== undefined) prev.directPrice = item.directPrice;
+                    if (item.totalSeats !== undefined) prev.totalSeats = item.totalSeats;
+                    if (item.holdSeats !== undefined) prev.holdSeats = item.holdSeats;
+                    if (item.enrolled !== undefined) prev.enrolled = item.enrolled;
+                    if (item.available !== undefined) prev.available = item.available;
+                    if (item.expectedFormed !== undefined) prev.expectedFormed = item.expectedFormed;
+                    if (item.collected !== undefined) prev.collected = item.collected;
+                    if (item.tentative !== undefined) prev.tentative = item.tentative;
+                    if (item.deposit !== undefined) prev.deposit = item.deposit;
+                    if (item.confirmed !== undefined) prev.confirmed = item.confirmed;
+                    if (item.reserved !== undefined) prev.reserved = item.reserved;
+                    if (item.overdue !== undefined) prev.overdue = item.overdue;
+                    if (item.salesRep) prev.salesRep = item.salesRep;
+                    if (item.salesStatus) prev.salesStatus = item.salesStatus;
+                    if (item.tourTypeCode) prev.tourTypeCode = item.tourTypeCode;
+                    if (item.controller) prev.controller = item.controller;
+                    if (item.staffNote !== undefined) prev.staffNote = item.staffNote;
+                    if (item.reportCancelled) prev.isCancelled = true;
+                    updatedCount++;
+                } else {
+                    const newGroup = {
+                        id: "GRP_" + Date.now() + "_" + idx,
+                        departureDate: item.departureDate || "",
+                        groupCode: code,
+                        motherCode: extractMotherCode(code),
+                        tourName: item.tourName || code,
+                        tradePrice: Number(item.tradePrice) || 0,
+                        directPrice: Number(item.directPrice) || 0,
+                        totalSeats: Number(item.totalSeats) || 0,
+                        holdSeats: Number(item.holdSeats) || 0,
+                        enrolled: Number(item.enrolled) || 0,
+                        available: Number(item.available) || 0,
+                        expectedFormed: Number(item.expectedFormed) || 0,
+                        collected: Number(item.collected) || 0,
+                        tentative: Number(item.tentative) || 0,
+                        deposit: Number(item.deposit) || 0,
+                        confirmed: Number(item.confirmed) || 0,
+                        reserved: Number(item.reserved) || 0,
+                        overdue: Number(item.overdue) || 0,
+                        salesRep: item.salesRep || "",
+                        salesStatus: item.salesStatus || "",
+                        tourTypeCode: item.tourTypeCode || "",
+                        controller: item.controller || "張仟汶",
+                        staffNote: item.staffNote || "",
+                        isCancelled: Boolean(item.reportCancelled),
+                        vehicles: [],
+                        leaders: [],
+                        leaderConfirmed: [],
+                        auditSteps: [false, false, false, false, false],
+                        auditLocked: false,
+                        guaranteeSystemDone: false,
+                        systemMemos: []
+                    };
+                    dispatchState.groups.push(newGroup);
+                    existingMap.set(code, newGroup);
+                    addedCount++;
+                }
+            });
+
+            dispatchState.lastImportedAt = formatNowTimestamp();
+            await persistDispatchState();
+            closeDualImportModal();
+            renderAll();
+            showToast(`✅ 雙報表匯入完成！新增 ${addedCount} 團、更新 ${updatedCount} 團`);
+        };
+
         window.handleDualFileUpload = function(event, targetTextareaId) {
             const file = event.target.files?.[0];
             if (!file) return;
@@ -2010,61 +2110,44 @@
             parsedDualGroups = Array.from(merged.values());
             const badge = document.getElementById("dualPreviewCountBadge");
             const summary = document.getElementById("dualPreviewSummaryText");
+            const previewBox = document.getElementById("dualPreviewTableContainer");
             if (badge) badge.textContent = `${parsedDualGroups.length} 團待匯入`;
             if (summary) {
                 summary.textContent = parsedDualGroups.length > 0
                     ? `已成功解析合併 ${parsedDualGroups.length} 筆團體資料（動態表 ${dynRows.length} 列、預計銷售報表 ${salRows.length} 列）`
                     : "尚未貼入資料，請貼上兩份報表內容進行解析比對";
             }
+            if (previewBox) {
+                if (parsedDualGroups.length === 0) {
+                    previewBox.innerHTML = `<div class="p-4 text-center text-slate-400">貼上或上傳兩份報表後，此處將即時列出合併後的出發日、團體代碼、團名、確認人數與團控預覽</div>`;
+                } else {
+                    previewBox.innerHTML = parsedDualGroups.slice(0, 50).map(item => `
+                        <div class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] hover:bg-slate-50">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-100 font-mono font-bold text-slate-700">${escapeHtml(item.departureDate || "-")}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono font-bold">${escapeHtml(item.groupCode)}</span>
+                                <span class="font-bold text-slate-900 truncate max-w-xs">${escapeHtml(item.tourName)}</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-sky-800 font-black">確認 ${Number(item.confirmed) || 0} 人</span>
+                                <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold">${escapeHtml(item.controller || "張仟汶")}</span>
+                            </div>
+                        </div>`).join("") + (parsedDualGroups.length > 50 ? `<div class="p-2 text-center text-slate-400">... 僅顯示前 50 筆，共 ${parsedDualGroups.length} 筆</div>` : "");
+                }
+            }
         };
 
-        window.executeDualImport = async function() {
+        window.openQuickActionModal = function(mode = "AUDIT", preselectGroupId = "") {
             if (isOpUser()) return;
-            if (parsedDualGroups.length === 0) {
-                showToast("請先貼入動態表或預計銷售報表資料！");
+            const groups = dispatchState.groups || [];
+            if (groups.length === 0) {
+                showToast("⚠️ 目前團控表尚無團體資料，請先匯入報表！");
                 return;
             }
-            const existingMap = new Map((dispatchState.groups || []).map(g => [g.groupCode.toUpperCase(), g]));
-            const nextGroups = [];
-
-            parsedDualGroups.forEach(item => {
-                const prev = existingMap.get(item.groupCode.toUpperCase());
-                nextGroups.push({
-                    ...(prev || {}),
-                    ...item,
-                    id: prev?.id || ("GRP_" + item.groupCode),
-                    controller: item.controller || prev?.controller || "張仟汶",
-                    isCancelled: Boolean(prev?.isCancelled || item.reportCancelled),
-                    vehicles: prev?.vehicles || [],
-                    leaders: prev?.leaders || [],
-                    leaderConfirmed: prev?.leaderConfirmed || [],
-                    auditSteps: prev?.auditSteps || [false, false, false, false, false],
-                    auditLocked: Boolean(prev?.auditLocked),
-                    systemMemos: prev?.systemMemos || []
-                });
-                existingMap.delete(item.groupCode.toUpperCase());
-            });
-
-            // 保留不在本次報表內但既有存在之團體
-            existingMap.forEach(leftover => nextGroups.push(leftover));
-
-            dispatchState.groups = nextGroups;
-            dispatchState.lastImportedAt = formatNowTimestamp();
-            await persistDispatchState();
-            closeDualImportModal();
-            renderAll();
-            showToast(`✅ 已成功匯入並更新 ${parsedDualGroups.length} 筆團體資料！`);
-        };
-
-        // ==========================================
-        // 單一團操作中心（作業動態／車輛調度／領隊調度－含詢問中 vs 已確認）
-        // ==========================================
-        window.openQuickActionModal = function(mode = "AUDIT", presetGroupId = "") {
-            if (isOpUser()) return;
             currentQuickActionMode = mode;
             const searchEl = document.getElementById("qaGroupSearchInput");
             if (searchEl) searchEl.value = "";
-            filterQuickActionGroupSelect(presetGroupId);
+            filterQuickActionGroupSelect(preselectGroupId);
             switchQuickActionSubMode(mode);
             document.getElementById("quickActionModal").classList.remove("hidden");
         };
@@ -2073,121 +2156,149 @@
             document.getElementById("quickActionModal").classList.add("hidden");
         };
 
-        window.filterQuickActionGroupSelect = function(presetGroupId = "") {
-            const sel = document.getElementById("qaGroupSelect");
+        window.filterQuickActionGroupSelect = function(forceGroupId = "") {
+            const selectEl = document.getElementById("qaGroupSelect");
+            if (!selectEl) return;
+            const prevId = forceGroupId || selectEl.value;
             const kw = (document.getElementById("qaGroupSearchInput")?.value || "").trim().toLowerCase();
-            if (!sel) return;
-            const prevVal = presetGroupId || sel.value;
-            const list = (dispatchState.groups || [])
-                .filter(g => !kw || `${g.groupCode} ${g.tourName} ${g.departureDate} ${g.controller}`.toLowerCase().includes(kw))
-                .sort((a, b) => (a.departureDate || "").localeCompare(b.departureDate || ""));
+            const todayStr = getTodayYmd();
 
-            sel.innerHTML = list.map(g =>
-                `<option value="${g.id}">${g.departureDate || ""} ｜ [${g.groupCode}] ${g.tourName}（${g.controller}）</option>`
+            const sorted = [...(dispatchState.groups || [])]
+                .filter(g => {
+                    if (!kw) return true;
+                    return `${g.departureDate} ${g.groupCode} ${g.tourName} ${g.controller}`.toLowerCase().includes(kw);
+                })
+                .sort((a, b) => {
+                    const aPast = (a.departureDate && a.departureDate < todayStr) ? 1 : 0;
+                    const bPast = (b.departureDate && b.departureDate < todayStr) ? 1 : 0;
+                    if (aPast !== bPast) return aPast - bPast;
+                    return (a.departureDate || "").localeCompare(b.departureDate || "");
+                });
+
+            selectEl.innerHTML = sorted.map(g =>
+                `<option value="${g.id}">${escapeHtml(g.departureDate || "無日期")} ｜ [${escapeHtml(g.groupCode)}] ${escapeHtml(g.tourName)}（${escapeHtml(g.controller)}）</option>`
             ).join("");
 
-            if (prevVal && list.some(g => g.id === prevVal)) sel.value = prevVal;
+            if (prevId && sorted.some(g => g.id === prevId)) {
+                selectEl.value = prevId;
+            }
             loadSelectedGroupIntoQuickAction();
         };
 
         window.switchQuickActionSubMode = function(mode) {
             currentQuickActionMode = mode;
+            const titleEl = document.getElementById("quickActionModalTitle");
+            if (titleEl) {
+                titleEl.textContent = mode === "VEHICLE"
+                    ? "🚌 車輛調度設定"
+                    : mode === "LEADER"
+                        ? "🚩 領隊調度設定（支援「⏳ 詢問中」與「✅ 已答應確認」）"
+                        : "📋 作業動態設定（5步驟稽核／取消出團）";
+            }
             ["AUDIT", "VEHICLE", "LEADER"].forEach(m => {
                 const btn = document.getElementById(`qaModeBtn_${m}`);
                 if (!btn) return;
                 btn.className = (m === mode)
                     ? "px-3 py-1.5 rounded-lg font-black bg-slate-900 text-white shadow-2xs transition"
-                    : "px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white transition";
+                    : "px-3 py-1.5 rounded-lg font-bold text-slate-600 hover:bg-white transition";
             });
             loadSelectedGroupIntoQuickAction();
         };
 
         window.loadSelectedGroupIntoQuickAction = function() {
-            const groupId = document.getElementById("qaGroupSelect")?.value;
             const body = document.getElementById("qaDynamicFormBody");
-            if (!groupId || !body) return;
-            const rawG = (dispatchState.groups || []).find(g => g.id === groupId);
-            if (!rawG) return;
+            const groupId = document.getElementById("qaGroupSelect")?.value;
+            if (!body) return;
+
+            const rawG = (dispatchState.groups || []).find(item => item.id === groupId);
+            if (!rawG) {
+                body.innerHTML = `<div class="text-center text-slate-400 py-4">請選擇要操作的團體</div>`;
+                return;
+            }
             const g = computeGroupDerivedMeta(rawG);
 
             if (currentQuickActionMode === "AUDIT") {
+                const stepsHtml = AUDIT_STEP_LABELS.map((label, idx) => `
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer hover:bg-sky-50/50">
+                        <input type="checkbox" name="qaAuditStep" value="${idx}" ${g.auditSteps[idx] ? "checked" : ""} ${g.auditLocked ? "disabled" : ""} class="rounded text-sky-600">
+                        <span class="font-bold text-slate-800">${escapeHtml(label)}</span>
+                    </label>
+                `).join("");
+
                 body.innerHTML = `
-                    <div class="font-black text-slate-900">📋 5 步驟作業稽核進度（5 步全勾選將自動簽核鎖定）</div>
-                    <div class="space-y-2">
-                        ${AUDIT_STEP_LABELS.map((label, idx) => `
-                        <label class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
-                            <span class="font-bold text-slate-800">${label}</span>
-                            <input type="checkbox" name="qaAuditStep" value="${idx}" ${g.auditSteps[idx] ? "checked" : ""} ${g.auditLocked && !isManager() ? "disabled" : ""} class="w-4 h-4 rounded text-emerald-600">
-                        </label>`).join("")}
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-slate-900">5 步驟作業稽核（全勾選自動簽核鎖定）</span>
+                        ${g.auditLocked ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-black">🔒 已簽核鎖定</span>` : ""}
                     </div>
-                    <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
-                        <label class="flex items-center gap-2 font-bold text-rose-700 cursor-pointer">
+                    <div class="space-y-2">${stepsHtml}</div>
+                    ${g.auditLocked ? `
+                    <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 font-bold cursor-pointer">
+                        <input type="checkbox" id="qaUnlockAuditCheck" class="rounded text-amber-600">
+                        <span>解除簽核鎖定以便重新修改稽核步驟</span>
+                    </label>` : ""}
+                    <div class="pt-2 border-t border-slate-200">
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold cursor-pointer">
                             <input type="checkbox" id="qaCancelGroupCheck" ${g.isCancelled ? "checked" : ""} class="rounded text-rose-600">
-                            <span>🚫 標記此團「取消出團」</span>
+                            <span>🚫 標記此團「取消出團」（取消後不計入成團統計與未派車/領隊提醒）</span>
                         </label>
-                        ${isManager() && g.auditLocked ? `<label class="flex items-center gap-1.5 font-bold text-indigo-700 cursor-pointer"><input type="checkbox" id="qaUnlockAuditCheck" class="rounded"><span>解除簽核鎖定</span></label>` : ""}
-                    </div>`;
+                    </div>
+                `;
             } else if (currentQuickActionMode === "VEHICLE") {
-                const vmOptions = (dispatchState.vehicleMaster || []).map(v =>
-                    `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)}${v.contact ? `（${escapeHtml(v.contact)}）` : ""}</option>`
-                ).join("");
+                const vmOptions = (dispatchState.vehicleMaster || [])
+                    .map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)}${v.note ? `（${escapeHtml(v.note)}）` : ""}</option>`)
+                    .join("");
 
-                let slotsHtml = "";
+                const slotsHtml = [];
                 for (let i = 0; i < g.vehicleCount; i++) {
-                    const curV = g.vehicles[i] || "";
-                    slotsHtml += `
-                    <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-1.5">
-                        <label class="block font-black text-amber-950">第 ${i + 1} 車指派車行</label>
-                        <select id="qaVehicleSlot_${i}" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
-                            <option value="">-- 尚未指派車行 --</option>
-                            ${vmOptions}
-                            ${curV && !(dispatchState.vehicleMaster || []).some(v => v.name === curV) ? `<option value="${escapeHtml(curV)}" selected>${escapeHtml(curV)}</option>` : ""}
-                        </select>
-                    </div>`;
+                    const curVal = g.vehicles[i] || "";
+                    slotsHtml.push(`
+                        <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
+                            <label class="block font-black text-amber-900">第 ${i + 1} 車指派車行（共 ${g.vehicleCount} 車）</label>
+                            <input type="text" id="qaVehicleSlot_${i}" list="qaVehicleDatalist" value="${escapeHtml(curVal)}"
+                                   placeholder="請選擇或直接輸入車行名稱..."
+                                   class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        </div>
+                    `);
                 }
-                body.innerHTML = `<div class="font-black text-amber-950">🚌 本團共需 ${g.vehicleCount} 車（依團名自動偵測）</div>${slotsHtml}`;
-                for (let i = 0; i < g.vehicleCount; i++) {
-                    const sel = document.getElementById(`qaVehicleSlot_${i}`);
-                    if (sel && g.vehicles[i]) sel.value = g.vehicles[i];
-                }
+                body.innerHTML = `
+                    <datalist id="qaVehicleDatalist">${vmOptions}</datalist>
+                    <div class="text-slate-600">此團依團名自動計算需調度 <strong class="text-amber-800">${g.vehicleCount} 車</strong>（可從車行 DATA 下拉選取或手動輸入）：</div>
+                    <div class="space-y-2.5">${slotsHtml.join("")}</div>
+                `;
             } else if (currentQuickActionMode === "LEADER") {
-                const lmOptions = (dispatchState.leaderMaster || []).map(l => {
-                    const disp = l.nickname ? `${l.name}（${l.nickname}）[${l.currentLevel || "C"}級]` : `${l.name} [${l.currentLevel || "C"}級]`;
-                    return `<option value="${escapeHtml(l.name)}">${escapeHtml(disp)}</option>`;
-                }).join("");
+                const lmList = Array.isArray(dispatchState.leaderMaster) ? dispatchState.leaderMaster : [];
+                const lmOptions = lmList
+                    .map(l => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}${l.nickname ? `（${escapeHtml(l.nickname)}）` : ""} [${escapeHtml((l.currentLevel || "C").toUpperCase())}級]</option>`)
+                    .join("");
 
-                let slotsHtml = "";
+                const slotsHtml = [];
                 for (let i = 0; i < g.vehicleCount; i++) {
-                    const curL = g.leaders[i] || "";
-                    const curConf = g.leaderConfirmed[i] === true;
-                    slotsHtml += `
-                    <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <label class="font-black text-purple-950">第 ${i + 1} 車指派領隊</label>
-                            <span class="text-[11px] text-slate-500">可先選「⏳ 詢問中」記錄人選，答應後再改「✅ 已答應確認」</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <div class="sm:col-span-7">
-                                <select id="qaLeaderSlot_${i}" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
-                                    <option value="">-- 尚未指派領隊 --</option>
-                                    ${lmOptions}
-                                    ${curL && !(dispatchState.leaderMaster || []).some(l => l.name === curL) ? `<option value="${escapeHtml(curL)}" selected>${escapeHtml(curL)}</option>` : ""}
-                                </select>
-                            </div>
-                            <div class="sm:col-span-5">
-                                <select id="qaLeaderConf_${i}" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 font-bold text-slate-800">
-                                    <option value="false" ${!curConf ? "selected" : ""}>⏳ 詢問中（尚未答應）</option>
-                                    <option value="true" ${curConf ? "selected" : ""}>✅ 已答應確認派團</option>
-                                </select>
+                    const curLdr = g.leaders[i] || "";
+                    const isConf = g.leaderConfirmed[i] === true;
+                    slotsHtml.push(`
+                        <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                            <label class="block font-black text-purple-900">第 ${i + 1} 車指派領隊（共 ${g.vehicleCount} 車）</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <div class="sm:col-span-7">
+                                    <input type="text" id="qaLeaderSlot_${i}" list="qaLeaderDatalist" value="${escapeHtml(curLdr)}"
+                                           placeholder="請選擇或輸入領隊姓名..."
+                                           class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                                </div>
+                                <div class="sm:col-span-5">
+                                    <select id="qaLeaderConf_${i}" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 font-bold text-slate-800">
+                                        <option value="false" ${!isConf ? "selected" : ""}>⏳ 詢問洽談中（尚未答應）</option>
+                                        <option value="true" ${isConf ? "selected" : ""}>✅ 領隊已答應確認</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
-                    </div>`;
+                    `);
                 }
-                body.innerHTML = `<div class="font-black text-purple-950">🚩 本團領隊調度（共 ${g.vehicleCount} 車）</div>${slotsHtml}`;
-                for (let i = 0; i < g.vehicleCount; i++) {
-                    const sel = document.getElementById(`qaLeaderSlot_${i}`);
-                    if (sel && g.leaders[i]) sel.value = g.leaders[i];
-                }
+                body.innerHTML = `
+                    <datalist id="qaLeaderDatalist">${lmOptions}</datalist>
+                    <div class="text-slate-600">若領隊尚未答應，可先選擇「<strong>⏳ 詢問洽談中</strong>」記錄人選；答應後再切換為「<strong>✅ 領隊已答應確認</strong>」即會同步至領隊任務表：</div>
+                    <div class="space-y-2.5">${slotsHtml.join("")}</div>
+                `;
             }
         };
 
