@@ -168,6 +168,13 @@
                         <span>4. 基礎設定 DATA（車行／領隊）</span>
                         <span id="tabCount_MASTER_DATA" class="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-900">0 筆</span>
                     </button>
+
+                    <button type="button" id="tabBtn_DISPATCH_CALENDAR" onclick="switchActiveTab('DISPATCH_CALENDAR')"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
+                        <i class="fa-solid fa-calendar-check text-purple-600"></i>
+                        <span>5. 雙向派團行事曆</span>
+                        <span id="tabCount_DISPATCH_CALENDAR" class="px-2 py-0.5 rounded-full text-[11px] bg-purple-100 text-purple-900">全體</span>
+                    </button>
                 </div>
 
                 <div id="lastImportTimeHint" class="text-[11px] text-slate-500 font-medium">
@@ -767,6 +774,76 @@
         </section>
 
     </main>
+
+
+        <!-- ======================================
+             分頁 5：雙向派團行事曆（全體領隊畫 X 檔期 ＋ 徵詢中／已同意派團 ＋ 挑團派人）
+        ======================================= -->
+        <section id="panel_DISPATCH_CALENDAR" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs">
+                <div class="space-y-1">
+                    <h2 class="text-base font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-check text-purple-600"></i>
+                        <span>全體領隊雙向派團行事曆</span>
+                    </h2>
+                    <p class="text-slate-500">
+                        即時同步領隊中台畫 <strong class="text-rose-600">X</strong>（不可派團）與派團狀態；點選日期可檢視當日各領隊空檔並直接發起徵詢或派定。
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="changeDispatchCalendarMonth(-1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">
+                        <i class="fa-solid fa-chevron-left"></i> 上月
+                    </button>
+                    <span id="dcMonthLabel" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-mono font-black">2026 / 12</span>
+                    <button type="button" onclick="changeDispatchCalendarMonth(1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">
+                        下月 <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                    <select id="dcLeaderFilter" onchange="renderDispatchCalendarPage()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-800">
+                        <option value="ALL">全部領隊</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                <!-- 左側月曆格子 -->
+                <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-600">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-400 inline-block"></span>有空可派領隊</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-purple-100 border border-purple-400 inline-block"></span>已同意派團</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-orange-100 border border-orange-400 inline-block"></span>徵詢中</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-400 inline-block"></span>領隊畫 X</span>
+                        </div>
+                        <span class="text-slate-400">點選任一日期查看當日明細與派團</span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-black text-slate-500 pb-1 border-b border-slate-100">
+                        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                    </div>
+                    <div id="dcCalendarGrid" class="grid grid-cols-7 gap-1.5 text-xs"></div>
+                </div>
+
+                <!-- 右側當日領隊空檔＆快速派團面板 -->
+                <div class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                        <div>
+                            <div class="text-[11px] font-bold text-purple-700">當日檔期與快速派團</div>
+                            <h3 id="dcSelectedDateTitle" class="text-base font-black text-slate-900 mt-0.5">請選擇日期</h3>
+                        </div>
+                        <span id="dcSelectedDateFreeBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black text-[11px]">0 位有空</span>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">選擇要派團的團體（當日／進行中）</label>
+                        <select id="dcTargetGroupSelect" onchange="renderDispatchCalendarDayDetail()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                            <option value="">-- 請先選擇團體 --</option>
+                        </select>
+                    </div>
+
+                    <div id="dcDayLeadersList" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </section>
 
     <!-- ==========================================
          輕量提示 Toast
@@ -1417,6 +1494,7 @@
             productData: [],
             vehicleMaster: [],
             leaderMaster: [],
+            leaderUnavailableDates: {},
             lineInquiryTemplate: DEFAULT_LINE_INQUIRY_TEMPLATE,
             lastImportAt: "",
             skipAutoGanttSeed: false
@@ -1674,7 +1752,7 @@
         // ==========================================
         window.switchActiveTab = function(tabName) {
             activeTab = tabName;
-            ["CONTROL_BOARD", "PRODUCT_DATA", "GUARANTEED", "MASTER_DATA"].forEach(t => {
+            ["CONTROL_BOARD", "PRODUCT_DATA", "GUARANTEED", "MASTER_DATA", "DISPATCH_CALENDAR"].forEach(t => {
                 const panel = document.getElementById(`panel_${t}`);
                 const btn = document.getElementById(`tabBtn_${t}`);
                 if (!panel || !btn) return;
@@ -1707,6 +1785,7 @@
                 if (vBtn) vBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5";
             }
             renderMasterDataPage();
+            if (activeTab === 'DISPATCH_CALENDAR') renderDispatchCalendarPage();
         };
 
         // ==========================================
@@ -1881,6 +1960,7 @@
                             productData: Array.isArray(parsed.productData) ? parsed.productData : [],
                             vehicleMaster: Array.isArray(parsed.vehicleMaster) ? parsed.vehicleMaster : [],
                             leaderMaster: Array.isArray(parsed.leaderMaster) ? parsed.leaderMaster : [],
+                            leaderUnavailableDates: (parsed.leaderUnavailableDates && typeof parsed.leaderUnavailableDates === 'object') ? parsed.leaderUnavailableDates : {},
                             lineInquiryTemplate: parsed.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             lastImportAt: parsed.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed)
@@ -1961,6 +2041,7 @@
                             productData: incomingPd,
                             vehicleMaster: Array.isArray(d.vehicleMaster) ? d.vehicleMaster : [],
                             leaderMaster: Array.isArray(d.leaderMaster) ? d.leaderMaster : [],
+                            leaderUnavailableDates: (d.leaderUnavailableDates && typeof d.leaderUnavailableDates === 'object') ? d.leaderUnavailableDates : {},
                             lineInquiryTemplate: d.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             lastImportAt: d.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed)
@@ -4737,6 +4818,295 @@
         // ==========================================
         // 全域渲染與 JSON 備份匯出
         // ==========================================
+        // ==========================================
+        // 分頁 5：全體領隊雙向派團行事曆
+        // ==========================================
+        let dcCurrentYear = new Date().getFullYear();
+        let dcCurrentMonth = new Date().getMonth() + 1;
+        let dcSelectedYmd = formatTodayYmd();
+
+        window.changeDispatchCalendarMonth = function(delta) {
+            dcCurrentMonth += delta;
+            if (dcCurrentMonth < 1) {
+                dcCurrentMonth = 12;
+                dcCurrentYear -= 1;
+            } else if (dcCurrentMonth > 12) {
+                dcCurrentMonth = 1;
+                dcCurrentYear += 1;
+            }
+            renderDispatchCalendarPage();
+        };
+
+        function getLeaderUnavailableSet(leaderRecord) {
+            const map = dispatchState.leaderUnavailableDates || {};
+            const keys = [leaderRecord?.id, leaderRecord?.idCard, leaderRecord?.idNumber, leaderRecord?.name].filter(Boolean);
+            const set = new Set();
+            keys.forEach(k => {
+                const arr = map[k];
+                if (Array.isArray(arr)) arr.forEach(d => { if (d) set.add(String(d).slice(0, 10)); });
+            });
+            return set;
+        }
+
+        function getLeaderAssignmentsOnDate(leaderRecord, ymd) {
+            const cleanName = String(leaderRecord?.name || "").replace(/[\s\u3000]/g, "");
+            const cleanId = String(leaderRecord?.idCard || leaderRecord?.idNumber || "").trim().toUpperCase();
+            const confirmed = [];
+            const inquiries = [];
+
+            (dispatchState.groups || []).forEach(g => {
+                if (g.isCancelled) return;
+                const days = parseTourDaysFromGroup(g);
+                const startDate = parseYmdToDate(g.departureDate);
+                if (!startDate) return;
+                const endDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + Math.max(1, days) - 1);
+                const targetDate = parseYmdToDate(ymd);
+                if (!targetDate || targetDate < startDate || targetDate > endDate) return;
+
+                const leadersArr = Array.isArray(g.leaders) ? g.leaders : [];
+                leadersArr.forEach((slot, idx) => {
+                    if (slot && String(slot).replace(/[\s\u3000]/g, "").includes(cleanName)) {
+                        confirmed.push({ group: g, slotIdx: idx, label: slot });
+                    }
+                });
+
+                const inqArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries : [];
+                inqArr.forEach((inq, idx) => {
+                    if (!inq) return;
+                    const matchId = cleanId && inq.leaderIdCard && String(inq.leaderIdCard).trim().toUpperCase() === cleanId;
+                    const matchName = cleanName && String(inq.leaderName || inq.displayText || "").replace(/[\s\u3000]/g, "").includes(cleanName);
+                    if (matchId || matchName) {
+                        inquiries.push({ group: g, slotIdx: idx, inq });
+                    }
+                });
+            });
+
+            return { confirmed, inquiries };
+        }
+
+        window.renderDispatchCalendarPage = function() {
+            const labelEl = document.getElementById("dcMonthLabel");
+            const gridEl = document.getElementById("dcCalendarGrid");
+            const filterSel = document.getElementById("dcLeaderFilter");
+            if (!gridEl) return;
+
+            if (labelEl) labelEl.textContent = `${dcCurrentYear} / ${String(dcCurrentMonth).padStart(2, "0")}`;
+
+            const leaders = (dispatchState.leaderMaster || []).filter(l => l.accessEnabled !== false);
+            if (filterSel) {
+                const prev = filterSel.value || "ALL";
+                filterSel.innerHTML = `<option value="ALL">全部領隊（${leaders.length} 位）</option>` +
+                    leaders.map(l => `<option value="${escapeHtml(l.id)}" ${prev === l.id ? "selected" : ""}>${escapeHtml(l.name)}${l.nickname ? `（${escapeHtml(l.nickname)}）` : ""}</option>`).join("");
+            }
+
+            const selectedLeaderId = filterSel?.value || "ALL";
+            const targetLeaders = selectedLeaderId === "ALL"
+                ? leaders
+                : leaders.filter(l => l.id === selectedLeaderId);
+
+            const firstDayOfMonth = new Date(dcCurrentYear, dcCurrentMonth - 1, 1);
+            const startWeekday = firstDayOfMonth.getDay();
+            const daysInMonth = new Date(dcCurrentYear, dcCurrentMonth, 0).getDate();
+
+            const cells = [];
+            for (let i = 0; i < startWeekday; i++) {
+                cells.push(`<div class="min-h-[96px] rounded-xl bg-slate-50/50 border border-slate-100"></div>`);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const ymd = `${dcCurrentYear}-${String(dcCurrentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                const isSelected = ymd === dcSelectedYmd;
+
+                let freeCnt = 0;
+                let xCnt = 0;
+                let confCnt = 0;
+                let inqCnt = 0;
+
+                targetLeaders.forEach(l => {
+                    const { confirmed, inquiries } = getLeaderAssignmentsOnDate(l, ymd);
+                    const unavailSet = getLeaderUnavailableSet(l);
+                    const hasX = unavailSet.has(ymd);
+                    if (confirmed.length > 0) confCnt++;
+                    if (inquiries.length > 0) inqCnt++;
+                    if (hasX) xCnt++;
+                    if (!hasX && confirmed.length === 0 && inquiries.length === 0) freeCnt++;
+                });
+
+                const borderCls = isSelected
+                    ? "border-purple-600 ring-2 ring-purple-300 bg-purple-50/30"
+                    : "border-slate-200 bg-white hover:border-purple-300";
+
+                cells.push(`
+                <button type="button" onclick="selectDispatchCalendarDate('${ymd}')"
+                        class="min-h-[96px] rounded-xl border ${borderCls} p-2 text-left flex flex-col justify-between transition">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono font-black text-slate-900 text-xs">${day}</span>
+                        <span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 font-black text-[10px]">空 ${freeCnt}</span>
+                    </div>
+                    <div class="space-y-0.5 text-[10px] font-bold mt-1">
+                        ${confCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 truncate">✅ 已派 ${confCnt}</div>` : ""}
+                        ${inqCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 truncate">⏳ 徵詢 ${inqCnt}</div>` : ""}
+                        ${xCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 truncate">❌ 畫X ${xCnt}</div>` : ""}
+                    </div>
+                </button>`);
+            }
+
+            gridEl.innerHTML = cells.join("");
+            syncDispatchCalendarGroupSelect();
+            renderDispatchCalendarDayDetail();
+        };
+
+        window.selectDispatchCalendarDate = function(ymd) {
+            dcSelectedYmd = ymd;
+            renderDispatchCalendarPage();
+        };
+
+        function syncDispatchCalendarGroupSelect() {
+            const sel = document.getElementById("dcTargetGroupSelect");
+            if (!sel) return;
+            const prevVal = sel.value;
+            const activeGroups = (dispatchState.groups || []).filter(g => !g.isCancelled);
+            const exactDayGroups = activeGroups.filter(g => g.departureDate === dcSelectedYmd);
+            const listToShow = exactDayGroups.length > 0 ? exactDayGroups : activeGroups;
+
+            sel.innerHTML = `<option value="">-- 請選擇要派團的團體（共 ${listToShow.length} 團）--</option>` +
+                listToShow.map(g => `<option value="${escapeHtml(g.groupCode)}" ${prevVal === g.groupCode ? "selected" : ""}>${escapeHtml(g.departureDate)}｜${escapeHtml(g.groupCode)}｜${escapeHtml(g.tourName)}</option>`).join("");
+
+            if (!sel.value && exactDayGroups.length > 0) {
+                sel.value = exactDayGroups[0].groupCode;
+            }
+        }
+
+        window.renderDispatchCalendarDayDetail = function() {
+            const titleEl = document.getElementById("dcSelectedDateTitle");
+            const freeBadge = document.getElementById("dcSelectedDateFreeBadge");
+            const listEl = document.getElementById("dcDayLeadersList");
+            if (!listEl) return;
+
+            if (titleEl) titleEl.textContent = `${dcSelectedYmd} 領隊檔期總覽`;
+
+            const leaders = (dispatchState.leaderMaster || []).filter(l => l.accessEnabled !== false);
+            const selectedGroupCode = (document.getElementById("dcTargetGroupSelect")?.value || "").trim().toUpperCase();
+            const targetGroup = (dispatchState.groups || []).find(g => g.groupCode.toUpperCase() === selectedGroupCode) || null;
+
+            let freeCount = 0;
+            const rowsHtml = leaders.map(l => {
+                const { confirmed, inquiries } = getLeaderAssignmentsOnDate(l, dcSelectedYmd);
+                const unavailSet = getLeaderUnavailableSet(l);
+                const hasX = unavailSet.has(dcSelectedYmd);
+                const isFree = !hasX && confirmed.length === 0 && inquiries.length === 0;
+                if (isFree) freeCount++;
+
+                let statusChip = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-[10px]">🟢 有空可派</span>`;
+                if (hasX) {
+                    statusChip = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-black text-[10px]">❌ 本日畫 X</span>`;
+                } else if (confirmed.length > 0) {
+                    statusChip = `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-black text-[10px]">✅ 已同意派團</span>`;
+                } else if (inquiries.length > 0) {
+                    statusChip = `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 font-black text-[10px]">⏳ 徵詢中</span>`;
+                }
+
+                const detailLines = [];
+                confirmed.forEach(c => detailLines.push(`<div class="text-purple-900 font-bold truncate">✅ 已接：${escapeHtml(c.group.groupCode)} ${escapeHtml(c.group.tourName)}</div>`));
+                inquiries.forEach(q => detailLines.push(`<div class="text-orange-900 font-bold truncate">⏳ 徵詢中：${escapeHtml(q.group.groupCode)} ${escapeHtml(q.group.tourName)}</div>`));
+
+                const canAssign = targetGroup && !hasX;
+                const actionButtonsHtml = targetGroup
+                    ? `<div class="flex items-center gap-1.5 pt-1.5">
+                           <button type="button" ${canAssign ? "" : "disabled"} onclick="assignLeaderFromCalendar('${escapeHtml(targetGroup.groupCode)}', '${escapeHtml(l.id)}', 'INQUIRY')"
+                                   class="flex-1 py-1.5 px-2 rounded-lg font-black text-[11px] transition ${canAssign ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"}">
+                               發起徵詢
+                           </button>
+                           <button type="button" ${canAssign ? "" : "disabled"} onclick="assignLeaderFromCalendar('${escapeHtml(targetGroup.groupCode)}', '${escapeHtml(l.id)}', 'CONFIRMED')"
+                                   class="flex-1 py-1.5 px-2 rounded-lg font-black text-[11px] transition ${canAssign ? "bg-purple-600 hover:bg-purple-700 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"}">
+                               直接派定
+                           </button>
+                       </div>`
+                    : "";
+
+                return `
+                <div class="p-2.5 rounded-xl border ${isFree ? "bg-emerald-50/30 border-emerald-200" : hasX ? "bg-rose-50/30 border-rose-200" : "bg-slate-50 border-slate-200"} space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-black text-slate-900">🚩 ${escapeHtml(l.name)}${l.nickname ? `（${escapeHtml(l.nickname)}）` : ""} <span class="text-[10px] text-slate-500">${escapeHtml(l.currentLevel || "C")}級</span></div>
+                        ${statusChip}
+                    </div>
+                    ${detailLines.length > 0 ? `<div class="space-y-0.5 text-[11px]">${detailLines.join("")}</div>` : ""}
+                    ${actionButtonsHtml}
+                </div>`;
+            }).join("");
+
+            if (freeBadge) freeBadge.textContent = `${freeCount} 位有空`;
+            listEl.innerHTML = rowsHtml || `<div class="py-8 text-center text-slate-400">尚未建立啟用中的領隊檔案。</div>`;
+        };
+
+        window.assignLeaderFromCalendar = async function(groupCode, leaderId, mode) {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法派團！");
+                return;
+            }
+            const group = (dispatchState.groups || []).find(g => g.groupCode === groupCode);
+            const lm = (dispatchState.leaderMaster || []).find(l => l.id === leaderId);
+            if (!group || !lm) return;
+
+            const vCount = group.vehicleCount || parseVehicleCountFromTourName(group.tourName);
+            if (!Array.isArray(group.leaders)) group.leaders = [];
+            if (!Array.isArray(group.leaderInquiries)) group.leaderInquiries = [];
+            while (group.leaders.length < vCount) group.leaders.push("");
+            while (group.leaderInquiries.length < vCount) group.leaderInquiries.push(null);
+
+            let targetSlot = -1;
+            for (let i = 0; i < vCount; i++) {
+                if (!group.leaders[i] && !group.leaderInquiries[i]) {
+                    targetSlot = i;
+                    break;
+                }
+            }
+            if (targetSlot === -1) targetSlot = 0;
+
+            const extraParts = [lm.nickname, lm.phone, lm.residence].filter(Boolean);
+            const displayVal = extraParts.length > 0 ? `${lm.name}（${extraParts.join("・")}）` : lm.name;
+            const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
+            const nowStr = formatNowStr();
+            if (!Array.isArray(group.memoLogs)) group.memoLogs = [];
+
+            if (mode === "INQUIRY") {
+                group.leaders[targetSlot] = "";
+                group.leaderInquiries[targetSlot] = {
+                    leaderId: lm.id,
+                    leaderName: lm.name,
+                    leaderNickname: lm.nickname || "",
+                    leaderIdCard: (lm.idCard || lm.idNumber || "").toUpperCase(),
+                    displayText: displayVal,
+                    note: `由雙向派團行事曆（${dcSelectedYmd}）發起徵詢`,
+                    inquiredBy: operatorName,
+                    inquiredAt: nowStr
+                };
+                group.memoLogs.push({
+                    id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                    category: "領隊調度",
+                    content: `第${targetSlot + 1}車徵詢中：${displayVal}`,
+                    operator: operatorName,
+                    createdAt: nowStr
+                });
+                await persistDispatchState();
+                renderAll();
+                copyLeaderInquiryLineText(group.groupCode, targetSlot, true);
+            } else {
+                group.leaders[targetSlot] = displayVal;
+                group.leaderInquiries[targetSlot] = null;
+                group.memoLogs.push({
+                    id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                    category: "領隊調度",
+                    content: `第${targetSlot + 1}車已確認派定：${displayVal}`,
+                    operator: operatorName,
+                    createdAt: nowStr
+                });
+                await persistDispatchState();
+                renderAll();
+                showToast(`✅ 已將【${group.groupCode}】第 ${targetSlot + 1} 車派定給 ${lm.name}！`);
+            }
+        };
+
         function renderAll() {
             const allGroups = dispatchState.groups || [];
             const activeGroups = allGroups.filter(g => !g.isCancelled && !isGroupExpired(g));
