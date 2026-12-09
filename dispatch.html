@@ -340,17 +340,17 @@
                                 <th class="py-3 px-3 w-20 text-center bg-amber-50/80 whitespace-nowrap">車輛數</th>
                                 <th class="py-3 px-3 w-36 bg-amber-50/80 whitespace-nowrap">🚌 車輛調度</th>
                                 <th class="py-3 px-3 w-36 bg-purple-50/80 whitespace-nowrap">🚩 領隊調度</th>
-                                <th class="py-3 px-3 w-48 text-center bg-indigo-50/80 text-indigo-950 whitespace-nowrap">📋 作業稽核 (簽核鎖定)</th>
+                                <th class="py-3 px-3 w-36 text-center bg-indigo-50/80 text-indigo-950 whitespace-nowrap">📋 作業稽核 (簽核鎖定)</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-sky-900 whitespace-nowrap">確認</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-amber-800 whitespace-nowrap">預訂</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-rose-700 whitespace-nowrap">逾期</th>
-                                <th class="py-3 px-3 w-20 text-right whitespace-nowrap">同業價</th>
-                                <th class="py-3 px-3 w-20 text-right whitespace-nowrap">直客價</th>
+                                <th class="py-3 px-3 w-24 text-right whitespace-nowrap">同業價</th>
+                                <th class="py-3 px-3 w-24 text-right whitespace-nowrap">直客價</th>
                                 <th class="py-3 px-3 w-16 text-right whitespace-nowrap">總機位</th>
                                 <th class="py-3 px-3 w-16 text-right whitespace-nowrap">保留</th>
                                 <th class="py-3 px-3 w-16 text-right whitespace-nowrap">報名</th>
                                 <th class="py-3 px-3 w-16 text-right whitespace-nowrap">可售</th>
-                                <th class="py-3 px-3 w-20 text-right whitespace-nowrap">預定成團</th>
+                                <th class="py-3 px-3 w-20 text-right whitespace-nowrap">官網成團</th>
                                 <th class="py-3 px-3 w-16 text-right whitespace-nowrap">收訂</th>
                                 <th class="py-3 px-3 w-16 text-right whitespace-nowrap">略訂</th>
                                 <th class="py-3 px-3 w-20 text-right whitespace-nowrap">訂金</th>
@@ -1040,6 +1040,7 @@
         let dispatchDocRef = null;
         let mainBoardDocRef = null;
         let isCloudConnected = false;
+        let isEditingProductDataInput = false;
         let tempImportFile1Map = new Map();
         let tempImportFile2Map = new Map();
 
@@ -1530,7 +1531,9 @@
                         if (!dispatchState.skipAutoGanttSeed) {
                             mergeGanttProductsIntoProductData(false);
                         }
-                        renderAll();
+                        if (!isEditingProductDataInput) {
+                            renderAll();
+                        }
                     }
                 }, () => {
                     isCloudConnected = false;
@@ -2633,18 +2636,18 @@
                                </button>`;
                     }
                 } else {
-                    const slotBadges = [];
+                    const vBadges = [];
                     for (let i = 0; i < vCount; i++) {
                         const vText = (vehiclesArr[i] || "").trim();
                         if (vText) {
-                            slotBadges.push(`<span title="第${i + 1}車：${escapeHtml(vText)}" class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">🚌 ${i + 1}:${escapeHtml(getShortThreeChars(vText))}</span>`);
+                            vBadges.push(`<span title="第${i + 1}車：${escapeHtml(vText)}" class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">🚌 ${i + 1}:${escapeHtml(getShortThreeChars(vText))}</span>`);
                         } else {
-                            slotBadges.push(`<span title="第${i + 1}車尚未指派車輛" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${readOnlyOp ? `第${i + 1}車待派` : `+ 第${i + 1}車待派`}</span>`);
+                            vBadges.push(`<span title="第${i + 1}車尚未派車" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${readOnlyOp ? `第${i + 1}車待派` : `+ 第${i + 1}車待派`}</span>`);
                         }
                     }
                     vehicleCellHtml = readOnlyOp
-                        ? `<div class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</div>`
-                        : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
+                        ? `<div class="flex flex-wrap items-center gap-1 text-left">${vBadges.join("")}</div>`
+                        : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${vBadges.join("")}</button>`;
                 }
 
                 // 領隊調度儲存格（OP 僅唯讀展示，不可點擊派領隊）
@@ -2674,7 +2677,7 @@
                         if (lText) {
                             slotBadges.push(`<span title="第${i + 1}車領隊：${escapeHtml(lText)}" class="inline-flex items-center px-2 py-0.5 rounded-md bg-purple-100 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${i + 1}:${escapeHtml(getShortThreeChars(lText))}</span>`);
                         } else {
-                            slotBadges.push(`<span title="第${i + 1}車尚未指派領隊" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${readOnlyOp ? `第${i + 1}領隊待派` : `+ 第${i + 1}領隊待派`}</span>`);
+                            slotBadges.push(`<span title="第${i + 1}車尚未指派領隊" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${readOnlyOp ? `第${i + 1}車待派` : `+ 第${i + 1}車待派`}</span>`);
                         }
                     }
                     leaderCellHtml = readOnlyOp
@@ -2682,26 +2685,29 @@
                         : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
                 }
 
-                // 動態開團作業步驟稽核燈號（OP 僅唯讀展示進度）
+                // 動態開團作業步驟稽核燈號（精簡不佔寬度：最多顯示 7 顆緊湊色塊，超過自動彙整）
                 const dynamicSteps = getAuditStepsForGroup(g);
                 const auditState = (g.auditSteps && typeof g.auditSteps === "object") ? g.auditSteps : {};
                 const allLocked = isGroupAuditAllLocked(g);
                 let auditDoneCnt = 0;
+                dynamicSteps.forEach(st => { if (auditState[st.key]?.done) auditDoneCnt++; });
 
-                const stepPillsHtml = dynamicSteps.map(st => {
+                const visibleSteps = dynamicSteps.slice(0, 7);
+                const hiddenExtraCount = Math.max(0, dynamicSteps.length - 7);
+
+                const stepPillsHtml = visibleSteps.map(st => {
                     const rec = auditState[st.key];
                     const isDone = Boolean(rec?.done);
-                    if (isDone) auditDoneCnt++;
 
                     let pillCls = "";
                     if (allLocked) {
-                        pillCls = "bg-indigo-600 text-white border-indigo-700 font-black shadow-2xs";
+                        pillCls = "bg-indigo-600 text-white border-indigo-700 font-black";
                     } else if (isDone) {
                         pillCls = "bg-emerald-600 text-white border-emerald-700 font-black";
                     } else if (st.managerOnly) {
                         pillCls = "bg-rose-50 text-rose-500 border-rose-300 border-dashed font-bold";
                     } else {
-                        pillCls = "bg-slate-100 text-slate-400 border-slate-300 font-bold";
+                        pillCls = "bg-slate-100 text-slate-500 border-slate-300 font-bold";
                     }
 
                     const tipText = allLocked
@@ -2711,23 +2717,32 @@
                             : `${st.fullLabel}：尚未完成`;
 
                     if (readOnlyOp) {
-                        return `<span title="${escapeHtml(tipText)}" class="px-1.5 py-0.5 rounded border text-[10px] leading-none whitespace-nowrap ${pillCls}">${st.badgeText}</span>`;
+                        return `<span title="${escapeHtml(tipText)}" class="px-1 py-0.5 rounded border text-[9px] leading-none whitespace-nowrap ${pillCls}">${st.badgeText}</span>`;
                     }
 
                     return `<button type="button" onclick="toggleSingleAuditStepQuick('${escapeHtml(g.groupCode)}', '${st.key}')"
                                     title="${escapeHtml(tipText)}"
-                                    class="px-1.5 py-0.5 rounded border text-[10px] leading-none transition whitespace-nowrap ${pillCls}">
+                                    class="px-1 py-0.5 rounded border text-[9px] leading-none transition whitespace-nowrap ${pillCls}">
                                 ${st.badgeText}
                             </button>`;
                 }).join("");
 
+                const overflowStepHtml = hiddenExtraCount > 0
+                    ? `<button type="button" onclick="openQuickActionModal('DYNAMIC', '${escapeHtml(g.groupCode)}')"
+                               title="尚有 ${hiddenExtraCount} 項分房／尾款步驟，點擊展開完整稽核清單"
+                               class="px-1 py-0.5 rounded bg-slate-200 hover:bg-indigo-100 text-slate-700 text-[9px] font-black leading-none whitespace-nowrap">
+                           +${hiddenExtraCount}
+                       </button>`
+                    : "";
+
                 const auditProgressBadge = allLocked
-                    ? `<span title="全部 ${dynamicSteps.length} 步已完成並經卡卡主管簽核鎖定" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-300 text-[10px] font-black ml-1 whitespace-nowrap">🔒 ${auditDoneCnt}/${dynamicSteps.length}</span>`
-                    : `<span class="text-[10px] font-bold ${auditDoneCnt === dynamicSteps.length ? "text-emerald-700" : "text-slate-500"} ml-1 whitespace-nowrap">${auditDoneCnt}/${dynamicSteps.length}</span>`;
+                    ? `<span title="全部 ${dynamicSteps.length} 步已完成並經卡卡主管簽核鎖定" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-300 text-[10px] font-black whitespace-nowrap">🔒${auditDoneCnt}/${dynamicSteps.length}</span>`
+                    : `<span class="text-[10px] font-bold ${auditDoneCnt === dynamicSteps.length ? "text-emerald-700" : "text-slate-500"} whitespace-nowrap">${auditDoneCnt}/${dynamicSteps.length}</span>`;
 
                 const auditCellHtml = `
-                    <div class="inline-flex items-center justify-center gap-1 whitespace-nowrap px-1.5 py-1 rounded-lg ${allLocked ? "bg-indigo-50/90 border border-indigo-200" : ""}">
+                    <div class="inline-flex items-center justify-center gap-0.5 whitespace-nowrap px-1 py-0.5 rounded-lg ${allLocked ? "bg-indigo-50/90 border border-indigo-200" : ""}">
                         ${stepPillsHtml}
+                        ${overflowStepHtml}
                         ${auditProgressBadge}
                     </div>`;
 
@@ -2749,7 +2764,7 @@
                 const staffNoteText = String(g.staffNote || "").trim();
                 const charterMatch = staffNoteText.match(/([^\s，,、；;：:（）()【】\[\]]{2,8}包團)/);
                 const charterTagHtml = charterMatch
-                    ? `<div class="mb-0.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-300 font-black text-[11px] whitespace-nowrap">🏷️ ${escapeHtml(charterMatch[1])}</span></div>`
+                    ? `<div class="mb-0.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 border border-sky-300 font-black text-[11px] whitespace-nowrap">🏷️ ${escapeHtml(charterMatch[1])}</span></div>`
                     : "";
 
                 const staffNoteCellHtml = staffNoteText
@@ -2759,6 +2774,15 @@
                            ${escapeHtml(staffNoteText)}
                        </button>`
                     : `<span class="text-slate-300 whitespace-nowrap">-</span>`;
+
+                const agentPriceNum = Number(g.agentPrice || 0);
+                const directPriceNum = Number(g.directPrice || 0);
+                const agentPriceCellHtml = (!f.isCancelled && agentPriceNum === 0)
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-400 font-black text-[11px] whitespace-nowrap shadow-2xs">⚠️ 請補系統</span>`
+                    : `<span class="font-mono text-slate-700 whitespace-nowrap">${agentPriceNum.toLocaleString()}</span>`;
+                const directPriceCellHtml = (!f.isCancelled && directPriceNum === 0)
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-400 font-black text-[11px] whitespace-nowrap shadow-2xs">⚠️ 請補系統</span>`
+                    : `<span class="font-mono text-slate-700 whitespace-nowrap">${directPriceNum.toLocaleString()}</span>`;
 
                 return `
                 <tr class="group ${f.isCancelled ? "bg-rose-50/30 hover:bg-rose-50/50" : "hover:bg-slate-50/90"} align-middle transition">
@@ -2783,8 +2807,8 @@
                     <td class="py-2.5 px-3 text-right font-mono font-black text-sky-700 bg-sky-50/20 whitespace-nowrap">${Number(g.confirmedPax || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-700 bg-sky-50/20 whitespace-nowrap">${Number(g.reservedPax || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold ${Number(g.overduePax || 0) > 0 ? "text-rose-600" : "text-slate-400"} bg-sky-50/20 whitespace-nowrap">${Number(g.overduePax || 0)}</td>
-                    <td class="py-2.5 px-3 text-right font-mono text-slate-700 whitespace-nowrap">${Number(g.agentPrice || 0).toLocaleString()}</td>
-                    <td class="py-2.5 px-3 text-right font-mono text-slate-700 whitespace-nowrap">${Number(g.directPrice || 0).toLocaleString()}</td>
+                    <td class="py-2.5 px-3 text-right whitespace-nowrap">${agentPriceCellHtml}</td>
+                    <td class="py-2.5 px-3 text-right whitespace-nowrap">${directPriceCellHtml}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800 whitespace-nowrap">${Number(g.totalSeats || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${Number(g.reservedSeats || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800 whitespace-nowrap">${Number(g.enrolledSeats || 0)}</td>
@@ -2961,7 +2985,7 @@
 
             tfoot.innerHTML = `
                 <tr>
-                    <td class="py-3 px-4">合計（共 ${sortedMonths.length} 個月份）</td>
+                    <td class="py-3 px-4">合計（${sortedMonths.length} 個月）</td>
                     <td class="py-3 px-4 text-right text-sky-300">${fmtCell(grand.series)}</td>
                     <td class="py-3 px-4 text-right text-emerald-300">${fmtCell(grand.special)}</td>
                     <td class="py-3 px-4 text-right text-amber-300">${fmtCell(grand.total)}</td>
@@ -2971,36 +2995,53 @@
                 </tr>`;
         };
 
-        // ==========================================
-        // 分頁 2：產品 DATA（甘特圖產品自動永久留存 ＋ 預設 0 人 ＋ 新產品置頂）
-        // ==========================================
         async function mergeGanttProductsIntoProductData(shouldPersist = true, forceSync = false) {
             if (dispatchState.skipAutoGanttSeed && !forceSync) return false;
-            if (!Array.isArray(ganttAllProducts) || ganttAllProducts.length === 0) return false;
             if (!Array.isArray(dispatchState.productData)) dispatchState.productData = [];
 
-            const existingMap = new Map(dispatchState.productData.map(item => [item.code.toUpperCase(), item]));
             let changed = false;
+            const existingMap = new Map();
+            const dedupedList = [];
+            dispatchState.productData.forEach(item => {
+                const c = String(item.code || "").trim().toUpperCase();
+                if (!c) return;
+                if (existingMap.has(c)) {
+                    const kept = existingMap.get(c);
+                    if ((Number(item.minPax) || 0) > (Number(kept.minPax) || 0)) {
+                        kept.minPax = Number(item.minPax) || 0;
+                    }
+                    changed = true;
+                } else {
+                    existingMap.set(c, item);
+                    dedupedList.push(item);
+                }
+            });
+            dispatchState.productData = dedupedList;
+
             const newlyCreated = [];
+            const seenNewCodes = new Set();
 
             ganttAllProducts.forEach(gp => {
                 const code = (gp.motherCode || "").trim().toUpperCase();
                 if (!code) return;
                 if (existingMap.has(code)) {
                     const prev = existingMap.get(code);
-                    if (gp.tourName && prev.name !== gp.tourName) {
-                        prev.name = gp.tourName;
+                    const cleanTitle = String(gp.tourName || "").replace(/（加開梯次）$/, "");
+                    if (cleanTitle && prev.name !== cleanTitle) {
+                        prev.name = cleanTitle;
                         changed = true;
                     }
                     if (gp.controller && prev.controller !== gp.controller) {
                         prev.controller = gp.controller;
                         changed = true;
                     }
-                } else {
+                } else if (!seenNewCodes.has(code)) {
+                    seenNewCodes.add(code);
+                    const cleanTitle = String(gp.tourName || "").replace(/（加開梯次）$/, "") || "未命名產品";
                     newlyCreated.push({
-                        id: "PD_" + code + "_" + Date.now(),
+                        id: "PD_" + code + "_" + Date.now() + "_" + newlyCreated.length,
                         code,
-                        name: gp.tourName || "未命名產品",
+                        name: cleanTitle,
                         minPax: 0,
                         controller: gp.controller || "譚　珍",
                         source: "甘特圖同步"
@@ -3063,9 +3104,11 @@
                 const minPaxCell = readOnlyOp
                     ? `<span class="font-black ${isUnset ? "text-amber-700" : "text-indigo-950"}">${Number(item.minPax) || 0} 人成團</span>`
                     : `<div class="flex flex-wrap items-center gap-2">
-                            <input type="number" min="0" max="200" value="${Number(item.minPax) || 0}"
-                                   onchange="updateProductDataMinPax('${item.id}', this.value)"
-                                   class="w-20 border ${isUnset ? "bg-white border-amber-500 ring-2 ring-amber-200 text-amber-900" : "bg-indigo-50/60 border-indigo-300 text-indigo-950"} rounded-lg px-2.5 py-1.5 font-black text-center">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" value="${Number(item.minPax) || 0}"
+                                   onfocus="isEditingProductDataInput = true; this.select();"
+                                   onblur="isEditingProductDataInput = false; updateProductDataMinPax('${item.id}', this.value);"
+                                   onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.blur(); }"
+                                   class="w-20 border ${isUnset ? "bg-white border-amber-500 ring-2 ring-amber-200 text-amber-900" : "bg-indigo-50/60 border-indigo-300 text-indigo-950"} rounded-lg px-2.5 py-1.5 font-black text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <span class="text-slate-500 font-semibold">人成團</span>
                             ${isUnset ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black animate-pulse">⚠️ 請填寫成團人數</span>` : ""}
                         </div>`;
@@ -3099,7 +3142,9 @@
             if (isOpUser()) return;
             const item = (dispatchState.productData || []).find(p => p.id === id);
             if (!item) return;
-            item.minPax = Math.max(0, parseInt(val, 10) || 0);
+            const parsedNum = Math.max(0, parseInt(String(val ?? "").replace(/[^\d]/g, ""), 10) || 0);
+            if (Number(item.minPax || 0) === parsedNum) return;
+            item.minPax = parsedNum;
             await persistDispatchState();
             renderAll();
             showToast(item.minPax > 0 ? `已更新【${item.code}】成團門檻為 ${item.minPax} 人！` : `已將【${item.code}】重設為 0 人（未設門檻）。`);
