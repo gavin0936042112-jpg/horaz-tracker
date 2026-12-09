@@ -1506,6 +1506,17 @@
 {徵詢備註行}👉 請直接點擊下方專屬連結即完成同意接團：
 {確認連結}`;
 
+        const DEFAULT_VEHICLE_INQUIRY_TEMPLATE = `【何時旅遊・派車需求徵詢】
+{車行名稱}您好！目前有一團需要派車協助：
+• 出發日期：{出發日期}
+• 團體代碼：{團體代碼}
+• 行程名稱：{團名}（{第幾車}）
+• 車輛規格：{車輛規格}
+• 每日行程：{每日行程}
+• 負責團控：{負責團控}
+{徵詢備註行}👉 請直接點擊下方專屬連結即完成派車確認：
+{確認連結}`;
+
         let dispatchState = {
             groups: [],
             productData: [],
@@ -1513,6 +1524,7 @@
             leaderMaster: [],
             leaderUnavailableDates: {},
             lineInquiryTemplate: DEFAULT_LINE_INQUIRY_TEMPLATE,
+            vehicleInquiryTemplate: DEFAULT_VEHICLE_INQUIRY_TEMPLATE,
             lastImportAt: "",
             skipAutoGanttSeed: false
         };
@@ -1524,6 +1536,8 @@
         let isEditingProductDataInput = false;
         let tempImportFile1Map = new Map();
         let tempImportFile2Map = new Map();
+        let qaManualExtraSlots = 0;
+        let qaPendingNextSlotRole = "LEAD";
 
         // ==========================================
         // 基礎工具函式
@@ -2403,6 +2417,8 @@
             const datalist = document.getElementById("groupCodeDatalist");
             const catBox = document.getElementById("qaDynamicCategoryBox");
 
+            qaManualExtraSlots = 0;
+            qaPendingNextSlotRole = "LEAD";
             typeInput.value = actionType;
             codeInput.value = presetGroupCode;
             document.getElementById("qaNoteContentInput").value = "";
@@ -2550,7 +2566,18 @@
             const fieldsBox = document.getElementById("qaDynamicDispatchFields");
             const group = (dispatchState.groups || []).find(g => g.groupCode.toUpperCase() === code);
 
-            const vCount = group ? (group.vehicleCount || parseVehicleCountFromTourName(group.tourName)) : 1;
+            const baseVCount = group ? (group.vehicleCount || parseVehicleCountFromTourName(group.tourName)) : 1;
+            const existingArrForCount = actionType === "VEHICLE"
+                ? (Array.isArray(group?.vehicles) ? group.vehicles : [])
+                : (Array.isArray(group?.leaders) ? group.leaders : []);
+            const existingInqArrForCount = actionType === "LEADER" && Array.isArray(group?.leaderInquiries)
+                ? group.leaderInquiries
+                : [];
+            const nonEmptyExistingCount = Math.max(
+                existingArrForCount.filter(Boolean).length,
+                existingInqArrForCount.filter(Boolean).length
+            );
+            const vCount = Math.max(baseVCount, nonEmptyExistingCount) + qaManualExtraSlots;
             if (group) {
                 infoEl.innerHTML = `<span class="text-emerald-700 font-bold">✓ 已找到團體：${escapeHtml(group.departureDate)} ｜ ${escapeHtml(group.tourName)}（共 ${vCount} 車）</span>`;
             } else if (code) {
@@ -2595,11 +2622,29 @@
                         `<option value="${s}" ${initSeat === s ? "selected" : ""}>${s}</option>`
                     ).join("");
 
+                    const existingVInq = Array.isArray(group?.vehicleInquiries) ? (group.vehicleInquiries[i] || null) : null;
+                    const vDefaultMode = (!curVal && existingVInq && (existingVInq.companyName || existingVInq.displayText)) ? "INQUIRY" : (curVal ? "CONFIRMED" : "INQUIRY");
+                    const vPrefillText = vDefaultMode === "INQUIRY"
+                        ? (existingVInq?.displayText || existingVInq?.companyName || "")
+                        : curVal;
+                    const existingSchedArr = Array.isArray(group?.vehicleSchedules) ? group.vehicleSchedules : [];
+                    const vPrefillSchedule = existingSchedArr[i] || existingVInq?.dailySchedule || "";
+
                     html += `
-                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2.5">
                         <div class="flex items-center justify-between">
                             <span class="font-black text-amber-950">第 ${i + 1} 車車輛調度</span>
                             ${vMasterList.length === 0 ? `<span class="text-[10px] text-rose-600 font-bold">尚未建車行 DATA，可直接於下方手動輸入</span>` : ""}
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-orange-300 bg-orange-50/80 cursor-pointer">
+                                <input type="radio" name="qaVehicleMode_${i}" value="INQUIRY" ${vDefaultMode === "INQUIRY" ? "checked" : ""} class="text-orange-600">
+                                <span class="font-black text-orange-950 text-[11px]">⏳ 徵詢中（等車行點連結確認）</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-amber-300 bg-white cursor-pointer">
+                                <input type="radio" name="qaVehicleMode_${i}" value="CONFIRMED" ${vDefaultMode === "CONFIRMED" ? "checked" : ""} class="text-amber-600">
+                                <span class="font-black text-amber-950 text-[11px]">✅ 已確認派定</span>
+                            </label>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <div>
@@ -2624,13 +2669,22 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">實際派車明細（可補充車號／司機姓名與電話）</label>
-                            <input type="text" id="qaDispatchSlot_${i}" value="${escapeHtml(curVal)}"
+                            <input type="text" id="qaDispatchSlot_${i}" value="${escapeHtml(vPrefillText)}"
                                    placeholder="選取上方車行與規格後自動帶入，亦可直接補充車號／司機資訊..."
                                    class="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 font-bold text-slate-900">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-amber-950 mb-1">每日行程（寫入給車行的 LINE 徵詢訊息）</label>
+                            <textarea id="qaVehicleSchedule_${i}" rows="2" placeholder="例如：D1 07:30 台北出發 → 苗栗景點 → 飯店；D2 飯店 → 勝興車站 → 賦歸"
+                                      class="w-full bg-white border border-amber-300 rounded-lg px-3 py-1.5 font-medium text-slate-900">${escapeHtml(vPrefillSchedule)}</textarea>
                         </div>
                     </div>`;
                 } else {
                     const existingInq = Array.isArray(group?.leaderInquiries) ? (group.leaderInquiries[i] || null) : null;
+                    const existingRoles = Array.isArray(group?.leaderRoles) ? group.leaderRoles : [];
+                    const isLastAddedSlot = (qaManualExtraSlots > 0 && i === vCount - 1);
+                    const defaultRole = existingRoles[i] || existingInq?.role || (isLastAddedSlot ? qaPendingNextSlotRole : "LEAD");
+                    const isInternSlot = defaultRole === "INTERN";
                     const defaultMode = (!curVal && existingInq && (existingInq.leaderName || existingInq.displayText)) ? "INQUIRY" : (curVal ? "CONFIRMED" : "INQUIRY");
                     const prefillText = defaultMode === "INQUIRY"
                         ? (existingInq?.displayText || existingInq?.leaderName || "")
@@ -2638,18 +2692,25 @@
 
                     const lmOptionsHtml = lMasterList.map(lm => {
                         const age = calculateAgeFromBirthday(lm.birthday);
-                        const nickPart = lm.nickname ? `・綽號:${lm.nickname}` : "";
                         const extraParts = [lm.nickname || "", lm.phone, lm.residence, age !== null ? `${age}歲` : ""].filter(Boolean);
                         const fullLabel = extraParts.length > 0 ? `${lm.name}（${extraParts.join("・")}）` : lm.name;
                         const matchTarget = prefillText || curVal || "";
                         const sel = (matchTarget && matchTarget.startsWith(lm.name)) ? "selected" : "";
-                        return `<option value="${escapeHtml(fullLabel)}" data-name="${escapeHtml(lm.name)}" data-nickname="${escapeHtml(lm.nickname || "")}" data-idcard="${escapeHtml(lm.idCard || lm.idNumber || "")}" ${sel}>🚩 ${escapeHtml(lm.name)}${lm.nickname ? `（${escapeHtml(lm.nickname)}）` : ""}${nickPart ? "" : ""}${lm.phone ? `・${escapeHtml(lm.phone)}` : ""}</option>`;
+                        return `<option value="${escapeHtml(fullLabel)}" data-name="${escapeHtml(lm.name)}" data-nickname="${escapeHtml(lm.nickname || "")}" data-idcard="${escapeHtml(lm.idCard || lm.idNumber || "")}" ${sel}>🚩 ${escapeHtml(lm.name)}${lm.nickname ? `（${escapeHtml(lm.nickname)}）` : ""}${lm.phone ? `・${escapeHtml(lm.phone)}` : ""}</option>`;
                     }).join("");
 
                     html += `
-                    <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 space-y-2.5">
+                    <div class="${isInternSlot ? "bg-teal-50/70 border-teal-300" : "bg-purple-50/70 border-purple-200"} border rounded-xl p-3 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-black text-purple-950">第 ${i + 1} 車領隊派團與徵詢設定</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-black ${isInternSlot ? "text-teal-950" : "text-purple-950"}">
+                                    ${isInternSlot ? `🎓 第 ${i + 1} 位｜實習領隊設定` : `🚩 第 ${i + 1} 車／位｜帶團領隊設定`}
+                                </span>
+                                <select id="qaLeaderRole_${i}" class="bg-white border ${isInternSlot ? "border-teal-400 text-teal-900" : "border-purple-300 text-purple-900"} rounded-lg px-2 py-0.5 text-[11px] font-black">
+                                    <option value="LEAD" ${!isInternSlot ? "selected" : ""}>🚩 帶團領隊</option>
+                                    <option value="INTERN" ${isInternSlot ? "selected" : ""}>🎓 實習領隊</option>
+                                </select>
+                            </div>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" onclick="openLineTemplateModal()" class="text-[11px] font-bold text-amber-800 hover:underline">
                                     <i class="fa-brands fa-line text-emerald-600 mr-0.5"></i>編輯 LINE 公版
@@ -2688,7 +2749,33 @@
                     </div>`;
                 }
             }
+            const buttonsHtml = actionType === "VEHICLE"
+                ? `<button type="button" onclick="addQaManualSlot('LEAD')"
+                           class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black shadow-2xs transition">
+                       + 手動新增一台車輛
+                   </button>`
+                : `<div class="flex flex-wrap items-center gap-1.5">
+                       <button type="button" onclick="addQaManualSlot('INTERN')"
+                               class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-black shadow-2xs transition">
+                           + 手動新增實習領隊
+                       </button>
+                       <button type="button" onclick="addQaManualSlot('LEAD')"
+                               class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black shadow-2xs transition">
+                           + 手動新增帶團領隊
+                       </button>
+                   </div>`;
+            html += `
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-[11px] text-slate-500">目前顯示 <strong>${vCount}</strong> 組欄位（即使團名僅 1 車也可手動增加）</span>
+                ${buttonsHtml}
+            </div>`;
             fieldsBox.innerHTML = html;
+        };
+
+        window.addQaManualSlot = function(roleType = "LEAD") {
+            qaPendingNextSlotRole = roleType || "LEAD";
+            qaManualExtraSlots += 1;
+            onQuickActionGroupCodeChange();
         };
 
         window.onSelectVehiclePreset = function(slotIdx) {
@@ -2735,7 +2822,12 @@
 
             const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
             const nowStr = formatNowStr();
-            const vCount = group.vehicleCount || parseVehicleCountFromTourName(group.tourName);
+            const baseVCount = group.vehicleCount || parseVehicleCountFromTourName(group.tourName);
+            let domSlotCount = 0;
+            while (document.getElementById(`qaDispatchSlot_${domSlotCount}`)) {
+                domSlotCount++;
+            }
+            const vCount = Math.max(baseVCount, domSlotCount);
             if (!Array.isArray(group.memoLogs)) group.memoLogs = [];
 
             if (actionType === "DYNAMIC") {
@@ -2809,14 +2901,51 @@
                     });
                 }
             } else if (actionType === "VEHICLE") {
-                const slots = [];
+                const confirmedSlots = Array.isArray(group.vehicles) ? [...group.vehicles] : [];
+                const inquirySlots = Array.isArray(group.vehicleInquiries) ? [...group.vehicleInquiries] : [];
+                const scheduleSlots = Array.isArray(group.vehicleSchedules) ? [...group.vehicleSchedules] : [];
+                while (confirmedSlots.length < vCount) confirmedSlots.push("");
+                while (inquirySlots.length < vCount) inquirySlots.push(null);
+                while (scheduleSlots.length < vCount) scheduleSlots.push("");
+
                 const summaryParts = [];
+                let firstVehicleInquirySlotToCopy = null;
+
                 for (let i = 0; i < vCount; i++) {
                     const val = (document.getElementById(`qaDispatchSlot_${i}`)?.value || "").trim();
-                    slots.push(val);
-                    if (val) summaryParts.push(`第${i + 1}車：${val}`);
+                    const schedVal = (document.getElementById(`qaVehicleSchedule_${i}`)?.value || "").trim();
+                    const mode = document.querySelector(`input[name="qaVehicleMode_${i}"]:checked`)?.value || "CONFIRMED";
+                    scheduleSlots[i] = schedVal;
+
+                    if (!val) {
+                        confirmedSlots[i] = "";
+                        inquirySlots[i] = null;
+                        continue;
+                    }
+
+                    const cleanCompany = val.replace(/[（(].*$/, "").trim() || val;
+                    if (mode === "INQUIRY") {
+                        confirmedSlots[i] = "";
+                        inquirySlots[i] = {
+                            companyName: cleanCompany,
+                            displayText: val,
+                            dailySchedule: schedVal,
+                            note: noteText,
+                            inquiredBy: operatorName,
+                            inquiredAt: nowStr
+                        };
+                        summaryParts.push(`第${i + 1}車徵詢中：${val}${schedVal ? `（行程：${schedVal}）` : ""}`);
+                        if (firstVehicleInquirySlotToCopy === null) firstVehicleInquirySlotToCopy = i;
+                    } else {
+                        confirmedSlots[i] = val;
+                        inquirySlots[i] = null;
+                        summaryParts.push(`第${i + 1}車已確認派定：${val}${schedVal ? `（行程：${schedVal}）` : ""}`);
+                    }
                 }
-                group.vehicles = slots;
+
+                group.vehicles = confirmedSlots;
+                group.vehicleInquiries = inquirySlots;
+                group.vehicleSchedules = scheduleSlots;
                 const combinedLog = [summaryParts.join("；"), noteText].filter(Boolean).join("｜") || "更新車輛調度狀態";
                 group.memoLogs.push({
                     id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
@@ -2825,17 +2954,30 @@
                     operator: operatorName,
                     createdAt: nowStr
                 });
+
+                await persistDispatchState();
+                closeQuickActionModal();
+                renderAll();
+                showToast(`✅ 已更新【${group.groupCode}】車輛狀態並寫入備註資訊！`);
+                if (firstVehicleInquirySlotToCopy !== null) {
+                    copyVehicleInquiryLineText(group.groupCode, firstVehicleInquirySlotToCopy, true);
+                }
+                return;
             } else if (actionType === "LEADER") {
                 const confirmedSlots = Array.isArray(group.leaders) ? [...group.leaders] : [];
                 const inquirySlots = Array.isArray(group.leaderInquiries) ? [...group.leaderInquiries] : [];
+                const roleSlots = Array.isArray(group.leaderRoles) ? [...group.leaderRoles] : [];
                 while (confirmedSlots.length < vCount) confirmedSlots.push("");
                 while (inquirySlots.length < vCount) inquirySlots.push(null);
+                while (roleSlots.length < vCount) roleSlots.push("LEAD");
 
                 const summaryParts = [];
                 let firstInquirySlotToCopy = null;
 
                 for (let i = 0; i < vCount; i++) {
                     const val = (document.getElementById(`qaDispatchSlot_${i}`)?.value || "").trim();
+                    const roleVal = document.getElementById(`qaLeaderRole_${i}`)?.value || "LEAD";
+                    const roleLabel = roleVal === "INTERN" ? "實習領隊" : "帶團領隊";
                     const mode = document.querySelector(`input[name="qaLeaderMode_${i}"]:checked`)?.value || "CONFIRMED";
                     const selEl = document.getElementById(`qaLeaderSelect_${i}`);
                     const optEl = selEl && selEl.selectedIndex > 0 ? selEl.options[selEl.selectedIndex] : null;
@@ -2843,9 +2985,11 @@
                     if (!val) {
                         confirmedSlots[i] = "";
                         inquirySlots[i] = null;
+                        roleSlots[i] = "LEAD";
                         continue;
                     }
 
+                    roleSlots[i] = roleVal;
                     const cleanNameFromVal = val.replace(/[（(].*$/, "").trim();
                     const matchedLm = (dispatchState.leaderMaster || []).find(lm =>
                         (optEl && optEl.dataset.idcard && (lm.idCard || lm.idNumber || "").toUpperCase() === optEl.dataset.idcard.toUpperCase()) ||
@@ -2864,22 +3008,24 @@
                             leaderName: resolvedName,
                             leaderNickname: resolvedNickname,
                             leaderIdCard: resolvedIdCard,
+                            role: roleVal,
                             displayText: val,
                             note: noteText,
                             inquiredBy: operatorName,
                             inquiredAt: nowStr
                         };
-                        summaryParts.push(`第${i + 1}車徵詢中：${val}`);
+                        summaryParts.push(`第${i + 1}位（${roleLabel}）徵詢中：${val}`);
                         if (firstInquirySlotToCopy === null) firstInquirySlotToCopy = i;
                     } else {
                         confirmedSlots[i] = val;
                         inquirySlots[i] = null;
-                        summaryParts.push(`第${i + 1}車已確認派定：${val}`);
+                        summaryParts.push(`第${i + 1}位（${roleLabel}）已確認派定：${val}`);
                     }
                 }
 
                 group.leaders = confirmedSlots;
                 group.leaderInquiries = inquirySlots;
+                group.leaderRoles = roleSlots;
                 const combinedLog = [summaryParts.join("；"), noteText].filter(Boolean).join("｜") || "更新領隊調度狀態";
                 group.memoLogs.push({
                     id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
@@ -3245,58 +3391,69 @@
                     formationBadge = `<span title="確認 ${f.confirmedPax} / 門檻 ${f.minPax}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] whitespace-nowrap">${escapeHtml(f.reasonLabel)}</span>`;
                 }
 
-                // 車輛調度儲存格（OP 僅唯讀展示，不可點擊派車）
-                const assignedVehicles = vehiclesArr.filter(Boolean);
-                let vehicleCellHtml = "";
-                if (vCount <= 1) {
-                    const vText = assignedVehicles[0] || "";
-                    if (readOnlyOp) {
-                        vehicleCellHtml = vText
-                            ? `<span title="${escapeHtml(vText)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">🚌 ${escapeHtml(getShortThreeChars(vText))}</span>`
-                            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold whitespace-nowrap">待派車</span>`;
-                    } else {
-                        vehicleCellHtml = vText
-                            ? `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" title="${escapeHtml(vText)}"
-                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">
-                                   <span>🚌 ${escapeHtml(getShortThreeChars(vText))}</span>
-                               </button>`
-                            : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')"
-                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-500 hover:text-amber-800 border border-dashed border-slate-300 text-[11px] font-semibold whitespace-nowrap">
-                                   + 待派車
-                               </button>`;
-                    }
-                } else {
-                    const vBadges = [];
-                    for (let i = 0; i < vCount; i++) {
-                        const vText = (vehiclesArr[i] || "").trim();
-                        if (vText) {
-                            vBadges.push(`<span title="第${i + 1}車：${escapeHtml(vText)}" class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">🚌 ${i + 1}:${escapeHtml(getShortThreeChars(vText))}</span>`);
+                // 車輛調度儲存格（OP 僅唯讀展示，不可點擊派車；支援徵詢中狀態與一鍵複製給車行 LINE 文案）
+                const vInquiryArr = Array.isArray(g.vehicleInquiries) ? g.vehicleInquiries : [];
+                const effectiveVSlots = Math.max(
+                    vCount,
+                    vehiclesArr.reduce((mIdx, val, idx) => (val && String(val).trim() ? Math.max(mIdx, idx + 1) : mIdx), 0),
+                    vInquiryArr.reduce((mIdx, val, idx) => (val && (val.companyName || val.displayText) ? Math.max(mIdx, idx + 1) : mIdx), 0)
+                );
+                const vPartsHtml = [];
+                for (let i = 0; i < effectiveVSlots; i++) {
+                    const vText = (vehiclesArr[i] || "").trim();
+                    const vInq = vInquiryArr[i];
+                    const slotPrefix = effectiveVSlots > 1 ? `${i + 1}:` : "";
+
+                    if (vText) {
+                        if (readOnlyOp) {
+                            vPartsHtml.push(`<span title="第${i + 1}車已確認派定：${escapeHtml(vText)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">🚌 ${slotPrefix}${escapeHtml(getShortThreeChars(vText))}</span>`);
                         } else {
-                            vBadges.push(`<span title="第${i + 1}車尚未派車" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">${readOnlyOp ? `第${i + 1}車待派` : `+ 第${i + 1}車待派`}</span>`);
+                            vPartsHtml.push(`<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" title="第${i + 1}車已確認派定：${escapeHtml(vText)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-[11px] whitespace-nowrap">🚌 ${slotPrefix}${escapeHtml(getShortThreeChars(vText))}</button>`);
+                        }
+                    } else if (vInq && (vInq.companyName || vInq.displayText)) {
+                        const vInqLabel = getShortThreeChars(vInq.companyName || vInq.displayText);
+                        const fullTip = `第${i + 1}車徵詢中：${vInq.displayText || vInq.companyName}${vInq.dailySchedule ? "｜行程：" + vInq.dailySchedule : ""}${vInq.note ? "｜備註：" + vInq.note : ""}`;
+                        const copyBtn = readOnlyOp ? "" : `<button type="button" onclick="event.stopPropagation(); copyVehicleInquiryLineText('${escapeHtml(g.groupCode)}', ${i})" title="一鍵複製給車行的 LINE 徵詢訊息（含每日行程、備註與確認連結）" class="ml-0.5 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black"><i class="fa-regular fa-copy"></i> LINE</button>`;
+                        vPartsHtml.push(`<div class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-orange-100 text-orange-950 border border-orange-300 font-bold text-[11px] whitespace-nowrap" title="${escapeHtml(fullTip)}"><span onclick="${readOnlyOp ? "" : `openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')`}" class="${readOnlyOp ? "" : "cursor-pointer hover:underline"}">⏳ 徵詢：${slotPrefix}${escapeHtml(vInqLabel)}</span>${copyBtn}</div>`);
+                    } else {
+                        if (readOnlyOp) {
+                            vPartsHtml.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold whitespace-nowrap">${effectiveVSlots > 1 ? `第${i + 1}車待派` : "待派車"}</span>`);
+                        } else {
+                            vPartsHtml.push(`<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-500 hover:text-amber-800 border border-dashed border-slate-300 text-[11px] font-semibold whitespace-nowrap">${effectiveVSlots > 1 ? `+ 第${i + 1}車待派` : "+ 待派車"}</button>`);
                         }
                     }
-                    vehicleCellHtml = readOnlyOp
-                        ? `<div class="flex flex-wrap items-center gap-1 text-left">${vBadges.join("")}</div>`
-                        : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${vBadges.join("")}</button>`;
                 }
+                const vehicleCellHtml = `<div class="flex flex-wrap items-center gap-1">${vPartsHtml.join("")}</div>`;
 
                 // 領隊調度儲存格：合併呈現「🚩 已確認派定」與「⏳ 徵詢中（＋一鍵複製 LINE）」
                 const inquiryArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries : [];
+                const rolesArr = Array.isArray(g.leaderRoles) ? g.leaderRoles : [];
                 const leaderPartsHtml = [];
-                for (let i = 0; i < vCount; i++) {
+                const maxLeaderIdx = Math.max(
+                    vCount,
+                    leadersArr.reduce((maxIdx, val, idx) => (val && String(val).trim() ? Math.max(maxIdx, idx + 1) : maxIdx), 0),
+                    inquiryArr.reduce((maxIdx, val, idx) => (val && (val.leaderName || val.displayText) ? Math.max(maxIdx, idx + 1) : maxIdx), 0)
+                );
+                for (let i = 0; i < maxLeaderIdx; i++) {
                     const lText = (leadersArr[i] || "").trim();
                     const inq = inquiryArr[i];
-                    const slotPrefix = vCount > 1 ? `${i + 1}:` : "";
+                    const isIntern = (rolesArr[i] || inq?.role) === "INTERN";
+                    const slotPrefix = isIntern ? "實習:" : (vCount > 1 ? `${i + 1}:` : "");
+                    const slotIcon = isIntern ? "🎓" : "🚩";
 
                     if (lText) {
+                        const badgeColorCls = isIntern
+                            ? "bg-teal-100 hover:bg-teal-200 text-teal-950 border-teal-300"
+                            : "bg-purple-100 hover:bg-purple-200 text-purple-950 border-purple-300";
+                        const tipRole = isIntern ? "實習領隊" : `第${i + 1}車帶團領隊`;
                         if (readOnlyOp) {
-                            leaderPartsHtml.push(`<span title="第${i + 1}車已派領隊：${escapeHtml(lText)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-100 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${slotPrefix}${escapeHtml(getShortThreeChars(lText))}</span>`);
+                            leaderPartsHtml.push(`<span title="${tipRole}：${escapeHtml(lText)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${badgeColorCls} border font-bold text-[11px] whitespace-nowrap">${slotIcon} ${slotPrefix}${escapeHtml(getShortThreeChars(lText))}</span>`);
                         } else {
-                            leaderPartsHtml.push(`<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" title="第${i + 1}車已派領隊：${escapeHtml(lText)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 font-bold text-[11px] whitespace-nowrap">🚩 ${slotPrefix}${escapeHtml(getShortThreeChars(lText))}</button>`);
+                            leaderPartsHtml.push(`<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" title="${tipRole}：${escapeHtml(lText)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${badgeColorCls} border font-bold text-[11px] whitespace-nowrap">${slotIcon} ${slotPrefix}${escapeHtml(getShortThreeChars(lText))}</button>`);
                         }
                     } else if (inq && (inq.leaderName || inq.displayText)) {
                         const inqLabel = getShortThreeChars(inq.leaderNickname || inq.leaderName || inq.displayText);
-                        const fullTip = `第${i + 1}車徵詢中：${inq.leaderName || inq.displayText}${inq.note ? "｜" + inq.note : ""}`;
+                        const fullTip = `${isIntern ? "實習領隊" : `第${i + 1}車`}徵詢中：${inq.leaderName || inq.displayText}${inq.note ? "｜" + inq.note : ""}`;
                         const copyBtn = readOnlyOp ? "" : `<button type="button" onclick="event.stopPropagation(); copyLeaderInquiryLineText('${escapeHtml(g.groupCode)}', ${i})" title="一鍵複製 LINE 派團徵詢訊息與同意連結" class="ml-0.5 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black"><i class="fa-regular fa-copy"></i> LINE</button>`;
                         leaderPartsHtml.push(`<div class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-orange-100 text-orange-950 border border-orange-300 font-bold text-[11px] whitespace-nowrap" title="${escapeHtml(fullTip)}"><span onclick="${readOnlyOp ? "" : `openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')`}" class="${readOnlyOp ? "" : "cursor-pointer hover:underline"}">⏳ 徵詢：${slotPrefix}${escapeHtml(inqLabel)}</span>${copyBtn}</div>`);
                     } else {
@@ -4825,6 +4982,55 @@
             try { document.execCommand("copy"); } catch (e) {}
             document.body.removeChild(ta);
         }
+
+        function buildVehicleConfirmDirectUrl(groupCode, slotIdx, vInqObj) {
+            const baseUrl = "https://gavin0936042112-jpg.github.io/horaz-guide-2027/";
+            const params = new URLSearchParams();
+            params.set("acceptVehicle", groupCode);
+            params.set("slot", String(slotIdx));
+            if (vInqObj?.companyName) params.set("vehicle", vInqObj.companyName);
+            return `${baseUrl}?${params.toString()}`;
+        }
+
+        window.copyVehicleInquiryLineText = function(groupCode, slotIdx = 0, showModalAfter = true) {
+            const group = (dispatchState.groups || []).find(g => g.groupCode === groupCode);
+            if (!group) return;
+            const vInq = Array.isArray(group.vehicleInquiries) ? group.vehicleInquiries[slotIdx] : null;
+            if (!vInq) {
+                showToast("此車次尚未設定徵詢中車行！");
+                return;
+            }
+
+            const f = evaluateGroupFormation(group);
+            const companyName = vInq.companyName || vInq.displayText || "車行";
+            const specMatch = String(vInq.displayText || "").match(/[（(]([^）)]+)[）)]/);
+            const vehicleSpec = specMatch ? specMatch[1] : (vInq.displayText || "遊覽車");
+            const dailySchedule = vInq.dailySchedule || (Array.isArray(group.vehicleSchedules) ? group.vehicleSchedules[slotIdx] : "") || "依操作書安排";
+            const noteLine = vInq.note ? `• 備註說明：${vInq.note}\n` : "";
+            const confirmUrl = buildVehicleConfirmDirectUrl(group.groupCode, slotIdx, vInq);
+
+            const tpl = dispatchState.vehicleInquiryTemplate || DEFAULT_VEHICLE_INQUIRY_TEMPLATE;
+            const renderedMsg = tpl
+                .replace(/\{車行名稱\}/g, companyName)
+                .replace(/\{出發日期\}/g, group.departureDate || "")
+                .replace(/\{團體代碼\}/g, group.groupCode || "")
+                .replace(/\{團名\}/g, group.tourName || "")
+                .replace(/\{第幾車\}/g, `第 ${slotIdx + 1} 車`)
+                .replace(/\{車輛規格\}/g, vehicleSpec)
+                .replace(/\{每日行程\}/g, dailySchedule)
+                .replace(/\{負責團控\}/g, f.controller || "")
+                .replace(/\{徵詢備註行\}/g, noteLine)
+                .replace(/\{確認連結\}/g, confirmUrl);
+
+            copyTextToClipboardSafe(renderedMsg);
+            showToast("📋 已複製給車行的 LINE 徵詢訊息（含每日行程、備註與確認連結）！");
+
+            if (showModalAfter) {
+                const box = document.getElementById("lineCopyPreviewBox");
+                if (box) box.value = renderedMsg;
+                document.getElementById("lineCopyResultModal").classList.remove("hidden");
+            }
+        };
 
         window.copyLeaderInquiryLineText = function(groupCode, slotIdx = 0, showModalAfter = true) {
             const group = (dispatchState.groups || []).find(g => g.groupCode === groupCode);
