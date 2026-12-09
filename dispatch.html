@@ -1320,13 +1320,14 @@
         // 產品 DATA 比對與成團判定引擎
         // ==========================================
         function findMatchedProductData(groupCode) {
-            const code = (groupCode || "").trim().toUpperCase();
+            const code = String(groupCode || "").trim().toUpperCase();
             if (!code) return null;
-            const list = dispatchState.productData || [];
-            const exact = list.find(item => item.code.toUpperCase() === code);
+            const list = Array.isArray(dispatchState.productData) ? dispatchState.productData : [];
+            const validList = list.filter(item => item && String(item.code || "").trim());
+            const exact = validList.find(item => String(item.code).trim().toUpperCase() === code);
             if (exact) return exact;
-            const sortedByLen = [...list].sort((a, b) => b.code.length - a.code.length);
-            return sortedByLen.find(item => item.code && code.startsWith(item.code.toUpperCase())) || null;
+            const sortedByLen = [...validList].sort((a, b) => String(b.code).trim().length - String(a.code).trim().length);
+            return sortedByLen.find(item => code.startsWith(String(item.code).trim().toUpperCase())) || null;
         }
 
         function resolveControllerByTourTypeAndGantt(group) {
