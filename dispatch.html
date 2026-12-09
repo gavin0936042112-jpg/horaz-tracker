@@ -329,7 +329,7 @@
                 </div>
 
                 <div class="table-scroll overflow-x-auto max-h-[650px] overflow-y-auto">
-                    <table class="w-full text-left border-collapse min-w-[2310px] text-xs">
+                    <table class="w-full text-left border-collapse min-w-[2470px] text-xs">
                         <thead class="sticky top-0 z-20 bg-slate-100 border-b border-slate-300 text-slate-700 font-bold whitespace-nowrap">
                             <tr>
                                 <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 border-r border-slate-200 w-[86px] min-w-[86px] max-w-[86px] text-center whitespace-nowrap">團控人員</th>
@@ -340,6 +340,7 @@
                                 <th class="py-3 px-3 w-20 text-center bg-amber-50/80 whitespace-nowrap">車輛數</th>
                                 <th class="py-3 px-3 w-36 bg-amber-50/80 whitespace-nowrap">🚌 車輛調度</th>
                                 <th class="py-3 px-3 w-36 bg-purple-50/80 whitespace-nowrap">🚩 領隊調度</th>
+                                <th class="py-3 px-3 w-40 bg-orange-50/80 text-orange-950 whitespace-nowrap">⏳ 徵詢中（待回覆）</th>
                                 <th class="py-3 px-3 w-36 text-center bg-indigo-50/80 text-indigo-950 whitespace-nowrap">📋 作業稽核 (簽核鎖定)</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-sky-900 whitespace-nowrap">確認</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-amber-800 whitespace-nowrap">預訂</th>
@@ -578,17 +579,52 @@
                 </div>
             </div>
 
-            <!-- 子分頁 B：領隊檔案 DATA -->
+            <!-- 子分頁 B：領隊檔案 DATA（連動 2027 領隊系統權限、支援匯入與考核明細） -->
             <div id="masterSubPanel_LEADERS" class="hidden space-y-4">
+                <!-- 頂部工具列：批次匯入領隊資料 ＋ LINE 派團徵詢公版設定 -->
+                <div class="bg-white rounded-2xl border border-purple-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs">
+                    <div class="space-y-0.5">
+                        <div class="font-black text-purple-950 flex items-center gap-2">
+                            <i class="fa-solid fa-link text-purple-600"></i>
+                            <span>領隊檔案與權限中樞（即時同步 2027 領隊系統 horaz-guide-2027）</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">以身分證字號驗證領隊系統登入與權限開關，支援批次匯入領隊基本資料、綽號、出團穩定度與考核指定明細。</p>
+                    </div>
+                    <div id="lmTopToolButtons" class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="downloadLeaderImportTemplateCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition">
+                            <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                            <span>下載領隊匯入範本</span>
+                        </button>
+                        <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black cursor-pointer shadow-2xs transition">
+                            <i class="fa-solid fa-file-import"></i>
+                            <span>匯入領隊資料（Excel / CSV）</span>
+                            <input type="file" accept=".xlsx,.xls,.csv" onchange="handleImportLeaderMasterFile(event)" class="hidden">
+                        </label>
+                        <button type="button" onclick="openLineTemplateModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black shadow-2xs transition">
+                            <i class="fa-brands fa-line text-sm"></i>
+                            <span>編輯 LINE 派團徵詢公版</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 新增領隊表單 -->
                 <form id="leaderMasterAddForm" onsubmit="handleAddLeaderMaster(event)" class="bg-white rounded-2xl border border-purple-200 p-4 shadow-xs space-y-3 text-xs">
                     <div class="font-black text-purple-950 flex items-center gap-1.5">
                         <i class="fa-solid fa-user-plus text-purple-600"></i>
                         <span>新增領隊檔案 DATA</span>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">領隊姓名 <span class="text-rose-500">*</span></label>
                             <input type="text" id="lmNameInput" required placeholder="例如：王小明" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-purple-800 mb-1">領隊綽號</label>
+                            <input type="text" id="lmNicknameInput" placeholder="例如：小明哥 / 卡卡" class="w-full bg-purple-50/40 focus:bg-white border border-purple-300 rounded-xl px-3 py-2 font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">身分證字號（登入驗證）</label>
+                            <input type="text" id="lmIdCardInput" maxlength="12" placeholder="A123456789" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono uppercase">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">電話</label>
@@ -603,12 +639,37 @@
                             <input type="date" id="lmBirthdayInput" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">身分證字號</label>
-                            <input type="text" id="lmIdCardInput" maxlength="12" placeholder="A123456789" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono uppercase">
+                            <label class="block font-bold text-slate-700 mb-1">目前職級</label>
+                            <select id="lmLevelInput" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                                <option value="C" selected>C 級（3,200/日）</option>
+                                <option value="B">B 級（3,500/日）</option>
+                                <option value="A">A 級（4,000/日）</option>
+                                <option value="S">S 級（4,500/日）</option>
+                            </select>
                         </div>
                         <div>
+                            <label class="block font-bold text-slate-700 mb-1">出團穩定度</label>
+                            <input type="text" id="lmStabilityInput" value="出團穩定無重大疏失" placeholder="例如：出團穩定無重大疏失" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">本級通過日期</label>
+                            <input type="date" id="lmPassedDateInput" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">預計下一階段考核</label>
+                            <input type="date" id="lmNextAssessmentInput" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-slate-700 mb-1">已通過主題標籤（頓號或逗號分隔）</label>
+                            <input type="text" id="lmThemeTagsInput" placeholder="例如：寵物旅遊、緩慢時光、親子企劃" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block font-bold text-slate-700 mb-1">業務客指定明細（多筆請用分號 ; 或換行分隔）</label>
+                            <input type="text" id="lmDesignatedDetailsInput" placeholder="例如：2026/11/15 苗栗寵物團(業務張小姐指定); 2026/12/02 花東三日(全團指定)" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div class="sm:col-span-3">
                             <label class="block font-bold text-slate-700 mb-1">備註</label>
-                            <input type="text" id="lmNoteInput" placeholder="專長路線／證照備註" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                            <input type="text" id="lmNoteInput" placeholder="專長路線／證照／考核備註" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
                         </div>
                     </div>
                     <div class="flex justify-end">
@@ -618,19 +679,46 @@
                     </div>
                 </form>
 
+                <!-- 領隊名單搜尋篩選列 -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative min-w-[230px]">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="lmSearchInput" oninput="renderMasterDataPage()" placeholder="搜尋姓名、綽號、身分證或主題標籤..."
+                                   class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-1.5 text-xs">
+                        </div>
+                        <select id="lmAccessFilter" onchange="renderMasterDataPage()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700">
+                            <option value="ALL">全部權限狀態</option>
+                            <option value="ENABLED">✅ 系統權限啟用中</option>
+                            <option value="DISABLED">⛔ 已停用權限</option>
+                        </select>
+                    </div>
+                    <span id="lmFilteredCountHint" class="text-slate-500 font-bold">共 0 位領隊</span>
+                </div>
+
+                <!-- 領隊主檔表格 -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse min-w-[960px] text-xs">
-                            <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                    <div class="table-scroll overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[1680px] text-xs">
+                            <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                                 <tr>
-                                    <th class="py-3 px-4 w-20">編號</th>
-                                    <th class="py-3 px-4 w-32">領隊姓名</th>
-                                    <th class="py-3 px-4 w-36">電話</th>
-                                    <th class="py-3 px-4 w-36">居住地</th>
-                                    <th class="py-3 px-4 w-36">生日（年齡）</th>
-                                    <th class="py-3 px-4 w-32">身分證</th>
-                                    <th class="py-3 px-4">備註</th>
-                                    <th id="lmActionColHeader" class="py-3 px-4 w-24 text-right">操作</th>
+                                    <th class="py-3 px-3 w-16">編號</th>
+                                    <th class="py-3 px-3 w-28">領隊姓名</th>
+                                    <th class="py-3 px-3 w-28 text-purple-900 bg-purple-50/70">領隊綽號</th>
+                                    <th class="py-3 px-3 w-28 text-center">領隊系統權限</th>
+                                    <th class="py-3 px-3 w-20 text-center">職級</th>
+                                    <th class="py-3 px-3 w-36">出團穩定度</th>
+                                    <th class="py-3 px-3 w-24 text-center">主題專長數</th>
+                                    <th class="py-3 px-3 w-24 text-center">業務指定數</th>
+                                    <th class="py-3 px-3 w-28">本級通過日期</th>
+                                    <th class="py-3 px-3 w-32">預計下一階段考核</th>
+                                    <th class="py-3 px-3 w-52">已通過主題標籤</th>
+                                    <th class="py-3 px-3 w-56">業務客指定明細</th>
+                                    <th class="py-3 px-3 w-32">電話／居住地</th>
+                                    <th class="py-3 px-3 w-28">生日（年齡）</th>
+                                    <th class="py-3 px-3 w-28">身分證</th>
+                                    <th class="py-3 px-3 w-40">備註</th>
+                                    <th id="lmActionColHeader" class="py-3 px-3 w-28 text-right">操作</th>
                                 </tr>
                             </thead>
                             <tbody id="leaderMasterTbody" class="divide-y divide-slate-200"></tbody>
@@ -800,6 +888,172 @@
                     <i class="fa-regular fa-copy mr-1"></i>複製內容
                 </button>
                 <button type="button" onclick="closeStaffNoteModal()" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         編輯領隊檔案 DATA Modal
+    =========================================== -->
+    <div id="editLeaderMasterModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-6 py-4 bg-purple-950 text-white flex items-center justify-between shrink-0">
+                <h3 class="text-base font-black flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen text-purple-300"></i>
+                    <span>編輯領隊檔案與考核明細（同步 2027 領隊系統）</span>
+                </h3>
+                <button type="button" onclick="closeEditLeaderMasterModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSaveEditLeaderMaster(event)" class="p-6 overflow-y-auto space-y-3.5 flex-1">
+                <input type="hidden" id="editLmId">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">領隊姓名 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="editLmName" required class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-purple-800 mb-1">領隊綽號</label>
+                        <input type="text" id="editLmNickname" class="w-full bg-purple-50/40 focus:bg-white border border-purple-300 rounded-xl px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">身分證字號</label>
+                        <input type="text" id="editLmIdCard" maxlength="12" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono uppercase">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">領隊系統權限</label>
+                        <select id="editLmAccessEnabled" class="w-full bg-emerald-50 border border-emerald-300 rounded-xl px-3 py-2 font-black text-emerald-900">
+                            <option value="true">✅ 啟用登入</option>
+                            <option value="false">⛔ 停用權限</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">電話</label>
+                        <input type="text" id="editLmPhone" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">居住地</label>
+                        <input type="text" id="editLmResidence" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">生日</label>
+                        <input type="date" id="editLmBirthday" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">目前職級</label>
+                        <select id="editLmLevel" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                            <option value="C">C 級（3,200/日）</option>
+                            <option value="B">B 級（3,500/日）</option>
+                            <option value="A">A 級（4,000/日）</option>
+                            <option value="S">S 級（4,500/日）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">出團穩定度</label>
+                        <input type="text" id="editLmStability" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">本級通過日期</label>
+                        <input type="date" id="editLmPassedDate" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">預計下一階段考核</label>
+                        <input type="date" id="editLmNextAssessment" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">已通過主題標籤（頓號或逗號分隔，自動計算主題專長數）</label>
+                    <input type="text" id="editLmThemeTags" placeholder="例如：寵物旅遊、緩慢時光、親子企劃" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">業務客指定明細（每行一筆，自動計算業務指定數）</label>
+                    <textarea id="editLmDesignatedDetails" rows="3" placeholder="每行一筆指定明細..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3 font-mono text-[11px]"></textarea>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">備註</label>
+                    <input type="text" id="editLmNote" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                    <button type="button" onclick="closeEditLeaderMasterModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black">儲存並同步雲端</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         LINE 派團徵詢公版編輯器 Modal（可自訂並同步雲端）
+    =========================================== -->
+    <div id="lineTemplateModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-brands fa-line text-emerald-600 text-lg"></i>
+                    <span>自訂 LINE 派團徵詢公版（同步雲端）</span>
+                </h3>
+                <button type="button" onclick="closeLineTemplateModal()" class="text-slate-400 hover:text-slate-700">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-slate-500">可自由編輯下方公版文案，點擊變數標籤即可插入動態欄位；複製貼給領隊時會自動填入該團資料與一鍵同意連結：</p>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="insertLineTplVar('{領隊稱呼}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold">+ {領隊稱呼}</button>
+                <button type="button" onclick="insertLineTplVar('{領隊姓名}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold">+ {領隊姓名}</button>
+                <button type="button" onclick="insertLineTplVar('{領隊綽號}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold">+ {領隊綽號}</button>
+                <button type="button" onclick="insertLineTplVar('{出發日期}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {出發日期}</button>
+                <button type="button" onclick="insertLineTplVar('{團體代碼}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {團體代碼}</button>
+                <button type="button" onclick="insertLineTplVar('{團名}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {團名}</button>
+                <button type="button" onclick="insertLineTplVar('{第幾車}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {第幾車}</button>
+                <button type="button" onclick="insertLineTplVar('{負責團控}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {負責團控}</button>
+                <button type="button" onclick="insertLineTplVar('{徵詢備註行}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {徵詢備註行}</button>
+                <button type="button" onclick="insertLineTplVar('{確認連結}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">+ {確認連結}</button>
+            </div>
+            <textarea id="lineTemplateEditorTextarea" rows="8" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3.5 font-sans text-xs leading-relaxed"></textarea>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+                <button type="button" onclick="resetLineTemplateToDefault()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                    恢復預設公版
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeLineTemplateModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
+                    <button type="button" onclick="saveLineTemplateConfig()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xs">
+                        儲存公版（同步雲端）
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         一鍵複製 LINE 派團徵詢訊息彈窗
+    =========================================== -->
+    <div id="lineCopyResultModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-emerald-300 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-emerald-900 flex items-center gap-2">
+                    <i class="fa-brands fa-line text-emerald-600 text-lg"></i>
+                    <span>LINE 派團徵詢訊息已產生（可直接貼上傳送）</span>
+                </h3>
+                <button type="button" onclick="closeLineCopyResultModal()" class="text-slate-400 hover:text-slate-700">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-slate-600">系統已自動將下方訊息複製到剪貼簿，領隊點開連結即直接完成同意接團並同步更新團控表：</p>
+            <textarea id="lineCopyPreviewBox" rows="8" readonly class="w-full bg-emerald-50/50 border border-emerald-300 rounded-xl p-3.5 text-slate-900 font-medium leading-relaxed"></textarea>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+                <button type="button" onclick="closeLineCopyResultModal(); openLineTemplateModal();" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold">
+                    <i class="fa-solid fa-pen mr-1"></i>調整公版文案
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="copyGeneratedLinePreviewBox()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xs">
+                        <i class="fa-regular fa-copy mr-1"></i>再次複製全文
+                    </button>
+                    <button type="button" onclick="closeLineCopyResultModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">完成</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1077,11 +1331,21 @@
         let cloudCustomStaffUsers = [];
         let cloudDisabledStaffIds = [];
         let activeControllersList = ["張仟汶", "譚　珍", "黃秀紜"];
+        const DEFAULT_LINE_INQUIRY_TEMPLATE = `【何時旅遊・領隊派團徵詢】
+{領隊稱呼}您好！目前有一團預計邀請您帶團：
+• 出發日期：{出發日期}
+• 團體代碼：{團體代碼}
+• 行程名稱：{團名}（{第幾車}）
+• 負責團控：{負責團控}
+{徵詢備註行}👉 請直接點擊下方專屬連結即完成同意接團：
+{確認連結}`;
+
         let dispatchState = {
             groups: [],
             productData: [],
             vehicleMaster: [],
             leaderMaster: [],
+            lineInquiryTemplate: DEFAULT_LINE_INQUIRY_TEMPLATE,
             lastImportAt: "",
             skipAutoGanttSeed: false
         };
@@ -1455,6 +1719,34 @@
             };
         }
 
+        function renderDepositCellHtml(group, formation) {
+            if (formation && formation.isCancelled) {
+                return `<span class="text-slate-400 whitespace-nowrap">-</span>`;
+            }
+            const code = String(group?.groupCode || "").trim().toUpperCase();
+            if (code && !code.startsWith("S")) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-300 font-black text-[11px] whitespace-nowrap">X</span>`;
+            }
+            const raw = String(group?.depositRaw ?? "").trim();
+            const num = Number(group?.depositAmount || 0);
+            if (raw.includes("%")) {
+                const pctNum = parseFloat(raw.replace(/[^0-9.+-]/g, ""));
+                if (!isNaN(pctNum) && pctNum > 0) {
+                    return `<span class="font-mono font-bold text-indigo-800 whitespace-nowrap">${escapeHtml(String(pctNum))}%</span>`;
+                }
+            } else if (raw !== "") {
+                const parsedRaw = parseFloat(raw.replace(/[,，\s元]/g, ""));
+                if (!isNaN(parsedRaw) && parsedRaw > 0 && parsedRaw < 1) {
+                    const pctVal = Math.round(parsedRaw * 10000) / 100;
+                    return `<span class="font-mono font-bold text-indigo-800 whitespace-nowrap">${escapeHtml(String(pctVal))}%</span>`;
+                }
+            }
+            if (num > 0) {
+                return `<span class="font-mono font-bold text-slate-800 whitespace-nowrap">${num.toLocaleString()}</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-400 font-black text-[11px] whitespace-nowrap shadow-2xs">⚠️ 請補系統</span>`;
+        }
+
         function getDepartureDecisionAlertHtml(group, formation) {
             if (formation.isCancelled || formation.isFormed) return "";
             const daysLeft = diffCalendarDaysFromToday(group.departureDate);
@@ -1517,6 +1809,7 @@
                             productData: Array.isArray(parsed.productData) ? parsed.productData : [],
                             vehicleMaster: Array.isArray(parsed.vehicleMaster) ? parsed.vehicleMaster : [],
                             leaderMaster: Array.isArray(parsed.leaderMaster) ? parsed.leaderMaster : [],
+                            lineInquiryTemplate: parsed.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             lastImportAt: parsed.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed)
                         };
@@ -1596,6 +1889,7 @@
                             productData: incomingPd,
                             vehicleMaster: Array.isArray(d.vehicleMaster) ? d.vehicleMaster : [],
                             leaderMaster: Array.isArray(d.leaderMaster) ? d.leaderMaster : [],
+                            lineInquiryTemplate: d.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             lastImportAt: d.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed)
                         };
@@ -1731,6 +2025,7 @@
                         depositPaidSeats: toCleanNumber(getCol(row, "收訂")),
                         tentativeSeats: toCleanNumber(getCol(row, "略訂")),
                         depositAmount: toCleanNumber(getCol(row, "訂金")),
+                        depositRaw: String(getCol(row, "訂金") ?? "").trim(),
                         statusText: String(getCol(row, "狀態") || "").trim(),
                         tourType: String(getCol(row, "團型") || "").trim(),
                         staffNote: String(getCol(row, "員工備註") || "").trim(),
@@ -2162,32 +2457,54 @@
                         </div>
                     </div>`;
                 } else {
+                    const existingInq = Array.isArray(group?.leaderInquiries) ? (group.leaderInquiries[i] || null) : null;
+                    const defaultMode = (!curVal && existingInq && (existingInq.leaderName || existingInq.displayText)) ? "INQUIRY" : (curVal ? "CONFIRMED" : "INQUIRY");
+                    const prefillText = defaultMode === "INQUIRY"
+                        ? (existingInq?.displayText || existingInq?.leaderName || "")
+                        : curVal;
+
                     const lmOptionsHtml = lMasterList.map(lm => {
                         const age = calculateAgeFromBirthday(lm.birthday);
-                        const extraParts = [lm.phone, lm.residence, age !== null ? `${age}歲` : ""].filter(Boolean);
+                        const nickPart = lm.nickname ? `・綽號:${lm.nickname}` : "";
+                        const extraParts = [lm.nickname || "", lm.phone, lm.residence, age !== null ? `${age}歲` : ""].filter(Boolean);
                         const fullLabel = extraParts.length > 0 ? `${lm.name}（${extraParts.join("・")}）` : lm.name;
-                        const sel = (curVal && curVal.startsWith(lm.name)) ? "selected" : "";
-                        return `<option value="${escapeHtml(fullLabel)}" ${sel}>🚩 ${escapeHtml(fullLabel)}</option>`;
+                        const matchTarget = prefillText || curVal || "";
+                        const sel = (matchTarget && matchTarget.startsWith(lm.name)) ? "selected" : "";
+                        return `<option value="${escapeHtml(fullLabel)}" data-name="${escapeHtml(lm.name)}" data-nickname="${escapeHtml(lm.nickname || "")}" data-idcard="${escapeHtml(lm.idCard || lm.idNumber || "")}" ${sel}>🚩 ${escapeHtml(lm.name)}${lm.nickname ? `（${escapeHtml(lm.nickname)}）` : ""}${nickPart ? "" : ""}${lm.phone ? `・${escapeHtml(lm.phone)}` : ""}</option>`;
                     }).join("");
 
                     html += `
-                    <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="font-black text-purple-950">第 ${i + 1} 車領隊調度</span>
-                            ${lMasterList.length === 0 ? `<span class="text-[10px] text-rose-600 font-bold">尚未建領隊檔案，可直接於下方手動輸入</span>` : ""}
+                    <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-black text-purple-950">第 ${i + 1} 車領隊派團與徵詢設定</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="openLineTemplateModal()" class="text-[11px] font-bold text-amber-800 hover:underline">
+                                    <i class="fa-brands fa-line text-emerald-600 mr-0.5"></i>編輯 LINE 公版
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-orange-300 bg-orange-50/80 cursor-pointer">
+                                <input type="radio" name="qaLeaderMode_${i}" value="INQUIRY" ${defaultMode === "INQUIRY" ? "checked" : ""} class="text-orange-600">
+                                <span class="font-black text-orange-950 text-[11px]">⏳ 徵詢中（尚未答應・可複製 LINE 連結）</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-purple-300 bg-white cursor-pointer">
+                                <input type="radio" name="qaLeaderMode_${i}" value="CONFIRMED" ${defaultMode === "CONFIRMED" ? "checked" : ""} class="text-purple-600">
+                                <span class="font-black text-purple-950 text-[11px]">✅ 已確認派定（正式寫入領隊調度）</span>
+                            </label>
                         </div>
                         ${lMasterList.length > 0 ? `
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">從【領隊檔案 DATA】下拉選取</label>
                             <select id="qaLeaderSelect_${i}" onchange="onSelectLeaderPreset(${i})" class="w-full bg-white border border-purple-300 rounded-lg px-2.5 py-1.5 font-bold text-slate-800">
-                                <option value="">-- 請選擇領隊檔案（自動帶入姓名／電話／居住地／年齡） --</option>
+                                <option value="">-- 請選擇領隊檔案（自動帶入姓名／綽號／電話／居住地／年齡） --</option>
                                 ${lmOptionsHtml}
                             </select>
                         </div>` : ""}
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">實際指派領隊資訊</label>
-                            <input type="text" id="qaDispatchSlot_${i}" value="${escapeHtml(curVal)}"
-                                   placeholder="例如：楊凱翔（0934-083110・新北市板橋區）"
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">領隊資訊（姓名／綽號／聯絡方式）</label>
+                            <input type="text" id="qaDispatchSlot_${i}" value="${escapeHtml(prefillText)}"
+                                   placeholder="例如：王小明（小明哥・0912-345-678）"
                                    class="w-full bg-white border border-purple-300 rounded-lg px-3 py-2 font-bold text-slate-900">
                         </div>
                     </div>`;
@@ -2323,14 +2640,60 @@
                     createdAt: nowStr
                 });
             } else if (actionType === "LEADER") {
-                const slots = [];
+                const confirmedSlots = Array.isArray(group.leaders) ? [...group.leaders] : [];
+                const inquirySlots = Array.isArray(group.leaderInquiries) ? [...group.leaderInquiries] : [];
+                while (confirmedSlots.length < vCount) confirmedSlots.push("");
+                while (inquirySlots.length < vCount) inquirySlots.push(null);
+
                 const summaryParts = [];
+                let firstInquirySlotToCopy = null;
+
                 for (let i = 0; i < vCount; i++) {
                     const val = (document.getElementById(`qaDispatchSlot_${i}`)?.value || "").trim();
-                    slots.push(val);
-                    if (val) summaryParts.push(`第${i + 1}車領隊：${val}`);
+                    const mode = document.querySelector(`input[name="qaLeaderMode_${i}"]:checked`)?.value || "CONFIRMED";
+                    const selEl = document.getElementById(`qaLeaderSelect_${i}`);
+                    const optEl = selEl && selEl.selectedIndex > 0 ? selEl.options[selEl.selectedIndex] : null;
+
+                    if (!val) {
+                        confirmedSlots[i] = "";
+                        inquirySlots[i] = null;
+                        continue;
+                    }
+
+                    const cleanNameFromVal = val.replace(/[（(].*$/, "").trim();
+                    const matchedLm = (dispatchState.leaderMaster || []).find(lm =>
+                        (optEl && optEl.dataset.idcard && (lm.idCard || lm.idNumber || "").toUpperCase() === optEl.dataset.idcard.toUpperCase()) ||
+                        lm.name === cleanNameFromVal ||
+                        (lm.nickname && lm.nickname === cleanNameFromVal)
+                    );
+
+                    const resolvedName = matchedLm?.name || optEl?.dataset?.name || cleanNameFromVal || val;
+                    const resolvedNickname = matchedLm?.nickname || optEl?.dataset?.nickname || "";
+                    const resolvedIdCard = (matchedLm?.idCard || matchedLm?.idNumber || optEl?.dataset?.idcard || "").toUpperCase();
+
+                    if (mode === "INQUIRY") {
+                        confirmedSlots[i] = "";
+                        inquirySlots[i] = {
+                            leaderId: matchedLm?.id || "",
+                            leaderName: resolvedName,
+                            leaderNickname: resolvedNickname,
+                            leaderIdCard: resolvedIdCard,
+                            displayText: val,
+                            note: noteText,
+                            inquiredBy: operatorName,
+                            inquiredAt: nowStr
+                        };
+                        summaryParts.push(`第${i + 1}車徵詢中：${val}`);
+                        if (firstInquirySlotToCopy === null) firstInquirySlotToCopy = i;
+                    } else {
+                        confirmedSlots[i] = val;
+                        inquirySlots[i] = null;
+                        summaryParts.push(`第${i + 1}車已確認派定：${val}`);
+                    }
                 }
-                group.leaders = slots;
+
+                group.leaders = confirmedSlots;
+                group.leaderInquiries = inquirySlots;
                 const combinedLog = [summaryParts.join("；"), noteText].filter(Boolean).join("｜") || "更新領隊調度狀態";
                 group.memoLogs.push({
                     id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
@@ -2339,6 +2702,15 @@
                     operator: operatorName,
                     createdAt: nowStr
                 });
+
+                await persistDispatchState();
+                closeQuickActionModal();
+                renderAll();
+                showToast(`✅ 已更新【${group.groupCode}】領隊狀態並寫入備註資訊！`);
+                if (firstInquirySlotToCopy !== null) {
+                    copyLeaderInquiryLineText(group.groupCode, firstInquirySlotToCopy, true);
+                }
+                return;
             }
 
             await persistDispatchState();
@@ -2658,7 +3030,7 @@
             }
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="26" class="py-14 text-center text-slate-400">目前篩選條件下沒有團體資料，請調整上方篩選或點擊「每日雙檔案匯入」。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="27" class="py-14 text-center text-slate-400">目前篩選條件下沒有團體資料，請調整上方篩選或點擊「每日雙檔案匯入」。</td></tr>`;
                 return;
             }
 
@@ -2722,8 +3094,9 @@
                         : `<button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${vBadges.join("")}</button>`;
                 }
 
-                // 領隊調度儲存格（OP 僅唯讀展示，不可點擊派領隊）
+                // 領隊調度儲存格（已確認派定）＋ 徵詢中儲存格（獨立一格，待領隊同意）
                 const assignedLeaders = leadersArr.filter(Boolean);
+                const inquiryArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries : [];
                 let leaderCellHtml = "";
                 if (vCount <= 1) {
                     const lText = assignedLeaders[0] || "";
@@ -2755,6 +3128,37 @@
                     leaderCellHtml = readOnlyOp
                         ? `<div class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</div>`
                         : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')" class="flex flex-wrap items-center gap-1 text-left">${slotBadges.join("")}</button>`;
+                }
+
+                // ⏳ 徵詢中（另外一格）
+                let inquiryCellHtml = "";
+                const activeInqSlots = [];
+                for (let i = 0; i < vCount; i++) {
+                    const inq = inquiryArr[i];
+                    if (inq && (inq.leaderName || inq.displayText)) {
+                        activeInqSlots.push({ slotIdx: i, inq });
+                    }
+                }
+                if (activeInqSlots.length === 0) {
+                    inquiryCellHtml = readOnlyOp
+                        ? `<span class="text-slate-300 text-[11px] whitespace-nowrap">-</span>`
+                        : `<button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')"
+                                   title="設定領隊徵詢中並複製 LINE 通知連結"
+                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 hover:bg-orange-50 text-slate-400 hover:text-orange-700 border border-dashed border-slate-200 text-[11px] whitespace-nowrap">
+                               <span>+ 發起徵詢</span>
+                           </button>`;
+                } else {
+                    const inqChips = activeInqSlots.map(({ slotIdx, inq }) => {
+                        const labelShort = getShortThreeChars(inq.leaderNickname || inq.leaderName || inq.displayText);
+                        const prefix = vCount > 1 ? `${slotIdx + 1}:` : "";
+                        const fullTip = `第${slotIdx + 1}車徵詢中：${inq.leaderName || inq.displayText}${inq.note ? "｜" + inq.note : ""}`;
+                        const copyBtn = readOnlyOp ? "" : `<button type="button" onclick="event.stopPropagation(); copyLeaderInquiryLineText('${escapeHtml(g.groupCode)}', ${slotIdx})" title="一鍵複製 LINE 派團徵詢訊息與同意連結" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black"><i class="fa-regular fa-copy"></i> LINE</button>`;
+                        return `<div class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-orange-100 text-orange-950 border border-orange-300 font-bold text-[11px] whitespace-nowrap" title="${escapeHtml(fullTip)}">
+                                    <span onclick="${readOnlyOp ? "" : `openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')`}" class="${readOnlyOp ? "" : "cursor-pointer hover:underline"}">⏳ ${prefix}${escapeHtml(labelShort)}</span>
+                                    ${copyBtn}
+                                </div>`;
+                    }).join("");
+                    inquiryCellHtml = `<div class="flex flex-wrap items-center gap-1">${inqChips}</div>`;
                 }
 
                 // 動態開團作業步驟稽核燈號（精簡不佔寬度：最多顯示 7 顆緊湊色塊，超過自動彙整）
@@ -2875,6 +3279,7 @@
                     </td>
                     <td class="py-2.5 px-3 bg-amber-50/20 whitespace-nowrap">${vehicleCellHtml}</td>
                     <td class="py-2.5 px-3 bg-purple-50/20 whitespace-nowrap">${leaderCellHtml}</td>
+                    <td class="py-2.5 px-3 bg-orange-50/20 whitespace-nowrap">${inquiryCellHtml}</td>
                     <td class="py-2.5 px-3 text-center bg-indigo-50/20 whitespace-nowrap">${auditCellHtml}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-black text-sky-700 bg-sky-50/20 whitespace-nowrap">${Number(g.confirmedPax || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-700 bg-sky-50/20 whitespace-nowrap">${Number(g.reservedPax || 0)}</td>
@@ -2888,7 +3293,7 @@
                     <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${Number(g.plannedGroupPax || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${Number(g.depositPaidSeats || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${Number(g.tentativeSeats || 0)}</td>
-                    <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${Number(g.depositAmount || 0).toLocaleString()}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${renderDepositCellHtml(g, f)}</td>
                     <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold whitespace-nowrap">${escapeHtml(g.statusText || "-")}</span></td>
                     <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(g.tourType || "-")}</td>
                     <td class="py-2.5 px-3 whitespace-nowrap">${staffNoteCellHtml}</td>
@@ -3632,6 +4037,7 @@
 
             const vmActionHdr = document.getElementById("vmActionColHeader");
             const lmActionHdr = document.getElementById("lmActionColHeader");
+            const lmTopBtns = document.getElementById("lmTopToolButtons");
             if (vmActionHdr) {
                 if (readOnlyOp) vmActionHdr.classList.add("hidden");
                 else vmActionHdr.classList.remove("hidden");
@@ -3639,6 +4045,10 @@
             if (lmActionHdr) {
                 if (readOnlyOp) lmActionHdr.classList.add("hidden");
                 else lmActionHdr.classList.remove("hidden");
+            }
+            if (lmTopBtns) {
+                if (readOnlyOp) lmTopBtns.classList.add("hidden");
+                else lmTopBtns.classList.remove("hidden");
             }
 
             const vTbody = document.getElementById("vehicleMasterTbody");
@@ -3665,26 +4075,91 @@
             }
 
             const lTbody = document.getElementById("leaderMasterTbody");
+            const countHint = document.getElementById("lmFilteredCountHint");
             if (lTbody) {
-                if (lList.length === 0) {
-                    lTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 7 : 8}" class="py-10 text-center text-slate-400">尚未建立任何領隊檔案 DATA。</td></tr>`;
+                const kw = (document.getElementById("lmSearchInput")?.value || "").trim().toLowerCase();
+                const accFilter = document.getElementById("lmAccessFilter")?.value || "ALL";
+
+                const indexed = lList.map((lm, idx) => ({ lm, idx }));
+                const filtered = indexed.filter(({ lm }) => {
+                    const isEnabled = lm.accessEnabled !== false;
+                    if (accFilter === "ENABLED" && !isEnabled) return false;
+                    if (accFilter === "DISABLED" && isEnabled) return false;
+                    if (kw) {
+                        const tagsStr = Array.isArray(lm.themeTags) ? lm.themeTags.join(" ") : String(lm.themeTags || "");
+                        const hay = `${lm.name || ""} ${lm.nickname || ""} ${lm.idCard || lm.idNumber || ""} ${tagsStr} ${lm.residence || ""}`.toLowerCase();
+                        if (!hay.includes(kw)) return false;
+                    }
+                    return true;
+                });
+
+                if (countHint) {
+                    countHint.textContent = `顯示 ${filtered.length} / 共 ${lList.length} 位領隊`;
+                }
+
+                if (filtered.length === 0) {
+                    lTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 16 : 17}" class="py-10 text-center text-slate-400">目前沒有符合條件的領隊檔案 DATA，請上方新增或使用 Excel / CSV 匯入。</td></tr>`;
                 } else {
-                    lTbody.innerHTML = lList.map((lm, idx) => {
+                    lTbody.innerHTML = filtered.map(({ lm, idx }) => {
                         const age = calculateAgeFromBirthday(lm.birthday);
                         const birthdayAgeDisplay = lm.birthday
                             ? `${escapeHtml(lm.birthday)}${age !== null ? `（<span class="text-purple-700 font-black">${age}歲</span>）` : ""}`
                             : "-";
+                        const isEnabled = lm.accessEnabled !== false;
+                        const level = String(lm.currentLevel || "C").toUpperCase();
+                        const levelBadgeCls = level === "S"
+                            ? "bg-amber-100 text-amber-900 border-amber-300"
+                            : level === "A"
+                                ? "bg-sky-100 text-sky-900 border-sky-300"
+                                : level === "B"
+                                    ? "bg-slate-200 text-slate-800 border-slate-300"
+                                    : "bg-slate-100 text-slate-600 border-slate-200";
+
+                        const tagsArr = Array.isArray(lm.themeTags) ? lm.themeTags : [];
+                        const themeCount = tagsArr.length || Number(lm.themeCount) || 0;
+                        const tagsHtml = tagsArr.length > 0
+                            ? tagsArr.map(t => `<span class="inline-block px-1.5 py-0.5 mr-1 mb-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">${escapeHtml(t)}</span>`).join("")
+                            : `<span class="text-slate-400">-</span>`;
+
+                        const detailsArr = Array.isArray(lm.designatedDetails) ? lm.designatedDetails : [];
+                        const designatedCount = detailsArr.length || Number(lm.designatedCount) || 0;
+                        const detailsHtml = detailsArr.length > 0
+                            ? `<div class="max-h-16 overflow-y-auto space-y-0.5 text-[11px] text-slate-700">${detailsArr.map(d => `<div class="truncate max-w-[210px]" title="${escapeHtml(d)}">• ${escapeHtml(d)}</div>`).join("")}</div>`
+                            : `<span class="text-slate-400">-</span>`;
+
+                        const accessBtnHtml = readOnlyOp
+                            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isEnabled ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}">${isEnabled ? "✅ 啟用中" : "⛔ 已停用"}</span>`
+                            : `<button type="button" onclick="toggleLeaderAccessEnabled('${lm.id}')" title="點擊切換領隊系統登入權限"
+                                       class="px-2.5 py-1 rounded-full border text-[11px] font-black transition whitespace-nowrap ${isEnabled ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300"}">
+                                   ${isEnabled ? "✅ 啟用中" : "⛔ 已停用"}
+                               </button>`;
+
                         return `
                         <tr class="hover:bg-purple-50/40 align-middle transition">
-                            <td class="py-3 px-4 font-mono font-bold text-slate-500">${String(idx + 1).padStart(3, "0")}</td>
-                            <td class="py-3 px-4 font-black text-slate-900">🚩 ${escapeHtml(lm.name)}</td>
-                            <td class="py-3 px-4 font-mono font-semibold text-slate-700">${escapeHtml(lm.phone || "-")}</td>
-                            <td class="py-3 px-4 text-slate-700">${escapeHtml(lm.residence || "-")}</td>
-                            <td class="py-3 px-4 font-mono text-slate-700">${birthdayAgeDisplay}</td>
-                            <td class="py-3 px-4 font-mono text-slate-700">${escapeHtml(lm.idCard || "-")}</td>
-                            <td class="py-3 px-4 text-slate-500">${escapeHtml(lm.note || "-")}</td>
+                            <td class="py-3 px-3 font-mono font-bold text-slate-500 whitespace-nowrap">${String(idx + 1).padStart(3, "0")}</td>
+                            <td class="py-3 px-3 font-black text-slate-900 whitespace-nowrap">🚩 ${escapeHtml(lm.name)}</td>
+                            <td class="py-3 px-3 font-bold text-purple-900 bg-purple-50/30 whitespace-nowrap">${lm.nickname ? `<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900">${escapeHtml(lm.nickname)}</span>` : `<span class="text-slate-400">-</span>`}</td>
+                            <td class="py-3 px-3 text-center whitespace-nowrap">${accessBtnHtml}</td>
+                            <td class="py-3 px-3 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded border font-black text-[11px] ${levelBadgeCls}">${escapeHtml(level)} 級</span></td>
+                            <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${escapeHtml(lm.stability || "出團穩定無重大疏失")}</td>
+                            <td class="py-3 px-3 text-center font-mono font-black text-sky-800 whitespace-nowrap">${themeCount} 種</td>
+                            <td class="py-3 px-3 text-center font-mono font-black text-amber-800 whitespace-nowrap">${designatedCount} 團</td>
+                            <td class="py-3 px-3 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(lm.passedDate || "-")}</td>
+                            <td class="py-3 px-3 font-mono text-sky-800 font-bold whitespace-nowrap">${escapeHtml(lm.nextAssessmentDate || "-")}</td>
+                            <td class="py-3 px-3">${tagsHtml}</td>
+                            <td class="py-3 px-3">${detailsHtml}</td>
+                            <td class="py-3 px-3 text-slate-700 whitespace-nowrap">
+                                <div class="font-mono font-semibold">${escapeHtml(lm.phone || "-")}</div>
+                                <div class="text-[11px] text-slate-500">${escapeHtml(lm.residence || "")}</div>
+                            </td>
+                            <td class="py-3 px-3 font-mono text-slate-700 whitespace-nowrap">${birthdayAgeDisplay}</td>
+                            <td class="py-3 px-3 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(lm.idCard || lm.idNumber || "-")}</td>
+                            <td class="py-3 px-3 text-slate-500 max-w-[160px] truncate" title="${escapeHtml(lm.note || "")}">${escapeHtml(lm.note || "-")}</td>
                             ${readOnlyOp ? "" : `
-                            <td class="py-3 px-4 text-right">
+                            <td class="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
+                                <button type="button" onclick="openEditLeaderMasterModal('${lm.id}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-300 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-pen-to-square"></i> 編輯
+                                </button>
                                 <button type="button" onclick="deleteLeaderMaster('${lm.id}')" class="text-rose-500 hover:text-rose-700" title="刪除">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
@@ -3746,35 +4221,150 @@
             showToast("已刪除該筆車行 DATA。");
         };
 
+        function parseDelimitedList(rawStr) {
+            if (Array.isArray(rawStr)) return rawStr.map(s => String(s || "").trim()).filter(Boolean);
+            return String(rawStr || "")
+                .split(/[、,，;；
+]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
+        function parseDesignatedDetailsList(rawStr) {
+            if (Array.isArray(rawStr)) return rawStr.map(s => String(s || "").trim()).filter(Boolean);
+            return String(rawStr || "")
+                .split(/[;；
+]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
         window.handleAddLeaderMaster = async function(event) {
             event.preventDefault();
             if (isOpUser()) return;
             const name = (document.getElementById("lmNameInput").value || "").trim();
+            const nickname = (document.getElementById("lmNicknameInput")?.value || "").trim();
             const phone = (document.getElementById("lmPhoneInput").value || "").trim();
             const residence = (document.getElementById("lmResidenceInput").value || "").trim();
             const birthday = (document.getElementById("lmBirthdayInput").value || "").trim();
             const idCard = (document.getElementById("lmIdCardInput").value || "").trim().toUpperCase();
+            const currentLevel = (document.getElementById("lmLevelInput")?.value || "C").toUpperCase();
+            const stability = (document.getElementById("lmStabilityInput")?.value || "").trim() || "出團穩定無重大疏失";
+            const passedDate = (document.getElementById("lmPassedDateInput")?.value || "").trim();
+            const nextAssessmentDate = (document.getElementById("lmNextAssessmentInput")?.value || "").trim();
+            const themeTags = parseDelimitedList(document.getElementById("lmThemeTagsInput")?.value || "");
+            const designatedDetails = parseDesignatedDetailsList(document.getElementById("lmDesignatedDetailsInput")?.value || "");
             const note = (document.getElementById("lmNoteInput").value || "").trim();
             if (!name) return;
+
             if (!Array.isArray(dispatchState.leaderMaster)) dispatchState.leaderMaster = [];
             dispatchState.leaderMaster.push({
                 id: "LM_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
                 name,
+                nickname,
                 phone,
                 residence,
                 birthday,
                 idCard,
-                note
+                idNumber: idCard,
+                accessEnabled: true,
+                currentLevel,
+                stability,
+                themeTags,
+                themeCount: themeTags.length,
+                designatedDetails,
+                designatedCount: designatedDetails.length,
+                passedDate,
+                nextAssessmentDate,
+                note,
+                statusNote: note
             });
-            document.getElementById("lmNameInput").value = "";
-            document.getElementById("lmPhoneInput").value = "";
-            document.getElementById("lmResidenceInput").value = "";
-            document.getElementById("lmBirthdayInput").value = "";
-            document.getElementById("lmIdCardInput").value = "";
-            document.getElementById("lmNoteInput").value = "";
+
+            ["lmNameInput", "lmNicknameInput", "lmPhoneInput", "lmResidenceInput", "lmBirthdayInput", "lmIdCardInput", "lmPassedDateInput", "lmNextAssessmentInput", "lmThemeTagsInput", "lmDesignatedDetailsInput", "lmNoteInput"].forEach(elId => {
+                const el = document.getElementById(elId);
+                if (el) el.value = "";
+            });
+            const stabEl = document.getElementById("lmStabilityInput");
+            if (stabEl) stabEl.value = "出團穩定無重大疏失";
+
             await persistDispatchState();
             renderAll();
-            showToast(`✅ 已新增領隊檔案【${name}】！`);
+            showToast(`✅ 已新增領隊檔案【${name}】並同步至 2027 領隊系統！`);
+        };
+
+        window.toggleLeaderAccessEnabled = async function(id) {
+            if (isOpUser()) return;
+            const lm = (dispatchState.leaderMaster || []).find(item => item.id === id);
+            if (!lm) return;
+            lm.accessEnabled = !(lm.accessEnabled !== false);
+            await persistDispatchState();
+            renderAll();
+            showToast(lm.accessEnabled ? `✅ 已啟用【${lm.name}】領隊系統登入權限！` : `⛔ 已停用【${lm.name}】領隊系統登入權限！`);
+        };
+
+        window.openEditLeaderMasterModal = function(id) {
+            if (isOpUser()) return;
+            const lm = (dispatchState.leaderMaster || []).find(item => item.id === id);
+            if (!lm) return;
+            document.getElementById("editLmId").value = lm.id;
+            document.getElementById("editLmName").value = lm.name || "";
+            document.getElementById("editLmNickname").value = lm.nickname || "";
+            document.getElementById("editLmIdCard").value = lm.idCard || lm.idNumber || "";
+            document.getElementById("editLmAccessEnabled").value = (lm.accessEnabled !== false) ? "true" : "false";
+            document.getElementById("editLmPhone").value = lm.phone || "";
+            document.getElementById("editLmResidence").value = lm.residence || "";
+            document.getElementById("editLmBirthday").value = lm.birthday || "";
+            document.getElementById("editLmLevel").value = (lm.currentLevel || "C").toUpperCase();
+            document.getElementById("editLmStability").value = lm.stability || "出團穩定無重大疏失";
+            document.getElementById("editLmPassedDate").value = lm.passedDate || "";
+            document.getElementById("editLmNextAssessment").value = lm.nextAssessmentDate || "";
+            document.getElementById("editLmThemeTags").value = Array.isArray(lm.themeTags) ? lm.themeTags.join("、") : (lm.themeTags || "");
+            document.getElementById("editLmDesignatedDetails").value = Array.isArray(lm.designatedDetails) ? lm.designatedDetails.join("\n") : (lm.designatedDetails || "");
+            document.getElementById("editLmNote").value = lm.note || lm.statusNote || "";
+            document.getElementById("editLeaderMasterModal").classList.remove("hidden");
+        };
+
+        window.closeEditLeaderMasterModal = function() {
+            document.getElementById("editLeaderMasterModal").classList.add("hidden");
+        };
+
+        window.handleSaveEditLeaderMaster = async function(event) {
+            event.preventDefault();
+            if (isOpUser()) return;
+            const id = document.getElementById("editLmId").value;
+            const lm = (dispatchState.leaderMaster || []).find(item => item.id === id);
+            if (!lm) return;
+
+            const name = (document.getElementById("editLmName").value || "").trim();
+            if (!name) return;
+            const idCard = (document.getElementById("editLmIdCard").value || "").trim().toUpperCase();
+            const themeTags = parseDelimitedList(document.getElementById("editLmThemeTags").value || "");
+            const designatedDetails = parseDesignatedDetailsList(document.getElementById("editLmDesignatedDetails").value || "");
+            const note = (document.getElementById("editLmNote").value || "").trim();
+
+            lm.name = name;
+            lm.nickname = (document.getElementById("editLmNickname").value || "").trim();
+            lm.idCard = idCard;
+            lm.idNumber = idCard;
+            lm.accessEnabled = document.getElementById("editLmAccessEnabled").value === "true";
+            lm.phone = (document.getElementById("editLmPhone").value || "").trim();
+            lm.residence = (document.getElementById("editLmResidence").value || "").trim();
+            lm.birthday = (document.getElementById("editLmBirthday").value || "").trim();
+            lm.currentLevel = (document.getElementById("editLmLevel").value || "C").toUpperCase();
+            lm.stability = (document.getElementById("editLmStability").value || "").trim() || "出團穩定無重大疏失";
+            lm.passedDate = (document.getElementById("editLmPassedDate").value || "").trim();
+            lm.nextAssessmentDate = (document.getElementById("editLmNextAssessment").value || "").trim();
+            lm.themeTags = themeTags;
+            lm.themeCount = themeTags.length;
+            lm.designatedDetails = designatedDetails;
+            lm.designatedCount = designatedDetails.length;
+            lm.note = note;
+            lm.statusNote = note;
+
+            await persistDispatchState();
+            closeEditLeaderMasterModal();
+            renderAll();
+            showToast(`✅ 已更新【${name}】領隊檔案並同步至 2027 領隊系統！`);
         };
 
         window.deleteLeaderMaster = async function(id) {
@@ -3783,6 +4373,259 @@
             await persistDispatchState();
             renderAll();
             showToast("已刪除該筆領隊檔案 DATA。");
+        };
+
+        // ==========================================
+        // 領隊檔案 Excel / CSV 匯出範本與批次匯入
+        // ==========================================
+        window.downloadLeaderImportTemplateCSV = function() {
+            const headers = [
+                "領隊姓名", "領隊綽號", "身分證字號", "電話", "居住地", "生日",
+                "目前職級", "系統權限", "出團穩定度", "主題專長數", "業務指定數",
+                "本級通過日期", "預計下一階段考核", "已通過主題標籤", "業務客指定明細", "備註"
+            ];
+            const sampleRow = [
+                "王小明", "小明哥", "A123456789", "0912-345-678", "台北市中山區", "1990-05-12",
+                "A", "啟用", "出團穩定無重大疏失", "3", "3",
+                "2026-11-10", "2027-05-10", "寵物旅遊、緩慢時光、親子企劃", "2026/10/15 苗栗寵物團(業務張小姐指定); 2026/11/02 花東三日(全團指定)", "山岳與寵物線主力"
+            ];
+            const csvContent = "﻿" + [headers.join(","), sampleRow.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")].join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "何時旅遊_領隊檔案匯入範本.csv";
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("📥 已下載領隊檔案匯入範本（支援 Excel / CSV）！");
+        };
+
+        window.handleImportLeaderMasterFile = async function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (isOpUser()) return;
+
+            try {
+                const rows = await readWorkbookRows(file);
+                if (!rows || rows.length < 2) {
+                    showToast("❌ 檔案內容為空，請確認至少包含表頭與一筆領隊資料！");
+                    event.target.value = "";
+                    return;
+                }
+
+                const headers = rows[0].map(c => String(c || "").trim());
+                const findIdx = (...candidates) => headers.findIndex(h => candidates.some(cand => h.includes(cand)));
+
+                const idxName = findIdx("領隊姓名", "姓名");
+                const idxNick = findIdx("領隊綽號", "綽號", "暱稱");
+                const idxId = findIdx("身分證");
+                const idxPhone = findIdx("電話", "手機");
+                const idxRes = findIdx("居住地", "居住", "縣市");
+                const idxBirth = findIdx("生日", "出生");
+                const idxLevel = findIdx("職級", "等級");
+                const idxAccess = findIdx("權限", "狀態");
+                const idxStab = findIdx("穩定度");
+                const idxThemeCnt = findIdx("主題專長數", "主題數");
+                const idxDesigCnt = findIdx("業務指定數", "指定數");
+                const idxPassed = findIdx("本級通過日期", "通過日期");
+                const idxNext = findIdx("預計下一階段考核", "下一階段", "複審");
+                const idxTags = findIdx("已通過主題標籤", "主題標籤");
+                const idxDesigDet = findIdx("業務客指定明細", "指定明細");
+                const idxNote = findIdx("備註");
+
+                if (idxName === -1) {
+                    showToast("❌ 找不到「領隊姓名」欄位，請確認表頭名稱！");
+                    event.target.value = "";
+                    return;
+                }
+
+                if (!Array.isArray(dispatchState.leaderMaster)) dispatchState.leaderMaster = [];
+                let added = 0;
+                let updated = 0;
+
+                for (let r = 1; r < rows.length; r++) {
+                    const row = rows[r] || [];
+                    const name = String(row[idxName] || "").trim();
+                    if (!name) continue;
+
+                    const nickname = idxNick >= 0 ? String(row[idxNick] || "").trim() : "";
+                    const idCard = idxId >= 0 ? String(row[idxId] || "").replace(/\s+/g, "").toUpperCase() : "";
+                    const phone = idxPhone >= 0 ? String(row[idxPhone] || "").trim() : "";
+                    const residence = idxRes >= 0 ? String(row[idxRes] || "").trim() : "";
+                    const birthday = idxBirth >= 0 ? formatExcelDateCell(row[idxBirth]) : "";
+                    const rawLvl = idxLevel >= 0 ? String(row[idxLevel] || "").trim().toUpperCase().replace(/[^SABC]/g, "") : "C";
+                    const currentLevel = ["S", "A", "B", "C"].includes(rawLvl) ? rawLvl : "C";
+
+                    const rawAcc = idxAccess >= 0 ? String(row[idxAccess] || "").trim() : "啟用";
+                    const accessEnabled = !(rawAcc.includes("停用") || rawAcc.toLowerCase() === "false" || rawAcc === "0" || rawAcc === "否");
+
+                    const stability = (idxStab >= 0 ? String(row[idxStab] || "").trim() : "") || "出團穩定無重大疏失";
+                    const passedDate = idxPassed >= 0 ? formatExcelDateCell(row[idxPassed]) : "";
+                    const nextAssessmentDate = idxNext >= 0 ? formatExcelDateCell(row[idxNext]) : "";
+                    const themeTags = idxTags >= 0 ? parseDelimitedList(row[idxTags]) : [];
+                    const designatedDetails = idxDesigDet >= 0 ? parseDesignatedDetailsList(row[idxDesigDet]) : [];
+                    const parsedThemeCnt = idxThemeCnt >= 0 ? toCleanNumber(row[idxThemeCnt]) : 0;
+                    const parsedDesigCnt = idxDesigCnt >= 0 ? toCleanNumber(row[idxDesigCnt]) : 0;
+                    const note = idxNote >= 0 ? String(row[idxNote] || "").trim() : "";
+
+                    const existing = dispatchState.leaderMaster.find(item =>
+                        (idCard && (item.idCard || item.idNumber || "").toUpperCase() === idCard) ||
+                        (!idCard && item.name === name)
+                    );
+
+                    const payload = {
+                        name,
+                        nickname: nickname || existing?.nickname || "",
+                        idCard: idCard || existing?.idCard || "",
+                        idNumber: idCard || existing?.idNumber || "",
+                        phone: phone || existing?.phone || "",
+                        residence: residence || existing?.residence || "",
+                        birthday: birthday || existing?.birthday || "",
+                        currentLevel,
+                        accessEnabled,
+                        stability,
+                        themeTags,
+                        themeCount: themeTags.length || parsedThemeCnt,
+                        designatedDetails,
+                        designatedCount: designatedDetails.length || parsedDesigCnt,
+                        passedDate: passedDate || existing?.passedDate || "",
+                        nextAssessmentDate: nextAssessmentDate || existing?.nextAssessmentDate || "",
+                        note: note || existing?.note || "",
+                        statusNote: note || existing?.statusNote || ""
+                    };
+
+                    if (existing) {
+                        Object.assign(existing, payload);
+                        updated++;
+                    } else {
+                        dispatchState.leaderMaster.push({
+                            id: "LM_" + Date.now() + "_" + r + "_" + Math.random().toString(36).slice(2, 5),
+                            ...payload
+                        });
+                        added++;
+                    }
+                }
+
+                await persistDispatchState();
+                renderAll();
+                showToast(`✅ 領隊檔案匯入完成！新增 ${added} 筆、更新 ${updated} 筆，已同步至 2027 領隊系統！`);
+            } catch (err) {
+                console.error("匯入領隊資料失敗:", err);
+                showToast("❌ 匯入領隊檔案失敗，請確認檔案格式為 Excel (.xlsx/.xls) 或 CSV。");
+            }
+            event.target.value = "";
+        };
+
+        // ==========================================
+        // 可自訂 LINE 派團徵詢公版 & 一鍵產生直點同意連結
+        // ==========================================
+        window.openLineTemplateModal = function() {
+            const ta = document.getElementById("lineTemplateEditorTextarea");
+            if (ta) {
+                ta.value = dispatchState.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE;
+            }
+            document.getElementById("lineTemplateModal").classList.remove("hidden");
+        };
+
+        window.closeLineTemplateModal = function() {
+            document.getElementById("lineTemplateModal").classList.add("hidden");
+        };
+
+        window.insertLineTplVar = function(token) {
+            const ta = document.getElementById("lineTemplateEditorTextarea");
+            if (!ta) return;
+            const start = ta.selectionStart || 0;
+            const end = ta.selectionEnd || 0;
+            ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+            ta.focus();
+            ta.selectionStart = ta.selectionEnd = start + token.length;
+        };
+
+        window.resetLineTemplateToDefault = function() {
+            const ta = document.getElementById("lineTemplateEditorTextarea");
+            if (ta) ta.value = DEFAULT_LINE_INQUIRY_TEMPLATE;
+            showToast("已恢復為預設 LINE 派團徵詢公版（請記得按儲存）");
+        };
+
+        window.saveLineTemplateConfig = async function() {
+            const ta = document.getElementById("lineTemplateEditorTextarea");
+            const val = (ta?.value || "").trim();
+            dispatchState.lineInquiryTemplate = val || DEFAULT_LINE_INQUIRY_TEMPLATE;
+            await persistDispatchState();
+            closeLineTemplateModal();
+            showToast("✅ 已儲存自訂 LINE 派團徵詢公版並同步至雲端！");
+        };
+
+        function buildGuideConfirmDirectUrl(groupCode, slotIdx, inqObj) {
+            const baseUrl = "https://gavin0936042112-jpg.github.io/horaz-guide-2027/";
+            const params = new URLSearchParams();
+            params.set("acceptGroup", groupCode);
+            params.set("slot", String(slotIdx));
+            if (inqObj?.leaderName) params.set("leader", inqObj.leaderName);
+            if (inqObj?.leaderIdCard) params.set("id", inqObj.leaderIdCard);
+            return `${baseUrl}?${params.toString()}`;
+        }
+
+        function copyTextToClipboardSafe(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).catch(() => {});
+            }
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        window.copyLeaderInquiryLineText = function(groupCode, slotIdx = 0, showModalAfter = true) {
+            const group = (dispatchState.groups || []).find(g => g.groupCode === groupCode);
+            if (!group) return;
+            const inq = Array.isArray(group.leaderInquiries) ? group.leaderInquiries[slotIdx] : null;
+            if (!inq) {
+                showToast("此車次尚未設定徵詢中領隊！");
+                return;
+            }
+
+            const f = evaluateGroupFormation(group);
+            const leaderName = inq.leaderName || inq.displayText || "領隊";
+            const leaderNick = inq.leaderNickname || "";
+            const leaderCall = leaderNick ? `${leaderName}（${leaderNick}）` : leaderName;
+            const confirmUrl = buildGuideConfirmDirectUrl(group.groupCode, slotIdx, inq);
+            const noteLine = inq.note ? `• 備註說明：${inq.note}\n` : "";
+
+            const tpl = dispatchState.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE;
+            const renderedMsg = tpl
+                .replace(/\{領隊稱呼\}/g, leaderCall)
+                .replace(/\{領隊姓名\}/g, leaderName)
+                .replace(/\{領隊綽號\}/g, leaderNick || leaderName)
+                .replace(/\{出發日期\}/g, group.departureDate || "")
+                .replace(/\{團體代碼\}/g, group.groupCode || "")
+                .replace(/\{團名\}/g, group.tourName || "")
+                .replace(/\{第幾車\}/g, `第 ${slotIdx + 1} 車`)
+                .replace(/\{負責團控\}/g, f.controller || "")
+                .replace(/\{徵詢備註行\}/g, noteLine)
+                .replace(/\{確認連結\}/g, confirmUrl);
+
+            copyTextToClipboardSafe(renderedMsg);
+            showToast("📋 已複製 LINE 派團徵詢訊息與一鍵同意連結！");
+
+            if (showModalAfter) {
+                const box = document.getElementById("lineCopyPreviewBox");
+                if (box) box.value = renderedMsg;
+                document.getElementById("lineCopyResultModal").classList.remove("hidden");
+            }
+        };
+
+        window.copyGeneratedLinePreviewBox = function() {
+            const box = document.getElementById("lineCopyPreviewBox");
+            if (!box) return;
+            copyTextToClipboardSafe(box.value);
+            showToast("📋 已再次複製 LINE 派團徵詢訊息！");
+        };
+
+        window.closeLineCopyResultModal = function() {
+            document.getElementById("lineCopyResultModal").classList.add("hidden");
         };
 
         // ==========================================
