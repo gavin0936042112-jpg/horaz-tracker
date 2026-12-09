@@ -599,6 +599,10 @@
                             <span>匯入領隊資料（Excel / CSV）</span>
                             <input type="file" accept=".xlsx,.xls,.csv" onchange="handleImportLeaderMasterFile(event)" class="hidden">
                         </label>
+                        <button type="button" onclick="copyNewLeaderRegisterLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black shadow-2xs transition">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>複製新領隊填寫連結</span>
+                        </button>
                         <button type="button" onclick="openLineTemplateModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black shadow-2xs transition">
                             <i class="fa-brands fa-line text-sm"></i>
                             <span>編輯 LINE 派團徵詢公版</span>
@@ -670,6 +674,24 @@
                             <label class="block font-bold text-slate-700 mb-1">備註</label>
                             <input type="text" id="lmNoteInput" placeholder="專長路線／證照／考核備註" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
                         </div>
+                        <div class="sm:col-span-6 grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-emerald-200/80 bg-emerald-50/40 p-2.5 rounded-xl">
+                            <div>
+                                <label class="block font-bold text-emerald-950 mb-1">銀行名稱</label>
+                                <input type="text" id="lmBankNameInput" placeholder="例如：822 中國信託" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-bold">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-emerald-950 mb-1">分行名稱</label>
+                                <input type="text" id="lmBankBranchInput" placeholder="例如：敦南分行" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-bold">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-emerald-950 mb-1">帳戶戶名</label>
+                                <input type="text" id="lmAccountNameInput" placeholder="須與領隊姓名一致" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-bold">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-emerald-950 mb-1">銀行帳號</label>
+                                <input type="text" id="lmAccountNumberInput" placeholder="存摺帳號" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-mono font-bold">
+                            </div>
+                        </div>
                     </div>
                     <div class="flex justify-end">
                         <button type="submit" class="py-2 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black shadow-2xs transition">
@@ -698,7 +720,7 @@
                 <!-- 領隊主檔表格 -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="table-scroll overflow-x-auto">
-                        <table class="w-full text-left border-collapse min-w-[1680px] text-xs">
+                        <table class="w-full text-left border-collapse min-w-[1960px] text-xs">
                             <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                                 <tr>
                                     <th class="py-3 px-3 w-16">編號</th>
@@ -716,8 +738,9 @@
                                     <th class="py-3 px-3 w-32">電話／居住地</th>
                                     <th class="py-3 px-3 w-28">生日（年齡）</th>
                                     <th class="py-3 px-3 w-28">身分證</th>
+                                    <th class="py-3 px-3 w-56 bg-emerald-50/70 text-emerald-950">領隊帳戶資訊（銀行／分行／戶名／帳號）</th>
                                     <th class="py-3 px-3 w-40">備註</th>
-                                    <th id="lmActionColHeader" class="py-3 px-3 w-28 text-right">操作</th>
+                                    <th id="lmActionColHeader" class="py-3 px-3 w-44 text-right">操作／發送確認連結</th>
                                 </tr>
                             </thead>
                             <tbody id="leaderMasterTbody" class="divide-y divide-slate-200"></tbody>
@@ -972,6 +995,24 @@
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">業務客指定明細（每行一筆，自動計算業務指定數）</label>
                     <textarea id="editLmDesignatedDetails" rows="3" placeholder="每行一筆指定明細..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3 font-mono text-[11px]"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-emerald-50/60 p-3 rounded-xl border border-emerald-200">
+                    <div>
+                        <label class="block font-bold text-emerald-950 mb-1">銀行名稱</label>
+                        <input type="text" id="editLmBankName" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-emerald-950 mb-1">分行名稱</label>
+                        <input type="text" id="editLmBankBranch" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-emerald-950 mb-1">帳戶戶名</label>
+                        <input type="text" id="editLmAccountName" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-emerald-950 mb-1">銀行帳號</label>
+                        <input type="text" id="editLmAccountNumber" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-mono font-bold">
+                    </div>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">備註</label>
@@ -4071,7 +4112,7 @@
                 }
 
                 if (filtered.length === 0) {
-                    lTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 16 : 17}" class="py-10 text-center text-slate-400">目前沒有符合條件的領隊檔案 DATA，請上方新增或使用 Excel / CSV 匯入。</td></tr>`;
+                    lTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 17 : 18}" class="py-10 text-center text-slate-400">目前沒有符合條件的領隊檔案 DATA，請上方新增或使用 Excel / CSV 匯入。</td></tr>`;
                 } else {
                     lTbody.innerHTML = filtered.map(({ lm, idx }) => {
                         const age = calculateAgeFromBirthday(lm.birthday);
@@ -4127,9 +4168,19 @@
                             </td>
                             <td class="py-3 px-3 font-mono text-slate-700 whitespace-nowrap">${birthdayAgeDisplay}</td>
                             <td class="py-3 px-3 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(lm.idCard || lm.idNumber || "-")}</td>
+                            <td class="py-3 px-3 bg-emerald-50/30 whitespace-nowrap">
+                                ${(lm.bankName || lm.bankBranch || lm.accountName || lm.accountNumber)
+                                    ? `<div class="text-[11px] font-bold text-emerald-950">${escapeHtml(lm.bankName || "")} ${escapeHtml(lm.bankBranch || "")}</div>
+                                       <div class="text-[11px] font-mono text-slate-700">${escapeHtml(lm.accountName || "")}・${escapeHtml(lm.accountNumber || "")}</div>`
+                                    : `<span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black">⚠️ 待補帳戶資料</span>`}
+                            </td>
                             <td class="py-3 px-3 text-slate-500 max-w-[160px] truncate" title="${escapeHtml(lm.note || "")}">${escapeHtml(lm.note || "-")}</td>
                             ${readOnlyOp ? "" : `
-                            <td class="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
+                            <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
+                                <button type="button" onclick="copyExistingLeaderVerifyLink('${lm.id}')" title="複製舊領隊資料確認與補齊專屬連結（貼給領隊核對補齊）"
+                                        class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black transition">
+                                    <i class="fa-regular fa-copy"></i> 確認連結
+                                </button>
                                 <button type="button" onclick="openEditLeaderMasterModal('${lm.id}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-300 text-[11px] font-bold transition">
                                     <i class="fa-solid fa-pen-to-square"></i> 編輯
                                 </button>
@@ -4226,6 +4277,10 @@
             const themeTags = parseDelimitedList(document.getElementById("lmThemeTagsInput")?.value || "");
             const designatedDetails = parseDesignatedDetailsList(document.getElementById("lmDesignatedDetailsInput")?.value || "");
             const note = (document.getElementById("lmNoteInput").value || "").trim();
+            const bankName = (document.getElementById("lmBankNameInput")?.value || "").trim();
+            const bankBranch = (document.getElementById("lmBankBranchInput")?.value || "").trim();
+            const accountName = (document.getElementById("lmAccountNameInput")?.value || "").trim();
+            const accountNumber = (document.getElementById("lmAccountNumberInput")?.value || "").trim();
             if (!name) return;
 
             if (!Array.isArray(dispatchState.leaderMaster)) dispatchState.leaderMaster = [];
@@ -4238,6 +4293,10 @@
                 birthday,
                 idCard,
                 idNumber: idCard,
+                bankName,
+                bankBranch,
+                accountName,
+                accountNumber,
                 accessEnabled: true,
                 currentLevel,
                 stability,
@@ -4251,7 +4310,7 @@
                 statusNote: note
             });
 
-            ["lmNameInput", "lmNicknameInput", "lmPhoneInput", "lmResidenceInput", "lmBirthdayInput", "lmIdCardInput", "lmPassedDateInput", "lmNextAssessmentInput", "lmThemeTagsInput", "lmDesignatedDetailsInput", "lmNoteInput"].forEach(elId => {
+            ["lmNameInput", "lmNicknameInput", "lmPhoneInput", "lmResidenceInput", "lmBirthdayInput", "lmIdCardInput", "lmPassedDateInput", "lmNextAssessmentInput", "lmThemeTagsInput", "lmDesignatedDetailsInput", "lmNoteInput", "lmBankNameInput", "lmBankBranchInput", "lmAccountNameInput", "lmAccountNumberInput"].forEach(elId => {
                 const el = document.getElementById(elId);
                 if (el) el.value = "";
             });
@@ -4291,6 +4350,10 @@
             document.getElementById("editLmNextAssessment").value = lm.nextAssessmentDate || "";
             document.getElementById("editLmThemeTags").value = Array.isArray(lm.themeTags) ? lm.themeTags.join("、") : (lm.themeTags || "");
             document.getElementById("editLmDesignatedDetails").value = Array.isArray(lm.designatedDetails) ? lm.designatedDetails.join("\n") : (lm.designatedDetails || "");
+            if (document.getElementById("editLmBankName")) document.getElementById("editLmBankName").value = lm.bankName || "";
+            if (document.getElementById("editLmBankBranch")) document.getElementById("editLmBankBranch").value = lm.bankBranch || "";
+            if (document.getElementById("editLmAccountName")) document.getElementById("editLmAccountName").value = lm.accountName || "";
+            if (document.getElementById("editLmAccountNumber")) document.getElementById("editLmAccountNumber").value = lm.accountNumber || "";
             document.getElementById("editLmNote").value = lm.note || lm.statusNote || "";
             document.getElementById("editLeaderMasterModal").classList.remove("hidden");
         };
@@ -4329,6 +4392,10 @@
             lm.themeCount = themeTags.length;
             lm.designatedDetails = designatedDetails;
             lm.designatedCount = designatedDetails.length;
+            lm.bankName = (document.getElementById("editLmBankName")?.value || "").trim();
+            lm.bankBranch = (document.getElementById("editLmBankBranch")?.value || "").trim();
+            lm.accountName = (document.getElementById("editLmAccountName")?.value || "").trim();
+            lm.accountNumber = (document.getElementById("editLmAccountNumber")?.value || "").trim();
             lm.note = note;
             lm.statusNote = note;
 
@@ -4352,11 +4419,13 @@
         window.downloadLeaderImportTemplateCSV = function() {
             const headers = [
                 "領隊姓名", "領隊綽號", "身分證字號", "電話", "居住地", "生日",
+                "銀行名稱", "分行名稱", "戶名", "帳號",
                 "目前職級", "系統權限", "出團穩定度", "主題專長數", "業務指定數",
                 "本級通過日期", "預計下一階段考核", "已通過主題標籤", "業務客指定明細", "備註"
             ];
             const sampleRow = [
                 "王小明", "小明哥", "A123456789", "0912-345-678", "台北市中山區", "1990-05-12",
+                "822 中國信託", "敦南分行", "王小明", "123456789012",
                 "A", "啟用", "出團穩定無重大疏失", "3", "3",
                 "2026-11-10", "2027-05-10", "寵物旅遊、緩慢時光、親子企劃", "2026/10/15 苗栗寵物團(業務張小姐指定); 2026/11/02 花東三日(全團指定)", "山岳與寵物線主力"
             ];
@@ -4402,6 +4471,10 @@
                 const idxNext = findIdx("預計下一階段考核", "下一階段", "複審");
                 const idxTags = findIdx("已通過主題標籤", "主題標籤");
                 const idxDesigDet = findIdx("業務客指定明細", "指定明細");
+                const idxBankName = findIdx("銀行名稱", "銀行");
+                const idxBankBranch = findIdx("分行名稱", "分行");
+                const idxAccName = findIdx("戶名");
+                const idxAccNum = findIdx("帳號");
                 const idxNote = findIdx("備註");
 
                 if (idxName === -1) {
@@ -4452,6 +4525,10 @@
                         phone: phone || existing?.phone || "",
                         residence: residence || existing?.residence || "",
                         birthday: birthday || existing?.birthday || "",
+                        bankName: (idxBankName >= 0 ? String(row[idxBankName] || "").trim() : "") || existing?.bankName || "",
+                        bankBranch: (idxBankBranch >= 0 ? String(row[idxBankBranch] || "").trim() : "") || existing?.bankBranch || "",
+                        accountName: (idxAccName >= 0 ? String(row[idxAccName] || "").trim() : "") || existing?.accountName || "",
+                        accountNumber: (idxAccNum >= 0 ? String(row[idxAccNum] || "").trim() : "") || existing?.accountNumber || "",
                         currentLevel,
                         accessEnabled,
                         stability,
@@ -4490,6 +4567,27 @@
         // ==========================================
         // 可自訂 LINE 派團徵詢公版 & 一鍵產生直點同意連結
         // ==========================================
+        window.copyNewLeaderRegisterLink = function() {
+            const url = "https://gavin0936042112-jpg.github.io/horaz-guide-2027/?registerLeader=1";
+            const msg = `【何時旅遊・新領隊資料建檔通知】\n歡迎加入何時旅遊領隊團隊！請點擊下方專屬連結填寫您的基本資料與撥款帳戶資訊（每一欄皆為必填）：\n${url}`;
+            copyTextToClipboardSafe(msg);
+            showToast("📋 已複製「新領隊填寫連結」與通知文案，可直接貼給新領隊！");
+        };
+
+        window.copyExistingLeaderVerifyLink = function(id) {
+            const lm = (dispatchState.leaderMaster || []).find(item => item.id === id);
+            if (!lm) return;
+            const params = new URLSearchParams();
+            params.set("verifyLeader", "1");
+            if (lm.idCard || lm.idNumber) params.set("id", (lm.idCard || lm.idNumber).toUpperCase());
+            if (lm.name) params.set("leader", lm.name);
+            const url = `https://gavin0936042112-jpg.github.io/horaz-guide-2027/?${params.toString()}`;
+            const callName = lm.nickname ? `${lm.name}（${lm.nickname}）` : lm.name;
+            const msg = `【何時旅遊・領隊基本與帳戶資料確認通知】\n${callName}您好！請點擊下方專屬連結核對您的個人資料與撥款帳戶資訊是否正確，若有缺少的欄位請協助一併補齊送出：\n${url}`;
+            copyTextToClipboardSafe(msg);
+            showToast(`📋 已複製【${lm.name}】的資料確認與補齊連結！`);
+        };
+
         window.openLineTemplateModal = function() {
             const ta = document.getElementById("lineTemplateEditorTextarea");
             if (ta) {
