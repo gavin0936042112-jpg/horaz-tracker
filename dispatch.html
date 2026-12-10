@@ -4478,11 +4478,17 @@ async function initFirebaseSync() {
 
                 const actionCell = readOnlyOp ? "" : `
                     <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                        <button type="button" onclick="triggerGuaranteeSystemAction('${escapeHtml(g.groupCode)}')"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap ${g.guaranteedDone ? "bg-slate-800 hover:bg-slate-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"} transition">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                            <span>前往系統下保證出團</span>
-                        </button>
+                        <div class="inline-flex flex-col items-end gap-1">
+                            <button type="button" onclick="triggerGuaranteeSystemAction('${escapeHtml(g.groupCode)}')"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap ${g.guaranteedDone ? "bg-slate-800 hover:bg-slate-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"} transition">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                <span>前往系統下保證出團</span>
+                            </button>
+                            <a href="${escapeHtml(buildGuaranteeSystemUrl(g.groupCode))}" target="_blank" rel="noopener noreferrer"
+                               class="text-[10px] font-bold text-sky-700 hover:underline whitespace-nowrap">
+                                ↗ 直開科威保證成團網址
+                            </a>
+                        </div>
                     </td>`;
 
                 return `
@@ -4500,6 +4506,11 @@ async function initFirebaseSync() {
             }).join("");
         };
 
+        function buildGuaranteeSystemUrl(groupCode) {
+            const cleanCode = encodeURIComponent(String(groupCode || "").trim().toUpperCase());
+            return `https://shallwetravel.voyage.com.tw:8443/c/U_group_gurantee.asp?GRUP_CD=${cleanCode}&gurantee=&SCRIPTNAME=/C/V_GROUP.ASP`;
+        }
+
         window.triggerGuaranteeSystemAction = async function(groupCode) {
             if (isOpUser()) {
                 showToast("🔒 OP 為唯讀檢視權限，無法執行保證出團操作！");
@@ -4507,6 +4518,11 @@ async function initFirebaseSync() {
             }
             const g = (dispatchState.groups || []).find(item => item.groupCode === groupCode);
             if (!g) return;
+
+            const targetUrl = buildGuaranteeSystemUrl(groupCode);
+            // 同步於使用者點擊當下開啟彈跳視窗，避免 await 之後被瀏覽器彈窗阻擋器攔截
+            const popupWin = window.open(targetUrl, "_blank", "noopener,noreferrer");
+
             const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
             const nowStr = formatNowStr();
 
@@ -4517,15 +4533,19 @@ async function initFirebaseSync() {
             g.memoLogs.push({
                 id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
                 category: "保證出團",
-                content: "已點擊「前往系統下保證出團」並開啟公司系統前台作業",
+                content: `已點擊「前往系統下保證出團」並開啟科威保證成團作業頁面（${targetUrl}）`,
                 operator: operatorName,
                 createdAt: nowStr
             });
 
             await persistDispatchState();
             renderAll();
-            window.open("https://www.horaz.com", "_blank", "noopener");
-            showToast(`✅ 已記錄【${groupCode}】保證出團作業並開啟系統前台！`);
+
+            if (!popupWin || popupWin.closed || typeof popupWin.closed === "undefined") {
+                showToast("⚠️ 瀏覽器可能已阻擋彈窗，請允許此網站開啟彈出視窗或手動開啟連結。");
+            } else {
+                showToast(`✅ 已記錄【${groupCode}】保證出團作業並開啟系統視窗！`);
+            }
         };
 
         // ==========================================
