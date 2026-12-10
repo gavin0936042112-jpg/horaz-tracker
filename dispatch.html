@@ -2617,8 +2617,7 @@ async function initFirebaseSync() {
                 const isDone = Boolean(rec?.done);
                 if (isDone) doneCount++;
                 const isRestricted = st.managerOnly && !mgrAllowed;
-                const isLockedOther = allLocked && !st.managerOnly;
-                const isDisabled = isRestricted || isLockedOther;
+                const isDisabled = isRestricted;
 
                 const subInfo = isDone
                     ? `<span class="block text-[10px] text-emerald-700 font-semibold">✓ ${escapeHtml(rec.by || "")} (${escapeHtml(rec.at || "")})</span>`
@@ -2657,12 +2656,7 @@ async function initFirebaseSync() {
             if (!stepMeta) return;
 
             if (stepMeta.managerOnly && !isManagerUser()) {
-                showToast("🔒 第 5 步「操作書簽核」僅限主管卡卡（楊凱翔）勾選！");
-                return;
-            }
-
-            if (isGroupAuditAllLocked(g) && !stepMeta.managerOnly) {
-                showToast("🔒 本團所有開團作業已完成簽核並鎖定！需由主管卡卡先解除第 5 步簽核才能調整。");
+                showToast("🔒 第 5 步「操作書簽核」僅限主管卡卡（楊凱翔）操作！");
                 return;
             }
 
@@ -3020,7 +3014,6 @@ async function initFirebaseSync() {
                         const stepMeta = dynamicSteps.find(s => s.key === key);
                         if (!stepMeta) return;
                         if (stepMeta.managerOnly && !mgrAllowed) return;
-                        if (wasAllLocked && !stepMeta.managerOnly) return;
 
                         const wasDone = Boolean(group.auditSteps[key]?.done);
                         if (cb.checked && !wasDone) {
@@ -4281,12 +4274,9 @@ async function initFirebaseSync() {
                     ? (curCat
                         ? `<span class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px] whitespace-nowrap">${escapeHtml(curCat)}</span>`
                         : `<span class="text-slate-400 text-[11px]">未分類</span>`)
-                    : `<select onchange="updateProductDataCategory('${item.id}', this.value)"
-                               class="w-full max-w-[145px] bg-white border ${curCat ? "border-indigo-200 text-indigo-900 bg-indigo-50/40" : "border-slate-300 text-slate-500"} rounded-lg px-2 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                           <option value="" ${!curCat ? "selected" : ""}>-- 未分類 --</option>
-                           ${catOptions.map(c => `<option value="${escapeHtml(c)}" ${curCat === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
-                           <option value="__CUSTOM__">+ 自訂團型...</option>
-                       </select>`;
+                    : (curCat
+                        ? `<span class="font-bold text-slate-900 text-xs whitespace-nowrap">${escapeHtml(curCat)}</span>`
+                        : `<span class="font-bold text-slate-900 text-xs whitespace-nowrap">未分類</span>`);
 
                 const minPaxCell = readOnlyOp
                     ? `<span class="font-black ${isUnset ? "text-amber-700" : "text-indigo-950"}">${Number(item.minPax) || 0} 人成團</span>`
@@ -4299,14 +4289,7 @@ async function initFirebaseSync() {
                             <span class="text-slate-500 font-semibold">人成團</span>
                             ${isUnset ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black animate-pulse">⚠️ 請填寫成團人數</span>` : ""}
                         </div>`;
-                const ctrlCell = readOnlyOp
-                    ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">${escapeHtml(item.controller || "-")}</span>`
-                    : `<select onchange="updateProductDataController('${item.id}', this.value)"
-                                class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700">
-                            ${Array.from(new Set([...activeControllersList, item.controller].filter(Boolean))).map(c =>
-                                `<option value="${escapeHtml(c)}" ${item.controller === c ? "selected" : ""}>${escapeHtml(c)}</option>`
-                            ).join("")}
-                        </select>`;
+                const ctrlCell = `<span class="font-bold text-slate-900 text-xs whitespace-nowrap">${escapeHtml(item.controller || "-")}</span>`;
                 return `
                 <tr class="${isUnset ? "bg-amber-50/70 hover:bg-amber-100/50" : "hover:bg-slate-50"} align-middle transition">
                     <td class="py-3 px-4 font-mono font-bold text-slate-500 whitespace-nowrap">
@@ -4478,24 +4461,28 @@ async function initFirebaseSync() {
 
                 const actionCell = readOnlyOp ? "" : `
                     <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div class="inline-flex flex-col items-end gap-1">
-                            <button type="button" onclick="triggerGuaranteeSystemAction('${escapeHtml(g.groupCode)}')"
-                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap ${g.guaranteedDone ? "bg-slate-800 hover:bg-slate-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"} transition">
-                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                                <span>前往系統下保證出團</span>
-                            </button>
-                            <a href="${escapeHtml(buildGuaranteeSystemUrl(g.groupCode))}" target="_blank" rel="noopener noreferrer"
-                               class="text-[10px] font-bold text-sky-700 hover:underline whitespace-nowrap">
-                                ↗ 直開科威保證成團網址
-                            </a>
-                        </div>
+                        <button type="button" onclick="triggerGuaranteeSystemAction('${escapeHtml(g.groupCode)}')"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap ${g.guaranteedDone ? "bg-slate-800 hover:bg-slate-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"} transition">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>前往系統下保證出團</span>
+                        </button>
                     </td>`;
 
                 return `
                 <tr class="hover:bg-emerald-50/30 align-middle transition">
                     <td class="py-3.5 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">${escapeHtml(g.departureDate || "-")}</td>
                     <td class="py-3.5 px-4 whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-black whitespace-nowrap">${escapeHtml(g.groupCode)}</span></td>
-                    <td class="py-3.5 px-4 font-bold text-slate-900 leading-snug">${escapeHtml(g.tourName)}</td>
+                    <td class="py-3.5 px-4 font-bold text-slate-900 leading-snug">
+                        ${(() => {
+                            const sNote = String(g.staffNote || "").trim();
+                            const tName = String(g.tourName || "").trim();
+                            const mNote = sNote.match(/([^\s，,、；;：:（）()【】\[\]]{2,8}包團)/);
+                            const mName = tName.match(/([^\s，,、；;：:（）()【】\[\]]{2,8}包團)/);
+                            const charterTag = (mNote && mNote[1]) || (mName && mName[1]) || "";
+                            return charterTag ? `<div class="mb-0.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 border border-sky-300 font-black text-[11px] whitespace-nowrap">🏷️ ${escapeHtml(charterTag)}</span></div>` : "";
+                        })()}
+                        ${escapeHtml(g.tourName)}
+                    </td>
                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
                         <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black whitespace-nowrap">確認 ${f.confirmedPax} 人 / 門檻 ${f.minPax} 人</span>
                     </td>
