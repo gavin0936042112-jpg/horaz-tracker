@@ -530,23 +530,45 @@
              分頁 3：保證成團頁面（只要 S 系列團達成團門檻，自動列出並提供一鍵下保證出團按鈕）
         ======================================= -->
         <section id="panel_GUARANTEED" class="hidden space-y-4">
-            <div class="bg-gradient-to-r from-emerald-50 via-white to-teal-50 rounded-2xl border border-emerald-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                <div class="space-y-1">
-                    <h2 class="text-base font-black text-emerald-950 flex items-center gap-2">
-                        <i class="fa-solid fa-award text-emerald-600"></i>
-                        <span>保證成團頁面（S 開頭集散系列團・達標名單）</span>
-                    </h2>
-                    <p class="text-xs text-emerald-800">
-                        凡團號第一碼為 <strong>S</strong> 且「確認人數 ≧ 產品 DATA 成團人數」之團體皆自動匯入此頁，點擊按鈕可直接開啟公司系統前台執行下保證出團！
-                    </p>
+            <div class="bg-gradient-to-r from-emerald-50 via-white to-teal-50 rounded-2xl border border-emerald-200 p-4 shadow-xs space-y-3">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div class="space-y-1">
+                        <h2 class="text-base font-black text-emerald-950 flex items-center gap-2">
+                            <i class="fa-solid fa-award text-emerald-600"></i>
+                            <span>保證成團頁面（S 開頭集散系列團・達標與手動衝團保證名單）</span>
+                        </h2>
+                        <p class="text-xs text-emerald-800">
+                            凡團號第一碼為 <strong>S</strong> 且「確認人數 ≧ 產品 DATA 成團人數」或已執行<strong>「🔥 手動下保證成團」</strong>之團體皆自動匯入此頁，點擊按鈕可直接開啟公司系統前台執行下保證出團！
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <select id="guarFilterSelect" onchange="renderGuaranteedPage()" class="bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900">
+                            <option value="ALL">全部 S 系列成團名單</option>
+                            <option value="MANUAL">🔥 手動衝團保證名單</option>
+                            <option value="TODO">⏳ 尚未點選下保證出團</option>
+                            <option value="DONE">✅ 已點選下保證出團</option>
+                        </select>
+                    </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <select id="guarFilterSelect" onchange="renderGuaranteedPage()" class="bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900">
-                        <option value="ALL">全部 S 系列成團名單</option>
-                        <option value="TODO">⏳ 尚未點選下保證出團</option>
-                        <option value="DONE">✅ 已點選下保證出團</option>
-                    </select>
+                <!-- 入口 A：🔥 手動下保證成團（人數未達衝團） -->
+                <div id="guarManualEntryBox" class="pt-3 border-t border-emerald-200/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 text-xs">
+                    <div class="font-black text-orange-950 flex items-center gap-1.5 whitespace-nowrap">
+                        <span>🔥 手動下保證成團（人數未達衝團）</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 max-w-3xl">
+                        <select id="guarUnmetSelect" onchange="onSelectGuarUnmetDropdown()" class="flex-1 bg-white border border-orange-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                            <option value="">-- 從目前未達標 S 系列團下拉選取 --</option>
+                        </select>
+                        <input type="text" id="guarManualCodeInput" onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitManualGuaranteeGroup(); }"
+                               placeholder="或直接輸入團體代碼（例如：STWNTO2E261210A）"
+                               class="flex-1 bg-white border border-orange-300 rounded-xl px-3 py-2 text-xs font-mono font-black uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <button type="button" onclick="submitManualGuaranteeGroup()"
+                                class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-2xs whitespace-nowrap transition">
+                            🔥 確認下保證成團
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -1568,6 +1590,7 @@
             vehicleMaster: [],
             leaderMaster: [],
             leaderUnavailableDates: {},
+            leaderForeignTourDates: {},
             lineInquiryTemplate: DEFAULT_LINE_INQUIRY_TEMPLATE,
             vehicleInquiryTemplate: DEFAULT_VEHICLE_INQUIRY_TEMPLATE,
             lastImportAt: "",
@@ -1923,17 +1946,31 @@
             const minPax = Number(matchedPd?.minPax) || 0;
             const confirmedPax = Number(group.confirmedPax) || 0;
             const isCancelled = Boolean(group.isCancelled) || String(group.statusText || "").includes("取消");
+            const isManualGuaranteed = Boolean(group.manualGuaranteed);
 
             if (isCancelled) {
-                return { isSSeries, isCancelled: true, isFormed: false, minPax, confirmedPax, controller, reasonLabel: "取消" };
+                return { isSSeries, isCancelled: true, isFormed: false, isManualGuaranteed, minPax, confirmedPax, controller, reasonLabel: "取消" };
             }
 
             if (!isSSeries) {
-                return { isSSeries: false, isCancelled: false, isFormed: true, minPax, confirmedPax, controller, reasonLabel: "非S開頭包團成團" };
+                return { isSSeries: false, isCancelled: false, isFormed: true, isManualGuaranteed: false, minPax, confirmedPax, controller, reasonLabel: "非S開頭包團成團" };
+            }
+
+            if (isManualGuaranteed) {
+                return {
+                    isSSeries: true,
+                    isCancelled: false,
+                    isFormed: true,
+                    isManualGuaranteed: true,
+                    minPax,
+                    confirmedPax,
+                    controller,
+                    reasonLabel: "手動衝團保證"
+                };
             }
 
             if (minPax <= 0) {
-                return { isSSeries: true, isCancelled: false, isFormed: false, minPax: 0, confirmedPax, controller, reasonLabel: "未設門檻" };
+                return { isSSeries: true, isCancelled: false, isFormed: false, isManualGuaranteed: false, minPax: 0, confirmedPax, controller, reasonLabel: "未設門檻" };
             }
 
             const isFormed = confirmedPax >= minPax;
@@ -1942,6 +1979,7 @@
                 isSSeries: true,
                 isCancelled: false,
                 isFormed,
+                isManualGuaranteed: false,
                 minPax,
                 confirmedPax,
                 controller,
@@ -2040,6 +2078,7 @@
                             vehicleMaster: Array.isArray(parsed.vehicleMaster) ? parsed.vehicleMaster : [],
                             leaderMaster: Array.isArray(parsed.leaderMaster) ? parsed.leaderMaster : [],
                             leaderUnavailableDates: (parsed.leaderUnavailableDates && typeof parsed.leaderUnavailableDates === 'object') ? parsed.leaderUnavailableDates : {},
+                            leaderForeignTourDates: (parsed.leaderForeignTourDates && typeof parsed.leaderForeignTourDates === 'object') ? parsed.leaderForeignTourDates : {},
                             lineInquiryTemplate: parsed.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             lastImportAt: parsed.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed)
@@ -2228,6 +2267,7 @@ async function initFirebaseSync() {
                             vehicleMaster: Array.isArray(d.vehicleMaster) ? d.vehicleMaster : [],
                             leaderMaster: Array.isArray(d.leaderMaster) ? d.leaderMaster : [],
                             leaderUnavailableDates: (d.leaderUnavailableDates && typeof d.leaderUnavailableDates === 'object') ? d.leaderUnavailableDates : {},
+                            leaderForeignTourDates: (d.leaderForeignTourDates && typeof d.leaderForeignTourDates === 'object') ? d.leaderForeignTourDates : {},
                             lineInquiryTemplate: d.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             lastImportAt: d.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed)
@@ -2521,6 +2561,9 @@ async function initFirebaseSync() {
                         memoLogs: Array.isArray(prev?.memoLogs) ? prev.memoLogs : [],
                         auditSteps: (prev?.auditSteps && typeof prev.auditSteps === "object") ? prev.auditSteps : {},
                         isCancelled: Boolean(prev?.isCancelled),
+                        manualGuaranteed: Boolean(prev?.manualGuaranteed),
+                        manualGuaranteedBy: prev?.manualGuaranteedBy || "",
+                        manualGuaranteedAt: prev?.manualGuaranteedAt || "",
                         guaranteedDone: Boolean(prev?.guaranteedDone),
                         guaranteedDoneBy: prev?.guaranteedDoneBy || "",
                         guaranteedDoneAt: prev?.guaranteedDoneAt || ""
@@ -3594,6 +3637,8 @@ async function initFirebaseSync() {
                 let formationBadge = "";
                 if (f.isCancelled) {
                     formationBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[11px] whitespace-nowrap">❌ 取消</span>`;
+                } else if (f.isManualGuaranteed) {
+                    formationBadge = `<span title="確認 ${f.confirmedPax} 人${f.minPax > 0 ? ` / 門檻 ${f.minPax} 人` : ""}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-orange-100 text-orange-950 border border-orange-300 font-black text-[11px] whitespace-nowrap">🎉 成團（手動衝團保證）</span>`;
                 } else if (f.isFormed) {
                     formationBadge = `<span title="${escapeHtml(f.reasonLabel)}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-[11px] whitespace-nowrap">🎉 成團</span>`;
                 } else if (f.reasonLabel === "未設門檻") {
@@ -4449,9 +4494,94 @@ async function initFirebaseSync() {
             });
         }
 
+        window.onSelectGuarUnmetDropdown = function() {
+            const sel = document.getElementById("guarUnmetSelect");
+            const inp = document.getElementById("guarManualCodeInput");
+            if (sel && inp && sel.value) {
+                inp.value = sel.value;
+            }
+        };
+
+        window.submitManualGuaranteeGroup = function() {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法執行手動下保證成團！");
+                return;
+            }
+            const inp = document.getElementById("guarManualCodeInput");
+            const sel = document.getElementById("guarUnmetSelect");
+            const rawCode = (inp?.value || sel?.value || "").trim().toUpperCase();
+            if (!rawCode) {
+                showToast("請輸入團體代碼或從下拉選單選擇未達標 S 系列團！");
+                inp?.focus();
+                return;
+            }
+
+            const g = (dispatchState.groups || []).find(item => String(item.groupCode || "").trim().toUpperCase() === rawCode);
+            if (!g) {
+                showToast(`❌ 團控表找不到團體代碼「${rawCode}」，請確認是否已匯入報表！`);
+                return;
+            }
+            if (!rawCode.startsWith("S")) {
+                showToast(`⚠️ 團體代碼「${rawCode}」非 S 開頭系列團，已自動視為成團。`);
+                return;
+            }
+            if (g.isCancelled) {
+                showToast(`❌ 「${rawCode}」已取消出團，無法下保證成團。`);
+                return;
+            }
+
+            const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
+            const nowStr = formatNowStr();
+            g.manualGuaranteed = true;
+            g.manualGuaranteedBy = operatorName;
+            g.manualGuaranteedAt = nowStr;
+            if (!Array.isArray(g.memoLogs)) g.memoLogs = [];
+            g.memoLogs.push({
+                id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                category: "手動保證成團",
+                content: `🔥 已執行「手動下保證成團」（確認 ${Number(g.confirmedPax || 0)} 人），判定為成團並列入保證成團頁面`,
+                operator: operatorName,
+                createdAt: nowStr
+            });
+
+            if (inp) inp.value = "";
+            if (sel) sel.value = "";
+            renderAll();
+            showToast(`🔥 已將【${g.groupCode}】設為「🎉 成團（手動衝團保證）」並同步至保證成團頁面與統計！`);
+            persistDispatchState();
+        };
+
+        window.cancelManualGuaranteeGroup = function(groupCode) {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法取消手動保證成團！");
+                return;
+            }
+            const g = (dispatchState.groups || []).find(item => String(item.groupCode || "").trim().toUpperCase() === String(groupCode || "").trim().toUpperCase());
+            if (!g || !g.manualGuaranteed) return;
+
+            const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
+            const nowStr = formatNowStr();
+            g.manualGuaranteed = false;
+            g.manualGuaranteedBy = "";
+            g.manualGuaranteedAt = "";
+            if (!Array.isArray(g.memoLogs)) g.memoLogs = [];
+            g.memoLogs.push({
+                id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                category: "取消手動保證",
+                content: `↩ 已取消「手動衝團保證」，恢復依實際確認人數與成團門檻判定`,
+                operator: operatorName,
+                createdAt: nowStr
+            });
+
+            renderAll();
+            showToast(`↩ 已取消【${g.groupCode}】手動保證成團，恢復依實際人數判定。`);
+            persistDispatchState();
+        };
+
         window.renderGuaranteedPage = function() {
             const tbody = document.getElementById("guaranteedTbody");
             const actionColHdr = document.getElementById("guarActionColHeader");
+            const manualBox = document.getElementById("guarManualEntryBox");
             if (!tbody) return;
             const filterVal = document.getElementById("guarFilterSelect")?.value || "ALL";
             const readOnlyOp = isOpUser();
@@ -4459,8 +4589,36 @@ async function initFirebaseSync() {
                 if (readOnlyOp) actionColHdr.classList.add("hidden");
                 else actionColHdr.classList.remove("hidden");
             }
+            if (manualBox) {
+                if (readOnlyOp) manualBox.classList.add("hidden");
+                else manualBox.classList.remove("hidden");
+            }
+
+            // 填入目前尚未達標且未手動保證的 S 系列有效團下拉選單
+            const unmetSelect = document.getElementById("guarUnmetSelect");
+            if (unmetSelect && !readOnlyOp) {
+                const prevVal = unmetSelect.value;
+                const unmetGroups = (dispatchState.groups || []).filter(g => {
+                    const code = String(g.groupCode || "").trim().toUpperCase();
+                    if (!code.startsWith("S") || g.isCancelled || isGroupExpired(g) || g.manualGuaranteed) return false;
+                    const pd = findMatchedProductData(code);
+                    const minPax = Number(pd?.minPax) || 0;
+                    const confPax = Number(g.confirmedPax) || 0;
+                    return minPax <= 0 || confPax < minPax;
+                });
+                unmetSelect.innerHTML = `<option value="">-- 從目前未達標 S 系列團下拉選取（${unmetGroups.length} 團）--</option>` +
+                    unmetGroups.map(g => {
+                        const pd = findMatchedProductData(g.groupCode);
+                        const minPax = Number(pd?.minPax) || 0;
+                        const confPax = Number(g.confirmedPax) || 0;
+                        const doorText = minPax > 0 ? `確認${confPax}/門檻${minPax}` : `確認${confPax}/未設門檻`;
+                        return `<option value="${escapeHtml(g.groupCode)}">${escapeHtml(g.departureDate || "")}｜${escapeHtml(g.groupCode)}｜${escapeHtml(g.tourName)}（${doorText}）</option>`;
+                    }).join("");
+                unmetSelect.value = prevVal;
+            }
 
             let list = getGuaranteedSSeriesGroups();
+            if (filterVal === "MANUAL") list = list.filter(g => Boolean(g.manualGuaranteed));
             if (filterVal === "TODO") list = list.filter(g => !g.guaranteedDone);
             if (filterVal === "DONE") list = list.filter(g => Boolean(g.guaranteedDone));
 
@@ -4475,14 +4633,31 @@ async function initFirebaseSync() {
                     ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-[11px] whitespace-nowrap"><i class="fa-solid fa-circle-check text-emerald-600"></i>已執行 (${escapeHtml(g.guaranteedDoneBy)} ${escapeHtml(g.guaranteedDoneAt)})</span>`
                     : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] whitespace-nowrap"><i class="fa-solid fa-clock text-amber-600"></i>待下保證出團</span>`;
 
+                const cancelManualBtnHtml = (!readOnlyOp && f.isManualGuaranteed)
+                    ? `<button type="button" onclick="cancelManualGuaranteeGroup('${escapeHtml(g.groupCode)}')"
+                               title="取消手動保證成團，恢復依實際人數判定"
+                               class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-[10px] font-black whitespace-nowrap transition">
+                           ↩ 取消手動保證
+                       </button>`
+                    : "";
+
                 const actionCell = readOnlyOp ? "" : `
                     <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                        <button type="button" onclick="triggerGuaranteeSystemAction('${escapeHtml(g.groupCode)}')"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap ${g.guaranteedDone ? "bg-slate-800 hover:bg-slate-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"} transition">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                            <span>前往系統下保證出團</span>
-                        </button>
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            ${cancelManualBtnHtml}
+                            <button type="button" onclick="triggerGuaranteeSystemAction('${escapeHtml(g.groupCode)}')"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap ${g.guaranteedDone ? "bg-slate-800 hover:bg-slate-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"} transition">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                <span>前往系統下保證出團</span>
+                            </button>
+                        </div>
                     </td>`;
+
+                const paxThresholdHtml = f.isManualGuaranteed
+                    ? `<div class="inline-flex flex-col items-center gap-1">
+                           <span class="inline-block px-2.5 py-1 rounded-full bg-orange-100 text-orange-950 border border-orange-300 font-black text-[11px] whitespace-nowrap">🔥 手動衝團保證（確認 ${f.confirmedPax} 人${f.minPax > 0 ? `／門檻 ${f.minPax} 人` : ""}）</span>
+                       </div>`
+                    : `<span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black whitespace-nowrap">確認 ${f.confirmedPax} 人 / 門檻 ${f.minPax} 人</span>`;
 
                 return `
                 <tr class="hover:bg-emerald-50/30 align-middle transition">
@@ -4499,9 +4674,7 @@ async function initFirebaseSync() {
                         })()}
                         ${escapeHtml(g.tourName)}
                     </td>
-                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                        <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black whitespace-nowrap">確認 ${f.confirmedPax} 人 / 門檻 ${f.minPax} 人</span>
-                    </td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">${paxThresholdHtml}</td>
                     <td class="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">${escapeHtml(f.controller)}</td>
                     <td class="py-3.5 px-4 whitespace-nowrap">${statusBadge}</td>
                     ${actionCell}
@@ -5337,16 +5510,79 @@ async function initFirebaseSync() {
             return 4;
         }
 
-function getLeaderUnavailableSet(leaderRecord) {
+function getLeaderForeignTourInfo(leaderRecord, ymd) {
+            const fmap = dispatchState.leaderForeignTourDates || {};
+            const keys = [leaderRecord?.id, leaderRecord?.idCard, leaderRecord?.idNumber, leaderRecord?.name].filter(Boolean);
+            for (const k of keys) {
+                const obj = fmap[k];
+                if (obj && typeof obj === "object" && obj[ymd]) {
+                    return obj[ymd];
+                }
+            }
+            return null;
+        }
+
+        function getLeaderUnavailableSet(leaderRecord) {
             const map = dispatchState.leaderUnavailableDates || {};
+            const fmap = dispatchState.leaderForeignTourDates || {};
             const keys = [leaderRecord?.id, leaderRecord?.idCard, leaderRecord?.idNumber, leaderRecord?.name].filter(Boolean);
             const set = new Set();
             keys.forEach(k => {
                 const arr = map[k];
                 if (Array.isArray(arr)) arr.forEach(d => { if (d) set.add(String(d).slice(0, 10)); });
+                const fObj = fmap[k];
+                if (fObj && typeof fObj === "object") {
+                    Object.keys(fObj).forEach(d => { if (d && fObj[d]) set.add(String(d).slice(0, 10)); });
+                }
             });
             return set;
         }
+
+        window.toggleForeignTourMarkInCalendar = function(leaderId, ymd) {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法標記國外團！");
+                return;
+            }
+            const lm = (dispatchState.leaderMaster || []).find(l => l.id === leaderId);
+            if (!lm) return;
+
+            if (!dispatchState.leaderForeignTourDates || typeof dispatchState.leaderForeignTourDates !== "object") {
+                dispatchState.leaderForeignTourDates = {};
+            }
+            const primaryKey = lm.id || lm.idNumber || lm.name;
+            const keys = [lm.id, lm.idCard, lm.idNumber, lm.name].filter(Boolean);
+            const existingInfo = getLeaderForeignTourInfo(lm, ymd);
+            const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "團控";
+            const nowStr = formatNowStr();
+
+            if (existingInfo) {
+                keys.forEach(k => {
+                    if (dispatchState.leaderForeignTourDates[k] && dispatchState.leaderForeignTourDates[k][ymd]) {
+                        delete dispatchState.leaderForeignTourDates[k][ymd];
+                    }
+                });
+                renderAll();
+                showToast(`↩ 已解除【${lm.name}】${ymd} 的「✈️ 國外團」鎖定標記`);
+                persistDispatchState();
+                return;
+            }
+
+            const noteInput = window.prompt(`請輸入【${lm.name}】${ymd} 國外團簡短備註（可留空，例如：日本5日、歐洲線）：`, "");
+            if (noteInput === null) return;
+
+            if (!dispatchState.leaderForeignTourDates[primaryKey] || typeof dispatchState.leaderForeignTourDates[primaryKey] !== "object") {
+                dispatchState.leaderForeignTourDates[primaryKey] = {};
+            }
+            dispatchState.leaderForeignTourDates[primaryKey][ymd] = {
+                note: String(noteInput || "").trim(),
+                markedBy: operatorName,
+                markedAt: nowStr
+            };
+
+            renderAll();
+            showToast(`✈️ 已將【${lm.name}】${ymd} 標記為「國外團」並鎖定領隊端！`);
+            persistDispatchState();
+        };
 
         function getLeaderAssignmentsOnDate(leaderRecord, ymd) {
             const cleanName = String(leaderRecord?.name || "").replace(/[\s\u3000]/g, "");
@@ -5419,16 +5655,19 @@ function getLeaderUnavailableSet(leaderRecord) {
 
                 let freeCnt = 0;
                 let xCnt = 0;
+                let foreignCnt = 0;
                 let confCnt = 0;
                 let inqCnt = 0;
 
                 targetLeaders.forEach(l => {
                     const { confirmed, inquiries } = getLeaderAssignmentsOnDate(l, ymd);
+                    const fInfo = getLeaderForeignTourInfo(l, ymd);
                     const unavailSet = getLeaderUnavailableSet(l);
                     const hasX = unavailSet.has(ymd);
                     if (confirmed.length > 0) confCnt++;
                     if (inquiries.length > 0) inqCnt++;
-                    if (hasX) xCnt++;
+                    if (fInfo) foreignCnt++;
+                    else if (hasX) xCnt++;
                     if (!hasX && confirmed.length === 0 && inquiries.length === 0) freeCnt++;
                 });
 
@@ -5446,6 +5685,7 @@ function getLeaderUnavailableSet(leaderRecord) {
                     <div class="space-y-0.5 text-[10px] font-bold mt-1">
                         ${confCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 truncate">✅ 已派 ${confCnt}</div>` : ""}
                         ${inqCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 truncate">⏳ 徵詢 ${inqCnt}</div>` : ""}
+                        ${foreignCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 truncate">✈️ 國外團 ${foreignCnt}</div>` : ""}
                         ${xCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 truncate">❌ 畫X ${xCnt}</div>` : ""}
                     </div>
                 </button>`);
@@ -5553,13 +5793,16 @@ function getLeaderUnavailableSet(leaderRecord) {
             let freeCount = 0;
             const rowsHtml = leaders.map(l => {
                 const { confirmed, inquiries } = getLeaderAssignmentsOnDate(l, dcSelectedYmd);
+                const fInfo = getLeaderForeignTourInfo(l, dcSelectedYmd);
                 const unavailSet = getLeaderUnavailableSet(l);
                 const hasX = unavailSet.has(dcSelectedYmd);
                 const isFree = !hasX && confirmed.length === 0 && inquiries.length === 0;
                 if (isFree) freeCount++;
 
                 let statusChip = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-[10px]">🟢 有空可派</span>`;
-                if (hasX) {
+                if (fInfo) {
+                    statusChip = `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300 font-black text-[10px]">✈️ 國外團（已鎖定）</span>`;
+                } else if (hasX) {
                     statusChip = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-black text-[10px]">❌ 本日畫 X</span>`;
                 } else if (confirmed.length > 0) {
                     statusChip = `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-black text-[10px]">✅ 已同意派團</span>`;
@@ -5568,8 +5811,18 @@ function getLeaderUnavailableSet(leaderRecord) {
                 }
 
                 const detailLines = [];
+                if (fInfo) {
+                    detailLines.push(`<div class="text-sky-900 font-bold truncate">✈️ 國外團${fInfo.note ? `：${escapeHtml(fInfo.note)}` : "（領隊端已鎖定）"}</div>`);
+                }
                 confirmed.forEach(c => detailLines.push(`<div class="text-purple-900 font-bold truncate">✅ 已接：${escapeHtml(c.group.groupCode)} ${escapeHtml(c.group.tourName)}</div>`));
                 inquiries.forEach(q => detailLines.push(`<div class="text-orange-900 font-bold truncate">⏳ 徵詢中：${escapeHtml(q.group.groupCode)} ${escapeHtml(q.group.tourName)}</div>`));
+
+                const foreignBtnHtml = (!isOpUser() && (hasX || fInfo))
+                    ? `<button type="button" onclick="toggleForeignTourMarkInCalendar('${escapeHtml(l.id)}', '${escapeHtml(dcSelectedYmd)}')"
+                               class="px-2 py-0.5 rounded-lg border text-[10px] font-black transition ${fInfo ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300" : "bg-sky-50 hover:bg-sky-100 text-sky-900 border-sky-300"}">
+                           ${fInfo ? "↩ 解除國外團" : "✈️ 標記國外團"}
+                       </button>`
+                    : "";
 
                 const canAssign = targetGroup && !hasX;
                 const actionButtonsHtml = targetGroup
@@ -5589,7 +5842,7 @@ function getLeaderUnavailableSet(leaderRecord) {
                 <div class="p-2.5 rounded-xl border ${isFree ? "bg-emerald-50/30 border-emerald-200" : hasX ? "bg-rose-50/30 border-rose-200" : "bg-slate-50 border-slate-200"} space-y-1">
                     <div class="flex items-center justify-between gap-2">
                         <div class="font-black text-slate-900">🚩 ${escapeHtml(l.name)}${l.nickname ? `（${escapeHtml(l.nickname)}）` : ""} <span class="text-[10px] text-slate-500">${escapeHtml(l.currentLevel || "C")}級</span></div>
-                        ${statusChip}
+                        <div class="flex items-center gap-1">${foreignBtnHtml}${statusChip}</div>
                     </div>
                     ${detailLines.length > 0 ? `<div class="space-y-0.5 text-[11px]">${detailLines.join("")}</div>` : ""}
                     ${actionButtonsHtml}
