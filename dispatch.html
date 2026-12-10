@@ -2049,18 +2049,31 @@
             } catch (e) {}
         }
 
-        async function persistDispatchState() {
+        let pendingCloudWriteUntil = 0;
+        let cloudSaveDebounceTimer = null;
+
+        function persistDispatchState() {
             saveLocalCache();
-            if (isCloudConnected && dispatchDocRef) {
-                try {
-                    await setDoc(dispatchDocRef, {
-                        ...dispatchState,
-                        updatedAt: new Date().toISOString()
-                    });
-                } catch (err) {
-                    console.error("Dispatch Firestore save error:", err);
-                }
-            }
+            pendingCloudWriteUntil = Date.now() + 2500;
+            if (!isCloudConnected || !dispatchDocRef) return Promise.resolve();
+
+            updateSyncBadge("syncing", "☁️ 背景同步中...");
+            clearTimeout(cloudSaveDebounceTimer);
+            return new Promise((resolve) => {
+                cloudSaveDebounceTimer = setTimeout(async () => {
+                    try {
+                        await setDoc(dispatchDocRef, {
+                            ...dispatchState,
+                            updatedAt: new Date().toISOString()
+                        });
+                        updateSyncBadge("online", "☁️ 雲端即時同步中");
+                    } catch (err) {
+                        console.error("Dispatch Firestore save error:", err);
+                        updateSyncBadge("error", "同步失敗（已暫存本機）");
+                    }
+                    resolve();
+                }, 120);
+            });
         }
 
                 let hasProcessedVehicleDirectConfirm = false;
@@ -2189,6 +2202,9 @@ async function initFirebaseSync() {
                 onSnapshot(dispatchDocRef, async (docSnap) => {
                     isCloudConnected = true;
                     await processVehicleDirectConfirmIfPresent();
+                    if (Date.now() < pendingCloudWriteUntil && !docSnap.metadata.hasPendingWrites) {
+                        return;
+                    }
                     updateSyncBadge("online", "☁️ 雲端即時同步中");
                     if (docSnap.exists()) {
                         const d = docSnap.data();
@@ -2532,10 +2548,10 @@ async function initFirebaseSync() {
             );
             dispatchState.lastImportAt = formatNowStr();
 
-            await persistDispatchState();
             closeDualImportModal();
             renderAll();
             showToast(`✅ 雙報表合併匯入完成！新增 ${addedCount} 團、更新 ${updatedCount} 團。`);
+            persistDispatchState();
         };
 
         // ==========================================
@@ -2680,13 +2696,13 @@ async function initFirebaseSync() {
                 createdAt: nowStr
             });
 
-            await persistDispatchState();
             renderAll();
             const nowAllLocked = isGroupAuditAllLocked(g);
             showToast(nowAllLocked
                 ? `🎉【${g.groupCode}】全部 ${dynamicSteps.length} 步已完成並經卡卡簽核鎖定！`
                 : `${prevDone ? "已取消" : "✅ 已完成"}【${g.groupCode}】${stepMeta.fullLabel}`
             );
+            persistDispatchState();
         };
 
         window.onQuickActionGroupCodeChange = function() {
@@ -3124,13 +3140,13 @@ async function initFirebaseSync() {
                     createdAt: nowStr
                 });
 
-                await persistDispatchState();
                 closeQuickActionModal();
                 renderAll();
                 showToast(`✅ 已更新【${group.groupCode}】車輛狀態並寫入備註資訊！`);
                 if (firstVehicleInquirySlotToCopy !== null) {
                     copyVehicleInquiryLineText(group.groupCode, firstVehicleInquirySlotToCopy, true);
                 }
+                persistDispatchState();
                 return;
             } else if (actionType === "LEADER") {
                 const confirmedSlots = Array.isArray(group.leaders) ? [...group.leaders] : [];
@@ -3205,20 +3221,20 @@ async function initFirebaseSync() {
                     createdAt: nowStr
                 });
 
-                await persistDispatchState();
                 closeQuickActionModal();
                 renderAll();
                 showToast(`✅ 已更新【${group.groupCode}】領隊狀態並寫入備註資訊！`);
                 if (firstInquirySlotToCopy !== null) {
                     copyLeaderInquiryLineText(group.groupCode, firstInquirySlotToCopy, true);
                 }
+                persistDispatchState();
                 return;
             }
 
-            await persistDispatchState();
             closeQuickActionModal();
             renderAll();
             showToast(`✅ 已更新【${group.groupCode}】狀態並寫入備註資訊！`);
+            persistDispatchState();
         };
 
         window.openGroupMemoModal = function(groupCode) {
@@ -3284,10 +3300,10 @@ async function initFirebaseSync() {
                 }
             }
 
-            await persistDispatchState();
             openGroupMemoModal(groupCode);
             renderAll();
             showToast("🗑️ 已刪除該筆備註紀錄！");
+            persistDispatchState();
         };
 
         window.closeGroupMemoModal = function() {
@@ -4327,9 +4343,9 @@ async function initFirebaseSync() {
                 return;
             }
             item.category = nextCat;
-            await persistDispatchState();
             renderAll();
             showToast(nextCat ? `已更新【${item.code}】團型為「${nextCat}」！` : `已清除【${item.code}】團型設定。`);
+            persistDispatchState();
         };
 
         let pendingLocalMinPaxByCode = new Map();
@@ -4348,8 +4364,8 @@ async function initFirebaseSync() {
                 pendingLocalMinPaxByCode.set(normCode, { minPax: parsedNum, expiresAt: Date.now() + 8000 });
             }
             renderAll();
-            await persistDispatchState();
             showToast(item.minPax > 0 ? `已更新【${item.code}】成團門檻為 ${item.minPax} 人！` : `已將【${item.code}】重設為 0 人（未設門檻）。`);
+            persistDispatchState();
         };
 
         window.updateProductDataController = async function(id, ctrl) {
@@ -4357,17 +4373,17 @@ async function initFirebaseSync() {
             const item = (dispatchState.productData || []).find(p => p.id === id);
             if (!item) return;
             item.controller = ctrl;
-            await persistDispatchState();
             renderAll();
             showToast(`已更新【${item.code}】負責團控為 ${ctrl}`);
+            persistDispatchState();
         };
 
         window.deleteProductDataItem = async function(id) {
             if (!isManagerUser()) return;
             dispatchState.productData = (dispatchState.productData || []).filter(p => p.id !== id);
-            await persistDispatchState();
             renderAll();
             showToast("已移除該筆產品 DATA。");
+            persistDispatchState();
         };
 
         window.openAddManualProductDataModal = function() {
@@ -4417,10 +4433,10 @@ async function initFirebaseSync() {
                     source: "手動補建"
                 });
             }
-            await persistDispatchState();
             closeAddManualProductDataModal();
             renderAll();
             showToast(`✅ 已儲存產品 DATA【${code}】至最上方！`);
+            persistDispatchState();
         };
 
         // ==========================================
@@ -4525,8 +4541,8 @@ async function initFirebaseSync() {
                 createdAt: nowStr
             });
 
-            await persistDispatchState();
             renderAll();
+            persistDispatchState();
 
             if (!popupWin || popupWin.closed || typeof popupWin.closed === "undefined") {
                 showToast("⚠️ 瀏覽器可能已阻擋彈窗，請允許此網站開啟彈出視窗或手動開啟連結。");
@@ -4738,9 +4754,9 @@ async function initFirebaseSync() {
                 companyName
             });
             document.getElementById("vmCompanyInput").value = "";
-            await persistDispatchState();
             renderAll();
             showToast(`✅ 已新增車行【${companyName}】！`);
+            persistDispatchState();
         };
 
         window.openEditVehicleMasterModal = function(id) {
@@ -4763,9 +4779,9 @@ async function initFirebaseSync() {
             const vm = (dispatchState.vehicleMaster || []).find(item => item.id === id);
             if (vm) {
                 vm.companyName = companyName;
-                await persistDispatchState();
                 renderAll();
                 showToast(`✅ 已更新車行【${companyName}】！`);
+                persistDispatchState();
             }
             closeEditVehicleMasterModal();
         };
@@ -4773,9 +4789,9 @@ async function initFirebaseSync() {
         window.deleteVehicleMaster = async function(id) {
             if (isOpUser()) return;
             dispatchState.vehicleMaster = (dispatchState.vehicleMaster || []).filter(v => v.id !== id);
-            await persistDispatchState();
             renderAll();
             showToast("已刪除該筆車行 DATA。");
+            persistDispatchState();
         };
 
         function parseDelimitedList(rawStr) {
@@ -4858,9 +4874,9 @@ async function initFirebaseSync() {
             const stabEl = document.getElementById("lmStabilityInput");
             if (stabEl) stabEl.value = "出團穩定無重大疏失";
 
-            await persistDispatchState();
             renderAll();
             showToast(`✅ 已新增領隊檔案【${name}】並同步至 2027 領隊系統！`);
+            persistDispatchState();
         };
 
         window.toggleLeaderAccessEnabled = async function(id) {
@@ -4868,9 +4884,9 @@ async function initFirebaseSync() {
             const lm = (dispatchState.leaderMaster || []).find(item => item.id === id);
             if (!lm) return;
             lm.accessEnabled = !(lm.accessEnabled !== false);
-            await persistDispatchState();
             renderAll();
             showToast(lm.accessEnabled ? `✅ 已啟用【${lm.name}】領隊系統登入權限！` : `⛔ 已停用【${lm.name}】領隊系統登入權限！`);
+            persistDispatchState();
         };
 
         window.openEditLeaderMasterModal = function(id) {
@@ -4942,18 +4958,18 @@ async function initFirebaseSync() {
             lm.note = note;
             lm.statusNote = note;
 
-            await persistDispatchState();
             closeEditLeaderMasterModal();
             renderAll();
             showToast(`✅ 已更新【${name}】領隊檔案並同步至 2027 領隊系統！`);
+            persistDispatchState();
         };
 
         window.deleteLeaderMaster = async function(id) {
             if (isOpUser()) return;
             dispatchState.leaderMaster = (dispatchState.leaderMaster || []).filter(l => l.id !== id);
-            await persistDispatchState();
             renderAll();
             showToast("已刪除該筆領隊檔案 DATA。");
+            persistDispatchState();
         };
 
         // ==========================================
@@ -5099,9 +5115,9 @@ async function initFirebaseSync() {
                     }
                 }
 
-                await persistDispatchState();
                 renderAll();
                 showToast(`✅ 領隊檔案匯入完成！新增 ${added} 筆、更新 ${updated} 筆，已同步至 2027 領隊系統！`);
+                persistDispatchState();
             } catch (err) {
                 console.error("匯入領隊資料失敗:", err);
                 showToast("❌ 匯入領隊檔案失敗，請確認檔案格式為 Excel (.xlsx/.xls) 或 CSV。");
@@ -5165,9 +5181,9 @@ async function initFirebaseSync() {
             const ta = document.getElementById("lineTemplateEditorTextarea");
             const val = (ta?.value || "").trim();
             dispatchState.lineInquiryTemplate = val || DEFAULT_LINE_INQUIRY_TEMPLATE;
-            await persistDispatchState();
             closeLineTemplateModal();
             showToast("✅ 已儲存自訂 LINE 派團徵詢公版並同步至雲端！");
+            persistDispatchState();
         };
 
         function buildGuideConfirmDirectUrl(groupCode, slotIdx, inqObj) {
@@ -5633,9 +5649,9 @@ function getLeaderUnavailableSet(leaderRecord) {
                     operator: operatorName,
                     createdAt: nowStr
                 });
-                await persistDispatchState();
                 renderAll();
                 copyLeaderInquiryLineText(group.groupCode, targetSlot, true);
+                persistDispatchState();
             } else {
                 group.leaders[targetSlot] = displayVal;
                 group.leaderInquiries[targetSlot] = null;
@@ -5646,9 +5662,9 @@ function getLeaderUnavailableSet(leaderRecord) {
                     operator: operatorName,
                     createdAt: nowStr
                 });
-                await persistDispatchState();
                 renderAll();
                 showToast(`✅ 已將【${group.groupCode}】第 ${targetSlot + 1} 車派定給 ${lm.name}！`);
+                persistDispatchState();
             }
         };
 
@@ -5682,11 +5698,11 @@ function getLeaderUnavailableSet(leaderRecord) {
                     : "尚未匯入報表（請點擊「每日雙檔案匯入」）";
             }
 
-            renderControlBoard();
-            renderProductDataPage();
-            renderGuaranteedPage();
-            renderMasterDataPage();
-            renderDispatchCalendarPage();
+            if (activeTab === "CONTROL_BOARD") renderControlBoard();
+            else if (activeTab === "PRODUCT_DATA") renderProductDataPage();
+            else if (activeTab === "GUARANTEED") renderGuaranteedPage();
+            else if (activeTab === "MASTER_DATA") renderMasterDataPage();
+            else if (activeTab === "DISPATCH_CALENDAR") renderDispatchCalendarPage();
         }
 
         window.exportDispatchBackupJSON = function() {
@@ -5743,10 +5759,10 @@ function getLeaderUnavailableSet(leaderRecord) {
                 dispatchState.leaderMaster = [];
             }
 
-            await persistDispatchState();
             closeResetAllDataModal();
             renderAll();
             showToast("🧹 已清空所選測試資料並同步至雲端，現在可以重新匯入正式資料！");
+            persistDispatchState();
         };
 
         async function bootstrap() {
