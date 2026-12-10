@@ -3139,10 +3139,17 @@ async function initFirebaseSync() {
                 let firstVehicleInquirySlotToCopy = null;
 
                 for (let i = 0; i < vCount; i++) {
+                    const prevVehicleAssigned = String(confirmedSlots[i] || "").trim();
                     const noVChecked = Boolean(document.getElementById(`qaNoVehicleCheck_${i}`)?.checked);
                     const val = noVChecked ? "不派車" : (document.getElementById(`qaDispatchSlot_${i}`)?.value || "").trim();
                     const schedVal = noVChecked ? "" : (document.getElementById(`qaVehicleSchedule_${i}`)?.value || "").trim();
                     const mode = noVChecked ? "CONFIRMED" : (document.querySelector(`input[name="qaVehicleMode_${i}"]:checked`)?.value || "CONFIRMED");
+
+                    if (prevVehicleAssigned && val && val !== prevVehicleAssigned) {
+                        showToast(`⚠️ 第 ${i + 1} 車已派車（${prevVehicleAssigned}），不可直接重複派團覆蓋！請先清空取消後再重新派車。`);
+                        return;
+                    }
+
                     scheduleSlots[i] = schedVal;
 
                     if (!val) {
@@ -3203,6 +3210,7 @@ async function initFirebaseSync() {
                 let firstInquirySlotToCopy = null;
 
                 for (let i = 0; i < vCount; i++) {
+                    const prevLeaderAssigned = String(confirmedSlots[i] || "").trim();
                     const noLChecked = Boolean(document.getElementById(`qaNoLeaderCheck_${i}`)?.checked);
                     const val = noLChecked ? "不派領" : (document.getElementById(`qaDispatchSlot_${i}`)?.value || "").trim();
                     const roleVal = document.getElementById(`qaLeaderRole_${i}`)?.value || "LEAD";
@@ -3210,6 +3218,11 @@ async function initFirebaseSync() {
                     const mode = noLChecked ? "CONFIRMED" : (document.querySelector(`input[name="qaLeaderMode_${i}"]:checked`)?.value || "CONFIRMED");
                     const selEl = document.getElementById(`qaLeaderSelect_${i}`);
                     const optEl = selEl && selEl.selectedIndex > 0 ? selEl.options[selEl.selectedIndex] : null;
+
+                    if (prevLeaderAssigned && val && val !== prevLeaderAssigned) {
+                        showToast(`⚠️ 第 ${i + 1} 位已派領隊（${prevLeaderAssigned}），不可直接重複派團覆蓋！請先取消後再重新派領隊。`);
+                        return;
+                    }
 
                     if (!val) {
                         confirmedSlots[i] = "";
@@ -5817,7 +5830,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 confirmed.forEach(c => detailLines.push(`<div class="text-purple-900 font-bold truncate">✅ 已接：${escapeHtml(c.group.groupCode)} ${escapeHtml(c.group.tourName)}</div>`));
                 inquiries.forEach(q => detailLines.push(`<div class="text-orange-900 font-bold truncate">⏳ 徵詢中：${escapeHtml(q.group.groupCode)} ${escapeHtml(q.group.tourName)}</div>`));
 
-                const foreignBtnHtml = (!isOpUser() && (hasX || fInfo))
+                const foreignBtnHtml = (!isOpUser() && (confirmed.length === 0 && inquiries.length === 0))
                     ? `<button type="button" onclick="toggleForeignTourMarkInCalendar('${escapeHtml(l.id)}', '${escapeHtml(dcSelectedYmd)}')"
                                class="px-2 py-0.5 rounded-lg border text-[10px] font-black transition ${fInfo ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300" : "bg-sky-50 hover:bg-sky-100 text-sky-900 border-sky-300"}">
                            ${fInfo ? "↩ 解除國外團" : "✈️ 標記國外團"}
@@ -5906,6 +5919,10 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 copyLeaderInquiryLineText(group.groupCode, targetSlot, true);
                 persistDispatchState();
             } else {
+                if (String(group.leaders[targetSlot] || "").trim()) {
+                    showToast(`⚠️【${group.groupCode}】第 ${targetSlot + 1} 車已派定領隊（${group.leaders[targetSlot]}），不可重複覆蓋！請先取消後再重新派定。`);
+                    return;
+                }
                 group.leaders[targetSlot] = displayVal;
                 group.leaderInquiries[targetSlot] = null;
                 group.memoLogs.push({
