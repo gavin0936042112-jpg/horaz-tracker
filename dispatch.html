@@ -252,6 +252,12 @@
                         <i class="fa-solid fa-flag text-purple-600"></i>
                         <span>🚩 領隊調度</span>
                     </button>
+
+                    <button type="button" onclick="openSurveyTemplateModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 transition shadow-2xs">
+                        <i class="fa-solid fa-pen-to-square text-rose-600"></i>
+                        <span>🌟 編輯意調表公版</span>
+                    </button>
                 </div>
 
                 <!-- OP 唯讀提示徽章 -->
@@ -385,7 +391,7 @@
 
                 <!-- 桌機版 26 欄寬表檢視（>= 768px 顯示） -->
                 <div class="hidden md:block table-scroll overflow-x-auto max-h-[650px] overflow-y-auto">
-                    <table class="w-full text-left border-collapse min-w-[2310px] text-xs">
+                    <table class="w-full text-left border-collapse min-w-[2410px] text-xs">
                         <thead class="sticky top-0 z-20 bg-slate-100 border-b border-slate-300 text-slate-700 font-bold whitespace-nowrap">
                             <tr>
                                 <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 border-r border-slate-200 w-[86px] min-w-[86px] max-w-[86px] text-center whitespace-nowrap">團控人員</th>
@@ -414,6 +420,7 @@
                                 <th class="py-3 px-3 w-28 whitespace-nowrap">團型</th>
                                 <th class="py-3 px-3 w-44 whitespace-nowrap">員工備註（點擊看全文）</th>
                                 <th class="py-3 px-3 w-24 text-center whitespace-nowrap">系統備註</th>
+                                <th class="py-3 px-3 w-24 text-center bg-rose-50/70 text-rose-900 whitespace-nowrap">意調表</th>
                             </tr>
                         </thead>
                         <tbody id="controlBoardTbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -1272,6 +1279,43 @@
     </div>
 
     <!-- ==========================================
+         自訂意見調查表公版編輯器 Modal（可自訂並同步雲端）
+    =========================================== -->
+    <div id="surveyTemplateModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                    <span class="text-lg">🌟</span>
+                    <span>自訂意見調查表公版（同步雲端）</span>
+                </h3>
+                <button type="button" onclick="closeSurveyTemplateModal()" class="text-slate-400 hover:text-slate-700">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-slate-500">可自由編輯下方公版文案，點擊變數標籤即可插入動態欄位；點選各團「🌟 意調表」時會自動代入該團出發日、團名與專屬問卷連結：</p>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="insertSurveyTplVar('{意調表連結}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 font-black">+ {意調表連結}</button>
+                <button type="button" onclick="insertSurveyTplVar('{出發日期}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {出發日期}</button>
+                <button type="button" onclick="insertSurveyTplVar('{團名}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {團名}</button>
+                <button type="button" onclick="insertSurveyTplVar('{團體代碼}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {團體代碼}</button>
+                <button type="button" onclick="insertSurveyTplVar('{負責團控}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {負責團控}</button>
+            </div>
+            <textarea id="surveyTemplateEditorTextarea" rows="12" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3.5 font-sans text-xs leading-relaxed"></textarea>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+                <button type="button" onclick="resetSurveyTemplateToDefault()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                    恢復預設公版
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeSurveyTemplateModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
+                    <button type="button" onclick="saveSurveyTemplateConfig()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow-xs">
+                        儲存公版（同步雲端）
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
          一鍵複製 LINE 派團徵詢訊息彈窗
     =========================================== -->
     <div id="lineCopyResultModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
@@ -1599,6 +1643,20 @@
 {徵詢備註行}👉 請直接點擊下方專屬連結即完成派車確認：
 {確認連結}`;
 
+        const DEFAULT_SURVEY_TEMPLATE = `@All 
+大家好，我是何時旅遊 國內產品部經理 楊凱翔（卡卡）。
+ 
+感謝這趟旅程有你們的參與，把寶貴的假期放心地交給我們。想聽聽大家回來後最真實的想法，問卷裡有提供匿名選項，大家可以毫無壓力地填寫。
+
+這趟旅程中哪個片刻最讓你難忘，或是有什麼小細節我們下次可以調整得更到位，都歡迎直接告訴我。你們的回饋，就是我們把下一趟旅行做得更棒的養分！
+
+
+🌟意見調查表連結
+{意調表連結}
+
+💓想看更多旅遊行程
+https://www.horaz.com/dm/`;
+
         let dispatchState = {
             groups: [],
             productData: [],
@@ -1608,6 +1666,7 @@
             leaderForeignTourDates: {},
             lineInquiryTemplate: DEFAULT_LINE_INQUIRY_TEMPLATE,
             vehicleInquiryTemplate: DEFAULT_VEHICLE_INQUIRY_TEMPLATE,
+            surveyTemplate: DEFAULT_SURVEY_TEMPLATE,
             lastImportAt: "",
             skipAutoGanttSeed: false
         };
@@ -2095,6 +2154,7 @@
                             leaderUnavailableDates: (parsed.leaderUnavailableDates && typeof parsed.leaderUnavailableDates === 'object') ? parsed.leaderUnavailableDates : {},
                             leaderForeignTourDates: (parsed.leaderForeignTourDates && typeof parsed.leaderForeignTourDates === 'object') ? parsed.leaderForeignTourDates : {},
                             lineInquiryTemplate: parsed.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
+                            surveyTemplate: parsed.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             lastImportAt: parsed.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed)
                         };
@@ -2284,6 +2344,7 @@ async function initFirebaseSync() {
                             leaderUnavailableDates: (d.leaderUnavailableDates && typeof d.leaderUnavailableDates === 'object') ? d.leaderUnavailableDates : {},
                             leaderForeignTourDates: (d.leaderForeignTourDates && typeof d.leaderForeignTourDates === 'object') ? d.leaderForeignTourDates : {},
                             lineInquiryTemplate: d.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
+                            surveyTemplate: d.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             lastImportAt: d.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed)
                         };
@@ -3645,7 +3706,7 @@ async function initFirebaseSync() {
 
             const mobileCardsEl = document.getElementById("controlBoardMobileCards");
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="26" class="py-14 text-center text-slate-400">目前篩選條件下沒有團體資料，請調整上方篩選或點擊「每日雙檔案匯入」。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="27" class="py-14 text-center text-slate-400">目前篩選條件下沒有團體資料，請調整上方篩選或點擊「每日雙檔案匯入」。</td></tr>`;
                 if (mobileCardsEl) {
                     mobileCardsEl.innerHTML = `<div class="py-12 text-center text-slate-400 text-xs">目前篩選條件下沒有團體資料，請調整上方篩選或匯入報表。</div>`;
                 }
@@ -3890,6 +3951,13 @@ async function initFirebaseSync() {
                     <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(g.tourType || "-")}</td>
                     <td class="py-2.5 px-3 whitespace-nowrap">${staffNoteCellHtml}</td>
                     <td class="py-2.5 px-3 text-center whitespace-nowrap">${memoCellHtml}</td>
+                    <td class="py-2.5 px-3 text-center bg-rose-50/20 whitespace-nowrap">
+                        <button type="button" onclick="copyFeedbackSurveyMessage('${escapeHtml(g.groupCode)}')"
+                                title="一鍵複製意見調查表公版訊息（自動帶入出發日與團名）"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 font-black text-[11px] whitespace-nowrap transition">
+                            <span>🌟 意調表</span>
+                        </button>
+                    </td>
                 </tr>`;
             }).join("");
 
@@ -3998,10 +4066,15 @@ async function initFirebaseSync() {
                         </div>
 
                         <div class="flex items-center justify-between gap-2 pt-1 text-[11px]">
-                            ${g.staffNote ? `<button type="button" onclick="openStaffNoteModal('${escapeHtml(g.groupCode)}')" class="text-brand-700 font-bold underline truncate max-w-[55%]">📝 員工備註</button>` : `<span></span>`}
-                            <button type="button" onclick="openGroupMemoModal('${escapeHtml(g.groupCode)}')" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 font-black">
-                                系統紀錄 (${logs.length})
-                            </button>
+                            ${g.staffNote ? `<button type="button" onclick="openStaffNoteModal('${escapeHtml(g.groupCode)}')" class="text-brand-700 font-bold underline truncate max-w-[42%]">📝 員工備註</button>` : `<span></span>`}
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="copyFeedbackSurveyMessage('${escapeHtml(g.groupCode)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-800 border border-rose-300 font-black">
+                                    🌟 意調表
+                                </button>
+                                <button type="button" onclick="openGroupMemoModal('${escapeHtml(g.groupCode)}')" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 font-black">
+                                    系統紀錄 (${logs.length})
+                                </button>
+                            </div>
                         </div>
 
                         ${actionBtnsHtml}
@@ -5615,6 +5688,68 @@ async function initFirebaseSync() {
                 if (box) box.value = renderedMsg;
                 document.getElementById("lineCopyResultModal").classList.remove("hidden");
             }
+        };
+
+        window.openSurveyTemplateModal = function() {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法編輯公版！");
+                return;
+            }
+            const ta = document.getElementById("surveyTemplateEditorTextarea");
+            if (ta) {
+                ta.value = dispatchState.surveyTemplate || DEFAULT_SURVEY_TEMPLATE;
+            }
+            document.getElementById("surveyTemplateModal").classList.remove("hidden");
+        };
+
+        window.closeSurveyTemplateModal = function() {
+            document.getElementById("surveyTemplateModal").classList.add("hidden");
+        };
+
+        window.insertSurveyTplVar = function(token) {
+            const ta = document.getElementById("surveyTemplateEditorTextarea");
+            if (!ta) return;
+            const start = ta.selectionStart || 0;
+            const end = ta.selectionEnd || 0;
+            ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+            ta.focus();
+            ta.selectionStart = ta.selectionEnd = start + token.length;
+        };
+
+        window.resetSurveyTemplateToDefault = function() {
+            const ta = document.getElementById("surveyTemplateEditorTextarea");
+            if (ta) ta.value = DEFAULT_SURVEY_TEMPLATE;
+            showToast("已恢復為預設意見調查表公版（請記得按儲存）");
+        };
+
+        window.saveSurveyTemplateConfig = async function() {
+            if (isOpUser()) return;
+            const ta = document.getElementById("surveyTemplateEditorTextarea");
+            const val = (ta?.value || "").trim();
+            dispatchState.surveyTemplate = val || DEFAULT_SURVEY_TEMPLATE;
+            closeSurveyTemplateModal();
+            showToast("✅ 已儲存自訂意見調查表公版並同步至雲端！");
+            persistDispatchState();
+        };
+
+        window.copyFeedbackSurveyMessage = function(groupCode) {
+            const group = (dispatchState.groups || []).find(g => g.groupCode === groupCode);
+            if (!group) return;
+            const f = evaluateGroupFormation(group);
+            const rawDate = String(group.departureDate || "").trim();
+            const rawTour = String(group.tourName || "").trim();
+            const depDateEnc = encodeURIComponent(rawDate);
+            const tourNameEnc = encodeURIComponent(rawTour);
+            const surveyUrl = `https://script.google.com/macros/s/AKfycbxqkpcD4moho0uwP_pw3-xd1jsYTDmbO2NxIilX-Ak0Q4qXiBlupm8lAvUgqCCvFbmfQw/exec?date=${depDateEnc}&tour=${tourNameEnc}`;
+            const tpl = dispatchState.surveyTemplate || DEFAULT_SURVEY_TEMPLATE;
+            const msg = tpl
+                .replace(/\{意調表連結\}/g, surveyUrl)
+                .replace(/\{出發日期\}/g, rawDate)
+                .replace(/\{團名\}/g, rawTour)
+                .replace(/\{團體代碼\}/g, group.groupCode || "")
+                .replace(/\{負責團控\}/g, f.controller || "");
+            copyTextToClipboardSafe(msg);
+            showToast(`🌟 已複製【${group.groupCode}】意見調查表公版訊息！`);
         };
 
         window.copyGeneratedLinePreviewBox = function() {
