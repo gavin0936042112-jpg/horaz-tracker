@@ -20,6 +20,9 @@ DEFAULT_TEMPLATE = """📣 【國內產品部・每週成團與預計上架快�
 🚀 本週預計上架產品預告：
 {本週預計上架清單}
 
+🚀 本週預計加開產品預告：
+{本週預計加開清單}
+
 🎉 S系列已成團／手動保出名單：
 {成團清單}"""
 
@@ -169,25 +172,48 @@ def build_report():
     raw_tpl = dispatch_doc.get("mondaySlackReportTemplate") or DEFAULT_TEMPLATE
     clean_tpl = str(raw_tpl).replace("*", "")
 
-    # 1. 本週預計上架產品預告
-    upcoming = [
+    def norm_ymd(raw):
+        parts = str(raw or "").strip().replace("/", "-").split("-")
+        if len(parts) >= 3 and parts[0].isdigit():
+            return f"{parts[0]}-{parts[1].zfill(2)}-{parts[2][:2].zfill(2)}"
+        return str(raw or "").strip()
+
+    def is_extra_batch(p):
+        return bool(p.get("isExtraBatch")) or ("加開" in str(p.get("tourName") or ""))
+
+    # 1. 本週預計上架（一般新品）與本週預計加開（加開梯次）產品預告
+    all_week_pre = [
         p for p in gantt_products
         if isinstance(p, dict)
         and p.get("status") == "PRE_LAUNCH"
-        and week_start_ymd <= str(p.get("launchDate") or "") <= week_end_ymd
+        and week_start_ymd <= norm_ymd(p.get("launchDate")) <= week_end_ymd
     ]
-    upcoming.sort(key=lambda x: str(x.get("launchDate") or ""))
+    all_week_pre.sort(key=lambda x: norm_ymd(x.get("launchDate")))
 
-    if upcoming:
+    upcoming_new = [p for p in all_week_pre if not is_extra_batch(p)]
+    upcoming_extra = [p for p in all_week_pre if is_extra_batch(p)]
+
+    if upcoming_new:
         upcoming_lines = "\n".join(
-            f"• {str(p.get('launchDate', ''))[5:].replace('-', '/')} 預計上架｜"
+            f"• {norm_ymd(p.get('launchDate'))[5:].replace('-', '/')} 預計上架｜"
             f"{('【' + p['tourType'] + '】') if p.get('tourType') else ''}"
             f"{p.get('tourName') or '未命名行程'}"
             f"{('（團控：' + str(p['controller']).replace(' ', '').replace('　', '') + '）') if p.get('controller') else ''}"
-            for p in upcoming
+            for p in upcoming_new
         )
     else:
         upcoming_lines = "• （本週暫無排定預計上架新行程）"
+
+    if upcoming_extra:
+        upcoming_extra_lines = "\n".join(
+            f"• {norm_ymd(p.get('launchDate'))[5:].replace('-', '/')} 預計加開｜"
+            f"{('【' + p['tourType'] + '】') if p.get('tourType') else ''}"
+            f"{p.get('tourName') or '未命名行程'}"
+            f"{('（團控：' + str(p['controller']).replace(' ', '').replace('　', '') + '）') if p.get('controller') else ''}"
+            for p in upcoming_extra
+        )
+    else:
+        upcoming_extra_lines = "• （本週暫無排定預計加開行程）"
 
     # 2. S開頭已成團或手動下保出之系列團（排除取消與已過出發日，由近到遠）
     eligible = []
@@ -260,10 +286,14 @@ def build_report():
 
     formed_list_text = "\n".join(formed_blocks) if formed_blocks else "• （目前尚無已成團或手動保出之 S 系列團）"
 
+    if "{本週預計加開清單}" not in clean_tpl and "{本週預計上架清單}" in clean_tpl:
+        clean_tpl = clean_tpl.replace("{本週預計上架清單}", "{本週預計上架清單}\n\n🚀 本週預計加開產品預告：\n{本週預計加開清單}")
+
     message = (
         clean_tpl
         .replace("{週區間}", week_range_label)
         .replace("{本週預計上架清單}", upcoming_lines)
+        .replace("{本週預計加開清單}", upcoming_extra_lines)
         .replace("{成團清單}", formed_list_text)
     )
     return channel_id, message

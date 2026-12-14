@@ -1355,6 +1355,7 @@
                         <div class="flex flex-wrap gap-1">
                             <button type="button" onclick="insertMondaySlackVar('{週區間}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {週區間}</button>
                             <button type="button" onclick="insertMondaySlackVar('{本週預計上架清單}')" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-black">+ {本週預計上架清單}</button>
+                            <button type="button" onclick="insertMondaySlackVar('{本週預計加開清單}')" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 font-black">+ {本週預計加開清單}</button>
                             <button type="button" onclick="insertMondaySlackVar('{成團清單}')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">+ {成團清單}</button>
                         </div>
                     </div>
@@ -1743,6 +1744,9 @@ https://www.horaz.com/dm/`;
 
 🚀 本週預計上架產品預告：
 {本週預計上架清單}
+
+🚀 本週預計加開產品預告：
+{本週預計加開清單}
 
 🎉 S系列已成團／手動保出名單：
 {成團清單}`;
@@ -5825,6 +5829,30 @@ async function initFirebaseSync() {
             return "https://www.horaz.com/dm/";
         }
 
+        function normalizeYmdStr(raw) {
+            const s = String(raw || "").trim();
+            const m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (!m) return s;
+            return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+        }
+
+        function getGanttProductsForReport() {
+            if (Array.isArray(ganttAllProducts) && ganttAllProducts.length > 0) {
+                return ganttAllProducts;
+            }
+            try {
+                const raw = localStorage.getItem("horaz_product_board_cache_v1");
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.products) && parsed.products.length > 0) {
+                        ganttAllProducts = parsed.products;
+                        return ganttAllProducts;
+                    }
+                }
+            } catch (e) {}
+            return [];
+        }
+
         function buildMondaySlackReportPayload(customTemplate = null) {
             const todayStr = formatTodayYmd();
             const todayDate = parseYmdToDate(todayStr) || new Date();
@@ -5833,23 +5861,40 @@ async function initFirebaseSync() {
             const mondayDate = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - mondayOffset);
             const sundayDate = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + 6);
             const fmtYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-            const fmtMd = (ymd) => String(ymd || "").slice(5).replace("-", "/");
+            const fmtMd = (ymd) => normalizeYmdStr(ymd).slice(5).replace("-", "/");
             const weekStartYmd = fmtYmd(mondayDate);
             const weekEndYmd = fmtYmd(sundayDate);
             const weekRangeLabel = `${fmtMd(weekStartYmd)}（週一）～ ${fmtMd(weekEndYmd)}（週日）`;
 
-            // 1. 該週預計上架的產品預告（抓甘特圖尚未正式上架 PRE_LAUNCH 且預計上架日落在本週一～週日）
-            const upcomingLaunches = (Array.isArray(ganttAllProducts) ? ganttAllProducts : [])
-                .filter(p => p && p.status === "PRE_LAUNCH" && p.launchDate && p.launchDate >= weekStartYmd && p.launchDate <= weekEndYmd)
-                .sort((a, b) => String(a.launchDate || "").localeCompare(String(b.launchDate || "")));
+            // 1. 該週預計上架的產品預告（分為一般新品上架 vs 加開梯次上架）
+            const sourceGanttList = getGanttProductsForReport();
+            const allWeekPreLaunches = sourceGanttList
+                .filter(p => {
+                    if (!p || p.status !== "PRE_LAUNCH") return false;
+                    const lDate = normalizeYmdStr(p.launchDate);
+                    return lDate && lDate >= weekStartYmd && lDate <= weekEndYmd;
+                })
+                .sort((a, b) => normalizeYmdStr(a.launchDate).localeCompare(normalizeYmdStr(b.launchDate)));
 
-            const upcomingLines = upcomingLaunches.length > 0
-                ? upcomingLaunches.map(p => {
+            const isExtraBatchProduct = (p) => Boolean(p?.isExtraBatch) || String(p?.tourName || "").includes("加開");
+            const upcomingNewLaunches = allWeekPreLaunches.filter(p => !isExtraBatchProduct(p));
+            const upcomingExtraLaunches = allWeekPreLaunches.filter(p => isExtraBatchProduct(p));
+
+            const upcomingLines = upcomingNewLaunches.length > 0
+                ? upcomingNewLaunches.map(p => {
                     const tourTypeTag = p.tourType ? `【${p.tourType}】` : "";
                     const ctrlTag = p.controller ? `（團控：${String(p.controller).replace(/[\s\u3000]/g, "")}）` : "";
                     return `• ${fmtMd(p.launchDate)} 預計上架｜${tourTypeTag}${p.tourName || "未命名行程"}${ctrlTag}`;
                 }).join("\n")
                 : "• （本週暫無排定預計上架新行程）";
+
+            const upcomingExtraLines = upcomingExtraLaunches.length > 0
+                ? upcomingExtraLaunches.map(p => {
+                    const tourTypeTag = p.tourType ? `【${p.tourType}】` : "";
+                    const ctrlTag = p.controller ? `（團控：${String(p.controller).replace(/[\s\u3000]/g, "")}）` : "";
+                    return `• ${fmtMd(p.launchDate)} 預計加開｜${tourTypeTag}${p.tourName || "未命名行程"}${ctrlTag}`;
+                }).join("\n")
+                : "• （本週暫無排定預計加開行程）";
 
             const THEME_ORDER_WITH_ICON = [
                 { name: "傳統系列", icon: "🚌" },
@@ -5944,21 +5989,26 @@ async function initFirebaseSync() {
                 ? customTemplate
                 : (dispatchState.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE);
 
-            const cleanTpl = String(tpl).replace(/\*/g, "");
+            let cleanTpl = String(tpl).replace(/\*/g, "");
+            if (!cleanTpl.includes("{本週預計加開清單}") && cleanTpl.includes("{本週預計上架清單}")) {
+                cleanTpl = cleanTpl.replace("{本週預計上架清單}", "{本週預計上架清單}\n\n🚀 本週預計加開產品預告：\n{本週預計加開清單}");
+            }
             const rendered = cleanTpl
                 .replace(/\{週區間\}/g, weekRangeLabel)
                 .replace(/\{本週預計上架清單\}/g, upcomingLines)
+                .replace(/\{本週預計加開清單\}/g, upcomingExtraLines)
                 .replace(/\{成團清單\}/g, formedListText);
 
             return {
                 rendered,
-                upcomingCount: upcomingLaunches.length,
+                upcomingCount: upcomingNewLaunches.length,
+                extraCount: upcomingExtraLaunches.length,
                 tourGroupCount: groupedByTourName.size,
                 departureCount: eligibleGroups.length
             };
         }
 
-        window.openMondaySlackReportModal = function() {
+        window.openMondaySlackReportModal = async function() {
             if (isOpUser()) {
                 showToast("🔒 OP 為唯讀檢視權限，無法編輯 Slack 公版！");
                 return;
@@ -5969,6 +6019,16 @@ async function initFirebaseSync() {
             if (ta) ta.value = dispatchState.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE;
             refreshMondaySlackPreview();
             document.getElementById("mondaySlackReportModal").classList.remove("hidden");
+
+            if ((!Array.isArray(ganttAllProducts) || ganttAllProducts.length === 0) && mainBoardDocRef) {
+                try {
+                    const snap = await getDoc(mainBoardDocRef);
+                    if (snap.exists() && Array.isArray(snap.data()?.products)) {
+                        ganttAllProducts = snap.data().products;
+                        refreshMondaySlackPreview();
+                    }
+                } catch (e) {}
+            }
         };
 
         window.closeMondaySlackReportModal = function() {
@@ -5994,7 +6054,7 @@ async function initFirebaseSync() {
             const res = buildMondaySlackReportPayload(ta.value);
             prev.value = res.rendered;
             if (hint) {
-                hint.textContent = `預計上架 ${res.upcomingCount} 支 ｜ 成團/保出 ${res.tourGroupCount} 支行程（共 ${res.departureCount} 梯）`;
+                hint.textContent = `預計上架 ${res.upcomingCount} 支 ｜ 預計加開 ${res.extraCount} 支 ｜ 成團/保出 ${res.tourGroupCount} 支行程（共 ${res.departureCount} 梯）`;
             }
         };
 
