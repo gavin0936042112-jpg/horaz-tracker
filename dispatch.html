@@ -5738,9 +5738,8 @@ async function initFirebaseSync() {
             const f = evaluateGroupFormation(group);
             const rawDate = String(group.departureDate || "").trim();
             const rawTour = String(group.tourName || "").trim();
-            const depDateEnc = encodeURIComponent(rawDate);
-            const tourNameEnc = encodeURIComponent(rawTour);
-            const surveyUrl = `https://gavin0936042112-jpg.github.io/horaz-tracker/s.html?date=${depDateEnc}&tour=${tourNameEnc}`;
+            const codeEnc = encodeURIComponent(String(group.groupCode || "").trim().toUpperCase());
+            const surveyUrl = `https://gavin0936042112-jpg.github.io/horaz-tracker/s.html?g=${codeEnc}`;
             const tpl = dispatchState.surveyTemplate || DEFAULT_SURVEY_TEMPLATE;
             const msg = tpl
                 .replace(/\{意調表連結\}/g, surveyUrl)

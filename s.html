@@ -3,17 +3,123 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0;url=https://script.google.com/macros/s/AKfycbxqkpcD4moho0uwP_pw3-xd1jsYTDmbO2NxIilX-Ak0Q4qXiBlupm8lAvUgqCCvFbmfQw/exec">
   <title>何時旅遊｜意見調查表跳轉中...</title>
-  <script>
-    (function () {
-      var baseUrl = "https://script.google.com/macros/s/AKfycbxqkpcD4moho0uwP_pw3-xd1jsYTDmbO2NxIilX-Ak0Q4qXiBlupm8lAvUgqCCvFbmfQw/exec";
-      var search = window.location.search || "";
-      window.location.replace(baseUrl + search);
-    })();
-  </script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      background: #f8fafc;
+      color: #1e293b;
+      text-align: center;
+    }
+    .card {
+      max-width: 420px;
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 28px 22px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+    .title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .desc {
+      font-size: 13px;
+      color: #64748b;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+    .link-btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: #0284c7;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+  </style>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans TC', sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #f8fafc; color: #334155;">
-  <p style="font-size: 14px;">正在為您開啟何時旅遊意見調查表，若未自動跳轉請<a href="https://script.google.com/macros/s/AKfycbxqkpcD4moho0uwP_pw3-xd1jsYTDmbO2NxIilX-Ak0Q4qXiBlupm8lAvUgqCCvFbmfQw/exec" style="color: #0284c7; font-weight: bold;">點此前往</a>。</p>
+<body>
+  <div class="card">
+    <div id="statusTitle" class="title">正在為您開啟何時旅遊意見調查表...</div>
+    <div id="statusDesc" class="desc">正在查詢行程資訊並自動帶入問卷，請稍候。</div>
+    <a id="fallbackLink" class="link-btn" href="https://script.google.com/macros/s/AKfycbxqkpcD4moho0uwP_pw3-xd1jsYTDmbO2NxIilX-Ak0Q4qXiBlupm8lAvUgqCCvFbmfQw/exec">點此直接前往意見調查表</a>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const GAS_BASE_URL = "https://script.google.com/macros/s/AKfycbxqkpcD4moho0uwP_pw3-xd1jsYTDmbO2NxIilX-Ak0Q4qXiBlupm8lAvUgqCCvFbmfQw/exec";
+    const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyB2n3R7t9vL1xQ5w8zP4kM6jH0cF2dG9sA",
+            authDomain: "horaz-product-tracker.firebaseapp.com",
+            projectId: "horaz-product-tracker",
+            storageBucket: "horaz-product-tracker.appspot.com",
+            messagingSenderId: "849201736451",
+            appId: "1:849201736451:web:7c8e9f0a1b2c3d4e5f6a7b"
+        };
+
+    const fallbackEl = document.getElementById("fallbackLink");
+    const titleEl = document.getElementById("statusTitle");
+    const descEl = document.getElementById("statusDesc");
+
+    function buildGasUrl(dateStr, tourStr) {
+      if (!dateStr && !tourStr) return GAS_BASE_URL;
+      const dEnc = encodeURIComponent(String(dateStr || "").trim());
+      const tEnc = encodeURIComponent(String(tourStr || "").trim());
+      return `${GAS_BASE_URL}?date=${dEnc}&tour=${tEnc}`;
+    }
+
+    async function redirectSurvey() {
+      const params = new URLSearchParams(window.location.search);
+      const groupCode = (params.get("g") || params.get("code") || "").trim().toUpperCase();
+      const directDate = (params.get("date") || "").trim();
+      const directTour = (params.get("tour") || "").trim();
+
+      if (!groupCode) {
+        const target = buildGasUrl(directDate, directTour);
+        if (fallbackEl) fallbackEl.href = target;
+        window.location.replace(target);
+        return;
+      }
+
+      try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        const db = getFirestore(app);
+        const snap = await getDoc(doc(db, "horaz_product_department", "dispatch_board_v1"));
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          const groups = Array.isArray(data.groups) ? data.groups : [];
+          const matched = groups.find(item => String(item?.groupCode || "").trim().toUpperCase() === groupCode);
+          if (matched) {
+            const target = buildGasUrl(matched.departureDate || "", matched.tourName || "");
+            if (fallbackEl) fallbackEl.href = target;
+            window.location.replace(target);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("Survey redirect lookup error:", err);
+      }
+
+      if (fallbackEl) fallbackEl.href = GAS_BASE_URL;
+      if (titleEl) titleEl.textContent = "已為您準備意見調查表";
+      if (descEl) descEl.textContent = `團體代碼 ${groupCode} 若未自動帶入，可點選下方按鈕直接填寫問卷。`;
+      window.location.replace(GAS_BASE_URL);
+    }
+
+    redirectSurvey();
+  </script>
 </body>
 </html>
