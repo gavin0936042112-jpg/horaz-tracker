@@ -258,6 +258,12 @@
                         <i class="fa-solid fa-pen-to-square text-rose-600"></i>
                         <span>🌟 編輯意調表公版</span>
                     </button>
+
+                    <button type="button" onclick="openMondaySlackReportModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-300 transition shadow-2xs">
+                        <i class="fa-brands fa-slack text-indigo-600"></i>
+                        <span>📢 週一Slack成團公版</span>
+                    </button>
                 </div>
 
                 <!-- OP 唯讀提示徽章 -->
@@ -1316,6 +1322,76 @@
     </div>
 
     <!-- ==========================================
+         自訂每週一 09:00 Slack 成團／預計上架公版編輯器 Modal（同步雲端）
+    =========================================== -->
+    <div id="mondaySlackReportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-6 py-4 bg-indigo-950 text-white flex items-center justify-between shrink-0">
+                <h3 class="text-base font-black flex items-center gap-2">
+                    <i class="fa-brands fa-slack text-amber-400 text-lg"></i>
+                    <span>每週一 09:00 Slack 成團與預計上架公版（同步雲端）</span>
+                </h3>
+                <button type="button" onclick="closeMondaySlackReportModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 flex-1">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-indigo-50/70 border border-indigo-200 rounded-xl p-3">
+                    <div class="sm:col-span-7">
+                        <label class="block font-black text-indigo-950 mb-1">目標 Slack 頻道 Channel ID（候補確定後填入即可自動發送）</label>
+                        <input type="text" id="mondaySlackChannelIdInput" placeholder="例如：C0A3CJJLVGT（留空則僅可複製與預覽）"
+                               class="w-full bg-white border border-indigo-300 rounded-lg px-3 py-2 font-mono font-bold uppercase text-slate-900">
+                    </div>
+                    <div class="sm:col-span-5 flex flex-col justify-center text-[11px] text-indigo-900 leading-relaxed">
+                        <div>• 排程時間：<strong>每週一 09:00（台北時間）</strong></div>
+                        <div>• 篩選規則：<strong>S開頭已成團／手動保出</strong>（排除過期，由近到遠，個位數補0）</div>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <label class="font-black text-slate-800">公版文案編輯（週報開頭標題、置頂超連結與段落皆可自由修改）：</label>
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" onclick="insertMondaySlackVar('{週區間}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {週區間}</button>
+                            <button type="button" onclick="insertMondaySlackVar('{本週預計上架清單}')" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-black">+ {本週預計上架清單}</button>
+                            <button type="button" onclick="insertMondaySlackVar('{成團清單}')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">+ {成團清單}</button>
+                        </div>
+                    </div>
+                    <textarea id="mondaySlackTemplateTextarea" rows="11" oninput="refreshMondaySlackPreview()"
+                              class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3.5 font-mono text-xs leading-relaxed"></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-slate-800">👁️ 即時套用目前資料預覽（實際發送至 Slack 的內容）：</span>
+                        <span id="mondaySlackStatsHint" class="text-[11px] font-bold text-indigo-700"></span>
+                    </div>
+                    <textarea id="mondaySlackPreviewTextarea" rows="9" readonly
+                              class="w-full bg-slate-900 text-slate-100 border border-slate-700 rounded-xl p-3.5 font-mono text-[11px] leading-relaxed"></textarea>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="resetMondaySlackTemplateToDefault()" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold">
+                    恢復預設公版
+                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="copyMondaySlackRenderedMessage()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-2xs">
+                        <i class="fa-regular fa-copy mr-1"></i>複製預覽全文
+                    </button>
+                    <button type="button" onclick="testSendMondaySlackReportNow()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black shadow-2xs">
+                        <i class="fa-brands fa-slack mr-1"></i>立即測試發送至頻道
+                    </button>
+                    <button type="button" onclick="saveMondaySlackReportConfig()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-xs">
+                        儲存設定（同步雲端）
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
          一鍵複製 LINE 派團徵詢訊息彈窗
     =========================================== -->
     <div id="lineCopyResultModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
@@ -1657,6 +1733,20 @@
 💓想看更多旅遊行程
 https://www.horaz.com/dm/`;
 
+        const DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE = `📣 *【國內產品部・每週成團與預計上架快報】*（{週區間}）
+
+📌 *常用行銷與銷售資源：*
+• <https://shallweogo.slack.com/docs/T02L1AYKM2M/F08QTJ4L40M|國內旅遊產品資訊>
+• <https://www.horaz.com/dm/|國內旅遊行程DM>
+• <https://docs.google.com/spreadsheets/d/1djIf9F2kyuOWGGTbed8__X25GyhMiAJlLdN1A4Y-ni4/edit?gid=29988234#gid=29988234|國內旅遊本週主打產品表>
+• <https://link.horaz.com/何時國旅銷售行事曆|業務專屬銷售行事曆>
+
+🚀 *本週預計上架產品預告：*
+{本週預計上架清單}
+
+🎉 *S系列已成團／手動保出名單：*
+{成團清單}`;
+
         let dispatchState = {
             groups: [],
             productData: [],
@@ -1667,6 +1757,8 @@ https://www.horaz.com/dm/`;
             lineInquiryTemplate: DEFAULT_LINE_INQUIRY_TEMPLATE,
             vehicleInquiryTemplate: DEFAULT_VEHICLE_INQUIRY_TEMPLATE,
             surveyTemplate: DEFAULT_SURVEY_TEMPLATE,
+            mondaySlackReportTemplate: DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
+            mondaySlackChannelId: "C02L1AYKU65",
             lastImportAt: "",
             skipAutoGanttSeed: false
         };
@@ -2155,6 +2247,8 @@ https://www.horaz.com/dm/`;
                             leaderForeignTourDates: (parsed.leaderForeignTourDates && typeof parsed.leaderForeignTourDates === 'object') ? parsed.leaderForeignTourDates : {},
                             lineInquiryTemplate: parsed.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             surveyTemplate: parsed.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
+                            mondaySlackReportTemplate: parsed.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
+                            mondaySlackChannelId: parsed.mondaySlackChannelId || "",
                             lastImportAt: parsed.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed)
                         };
@@ -2345,6 +2439,8 @@ async function initFirebaseSync() {
                             leaderForeignTourDates: (d.leaderForeignTourDates && typeof d.leaderForeignTourDates === 'object') ? d.leaderForeignTourDates : {},
                             lineInquiryTemplate: d.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             surveyTemplate: d.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
+                            mondaySlackReportTemplate: d.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
+                            mondaySlackChannelId: d.mondaySlackChannelId || "",
                             lastImportAt: d.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed)
                         };
@@ -5687,6 +5783,226 @@ async function initFirebaseSync() {
                 const box = document.getElementById("lineCopyPreviewBox");
                 if (box) box.value = renderedMsg;
                 document.getElementById("lineCopyResultModal").classList.remove("hidden");
+            }
+        };
+
+        function padTwoDigits(n) {
+            const num = Math.max(0, Math.floor(Number(n) || 0));
+            return num < 10 ? `0${num}` : String(num);
+        }
+
+        function resolveOfficialWebsiteUrlForGroup(group) {
+            const tourTypeCode = String(group?.tourType || "").trim().toUpperCase();
+            const groupCode = String(group?.groupCode || "").trim().toUpperCase();
+            const ganttList = Array.isArray(ganttAllProducts) ? ganttAllProducts : [];
+
+            let matchedGp = null;
+            if (tourTypeCode) {
+                matchedGp = ganttList.find(gp => String(gp?.motherCode || "").trim().toUpperCase() === tourTypeCode) ||
+                    [...ganttList]
+                        .filter(gp => gp?.motherCode)
+                        .sort((a, b) => String(b.motherCode).length - String(a.motherCode).length)
+                        .find(gp => tourTypeCode.startsWith(String(gp.motherCode).trim().toUpperCase()));
+            }
+            if (!matchedGp && groupCode) {
+                matchedGp = [...ganttList]
+                    .filter(gp => gp?.motherCode)
+                    .sort((a, b) => String(b.motherCode).length - String(a.motherCode).length)
+                    .find(gp => groupCode.startsWith(String(gp.motherCode).trim().toUpperCase()));
+            }
+            if (matchedGp) {
+                if (matchedGp.websiteUrl) return String(matchedGp.websiteUrl).trim();
+                if (matchedGp.motherCode) {
+                    return `https://www.horaz.com/products/domestic/mold/${encodeURIComponent(String(matchedGp.motherCode).trim().toUpperCase())}`;
+                }
+            }
+            if (tourTypeCode) {
+                return `https://www.horaz.com/products/domestic/mold/${encodeURIComponent(tourTypeCode)}`;
+            }
+            return "https://www.horaz.com/dm/";
+        }
+
+        function buildMondaySlackReportPayload(customTemplate = null) {
+            const todayStr = formatTodayYmd();
+            const todayDate = parseYmdToDate(todayStr) || new Date();
+            const dayOfWeek = todayDate.getDay();
+            const mondayOffset = (dayOfWeek + 6) % 7;
+            const mondayDate = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - mondayOffset);
+            const sundayDate = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + 6);
+            const fmtYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            const fmtMd = (ymd) => String(ymd || "").slice(5).replace("-", "/");
+            const weekStartYmd = fmtYmd(mondayDate);
+            const weekEndYmd = fmtYmd(sundayDate);
+            const weekRangeLabel = `${fmtMd(weekStartYmd)}（週一）～ ${fmtMd(weekEndYmd)}（週日）`;
+
+            // 1. 該週預計上架的產品預告（抓甘特圖尚未正式上架 PRE_LAUNCH 且預計上架日落在本週一～週日）
+            const upcomingLaunches = (Array.isArray(ganttAllProducts) ? ganttAllProducts : [])
+                .filter(p => p && p.status === "PRE_LAUNCH" && p.launchDate && p.launchDate >= weekStartYmd && p.launchDate <= weekEndYmd)
+                .sort((a, b) => String(a.launchDate || "").localeCompare(String(b.launchDate || "")));
+
+            const upcomingLines = upcomingLaunches.length > 0
+                ? upcomingLaunches.map(p => {
+                    const tourTypeTag = p.tourType ? `【${p.tourType}】` : "";
+                    const ctrlTag = p.controller ? `（團控：${String(p.controller).replace(/[\s\u3000]/g, "")}）` : "";
+                    return `• ${fmtMd(p.launchDate)} 預計上架｜${tourTypeTag}*${p.tourName || "未命名行程"}*${ctrlTag}`;
+                }).join("\n")
+                : "• （本週暫無排定預計上架新行程）";
+
+            // 2. S 開頭已成團或手動下保出之系列團（排除已取消與已過出發日，依出發日由近到遠排序）
+            const eligibleGroups = (dispatchState.groups || [])
+                .filter(g => {
+                    const f = evaluateGroupFormation(g);
+                    if (!f.isSSeries || f.isCancelled || isGroupExpired(g)) return false;
+                    return f.isFormed || f.isManualGuaranteed;
+                })
+                .sort((a, b) => String(a.departureDate || "9999-12-31").localeCompare(String(b.departureDate || "9999-12-31")));
+
+            // 依相同團名合併分組（保留最早出發日順序）
+            const groupedByTourName = new Map();
+            eligibleGroups.forEach(g => {
+                const tName = String(g.tourName || "").trim() || g.groupCode;
+                if (!groupedByTourName.has(tName)) {
+                    groupedByTourName.set(tName, {
+                        tourName: tName,
+                        websiteUrl: resolveOfficialWebsiteUrlForGroup(g),
+                        departures: []
+                    });
+                }
+                groupedByTourName.get(tName).departures.push(g);
+            });
+
+            const formedBlocks = [];
+            groupedByTourName.forEach(entry => {
+                const linkedTitle = entry.websiteUrl
+                    ? `<${entry.websiteUrl}|【${entry.tourName}】>`
+                    : `【${entry.tourName}】`;
+                const subLines = entry.departures.map(dep => {
+                    const avail = padTwoDigits(dep.availableSeats);
+                    const resv = padTwoDigits(dep.reservedPax);
+                    const conf = padTwoDigits(dep.confirmedPax);
+                    const manualTag = dep.manualGuaranteed && !(Number(dep.confirmedPax) >= (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) && (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) > 0)
+                        ? "（手動保出）"
+                        : "";
+                    return `  - ${dep.departureDate || "-"}｜可售 ${avail} 席｜預定 ${resv} 席｜確認 ${conf} 席${manualTag}`;
+                });
+                formedBlocks.push(`• ${linkedTitle}\n${subLines.join("\n")}`);
+            });
+
+            const formedListText = formedBlocks.length > 0
+                ? formedBlocks.join("\n")
+                : "• （目前尚無已成團或手動保出之 S 系列團）";
+
+            const tpl = customTemplate !== null
+                ? customTemplate
+                : (dispatchState.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE);
+
+            const rendered = tpl
+                .replace(/\{週區間\}/g, weekRangeLabel)
+                .replace(/\{本週預計上架清單\}/g, upcomingLines)
+                .replace(/\{成團清單\}/g, formedListText);
+
+            return {
+                rendered,
+                upcomingCount: upcomingLaunches.length,
+                tourGroupCount: groupedByTourName.size,
+                departureCount: eligibleGroups.length
+            };
+        }
+
+        window.openMondaySlackReportModal = function() {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法編輯 Slack 公版！");
+                return;
+            }
+            const chInp = document.getElementById("mondaySlackChannelIdInput");
+            const ta = document.getElementById("mondaySlackTemplateTextarea");
+            if (chInp) chInp.value = dispatchState.mondaySlackChannelId || "";
+            if (ta) ta.value = dispatchState.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE;
+            refreshMondaySlackPreview();
+            document.getElementById("mondaySlackReportModal").classList.remove("hidden");
+        };
+
+        window.closeMondaySlackReportModal = function() {
+            document.getElementById("mondaySlackReportModal").classList.add("hidden");
+        };
+
+        window.insertMondaySlackVar = function(token) {
+            const ta = document.getElementById("mondaySlackTemplateTextarea");
+            if (!ta) return;
+            const start = ta.selectionStart || 0;
+            const end = ta.selectionEnd || 0;
+            ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+            ta.focus();
+            ta.selectionStart = ta.selectionEnd = start + token.length;
+            refreshMondaySlackPreview();
+        };
+
+        window.refreshMondaySlackPreview = function() {
+            const ta = document.getElementById("mondaySlackTemplateTextarea");
+            const prev = document.getElementById("mondaySlackPreviewTextarea");
+            const hint = document.getElementById("mondaySlackStatsHint");
+            if (!ta || !prev) return;
+            const res = buildMondaySlackReportPayload(ta.value);
+            prev.value = res.rendered;
+            if (hint) {
+                hint.textContent = `預計上架 ${res.upcomingCount} 支 ｜ 成團/保出 ${res.tourGroupCount} 支行程（共 ${res.departureCount} 梯）`;
+            }
+        };
+
+        window.resetMondaySlackTemplateToDefault = function() {
+            const ta = document.getElementById("mondaySlackTemplateTextarea");
+            if (ta) ta.value = DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE;
+            refreshMondaySlackPreview();
+            showToast("已恢復為預設週一 Slack 成團公版（請記得按儲存）");
+        };
+
+        window.saveMondaySlackReportConfig = async function() {
+            if (isOpUser()) return;
+            const chVal = (document.getElementById("mondaySlackChannelIdInput")?.value || "").trim().toUpperCase();
+            const tplVal = (document.getElementById("mondaySlackTemplateTextarea")?.value || "").trim();
+            dispatchState.mondaySlackChannelId = chVal;
+            dispatchState.mondaySlackReportTemplate = tplVal || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE;
+            closeMondaySlackReportModal();
+            showToast("✅ 已儲存週一 Slack 成團公版與頻道設定並同步雲端！");
+            persistDispatchState();
+        };
+
+        window.copyMondaySlackRenderedMessage = function() {
+            const prev = document.getElementById("mondaySlackPreviewTextarea");
+            if (!prev) return;
+            copyTextToClipboardSafe(prev.value);
+            showToast("📋 已複製週一 Slack 成團與預計上架快報全文！");
+        };
+
+        window.testSendMondaySlackReportNow = async function() {
+            if (isOpUser()) return;
+            const chVal = (document.getElementById("mondaySlackChannelIdInput")?.value || "").trim().toUpperCase();
+            if (!chVal) {
+                showToast("⚠️ 請先在上方填入目標 Slack 頻道的 Channel ID 再發送！");
+                document.getElementById("mondaySlackChannelIdInput")?.focus();
+                return;
+            }
+            const tplVal = (document.getElementById("mondaySlackTemplateTextarea")?.value || "").trim() || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE;
+            const { rendered } = buildMondaySlackReportPayload(tplVal);
+            const proxyUrl = "https://horaz-slack-proxy.gavin0936042112.workers.dev";
+            try {
+                const resp = await fetch(proxyUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json; charset=utf-8" },
+                    body: JSON.stringify({
+                        channel: chVal,
+                        text: rendered,
+                        unfurl_links: false
+                    })
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    showToast(`✅ 已成功發送至 Slack 頻道（${chVal}）！`);
+                } else {
+                    showToast(`❌ Slack 發送失敗：${data.error || "未知錯誤"}`);
+                }
+            } catch (err) {
+                showToast(`❌ 連線轉發伺服器失敗：${err.message}`);
             }
         };
 
