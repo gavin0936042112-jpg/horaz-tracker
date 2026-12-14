@@ -5979,6 +5979,7 @@ async function initFirebaseSync() {
                 if (!groupedNearByTourName.has(tName)) {
                     groupedNearByTourName.set(tName, {
                         tourName: tName,
+                        themeName: resolveThemeCategoryForGroup(g),
                         websiteUrl: resolveOfficialWebsiteUrlForGroup(g),
                         items: []
                     });
@@ -5987,15 +5988,25 @@ async function initFirebaseSync() {
             });
 
             const nearFormedBlocks = [];
-            groupedNearByTourName.forEach(entry => {
-                const titlePart = entry.websiteUrl
-                    ? `<${entry.websiteUrl}|【${entry.tourName}】>`
-                    : `【${entry.tourName}】`;
-                const subLines = entry.items.map(item => {
-                    const dep = item.group;
-                    return `  - ${dep.departureDate || "-"}｜差 ${padTwoDigits(item.gap)} 席成團（確認 ${padTwoDigits(item.confirmedPax)} 席／門檻 ${padTwoDigits(item.minPax)} 席｜可售 ${padTwoDigits(dep.availableSeats)} 席）`;
+            THEME_ORDER_WITH_ICON.forEach(themeItem => {
+                const themeEntries = Array.from(groupedNearByTourName.values())
+                    .filter(entry => entry.themeName === themeItem.name)
+                    .sort((a, b) => String(a.items[0]?.group?.departureDate || "9999-12-31").localeCompare(String(b.items[0]?.group?.departureDate || "9999-12-31")));
+
+                if (themeEntries.length === 0) return;
+
+                const entryLines = themeEntries.map(entry => {
+                    const titlePart = entry.websiteUrl
+                        ? `<${entry.websiteUrl}|【${entry.tourName}】>`
+                        : `【${entry.tourName}】`;
+                    const subLines = entry.items.map(item => {
+                        const dep = item.group;
+                        return `  - ${dep.departureDate || "-"}｜差 ${padTwoDigits(item.gap)} 席成團（確認 ${padTwoDigits(item.confirmedPax)} 席／門檻 ${padTwoDigits(item.minPax)} 席｜可售 ${padTwoDigits(dep.availableSeats)} 席）`;
+                    });
+                    return `• ${titlePart}\n${subLines.join("\n")}`;
                 });
-                nearFormedBlocks.push(`• ${titlePart}\n${subLines.join("\n")}`);
+
+                nearFormedBlocks.push(`${themeItem.icon} ${themeItem.name}\n${entryLines.join("\n")}`);
             });
 
             const nearFormedLines = nearFormedBlocks.length > 0

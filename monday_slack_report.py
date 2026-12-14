@@ -307,6 +307,7 @@ def build_report():
         if t_name not in grouped_near_by_name:
             grouped_near_by_name[t_name] = {
                 "tourName": t_name,
+                "themeName": resolve_theme_category(g, product_data, gantt_products),
                 "websiteUrl": resolve_website_url(g, gantt_products),
                 "items": [],
             }
@@ -314,17 +315,26 @@ def build_report():
 
     if grouped_near_by_name:
         near_blocks = []
-        for entry in grouped_near_by_name.values():
-            w_url = entry["websiteUrl"]
-            title_part = f"<{w_url}|【{entry['tourName']}】>" if w_url else f"【{entry['tourName']}】"
-            sub_lines = []
-            for item in entry["items"]:
-                dep = item["group"]
-                sub_lines.append(
-                    f"  - {str(dep.get('departureDate') or '-')}｜差 {pad_two(item['gap'])} 席成團"
-                    f"（確認 {pad_two(item['confPax'])} 席／門檻 {pad_two(item['minPax'])} 席｜可售 {pad_two(dep.get('availableSeats'))} 席）"
-                )
-            near_blocks.append(f"• {title_part}\n" + "\n".join(sub_lines))
+        for theme in THEME_ORDER_WITH_ICON:
+            theme_entries = [v for v in grouped_near_by_name.values() if v["themeName"] == theme["name"]]
+            if not theme_entries:
+                continue
+            theme_entries.sort(key=lambda x: str(x["items"][0]["group"].get("departureDate") or "9999-12-31"))
+
+            entry_lines = []
+            for entry in theme_entries:
+                w_url = entry["websiteUrl"]
+                title_part = f"<{w_url}|【{entry['tourName']}】>" if w_url else f"【{entry['tourName']}】"
+                sub_lines = []
+                for item in entry["items"]:
+                    dep = item["group"]
+                    sub_lines.append(
+                        f"  - {str(dep.get('departureDate') or '-')}｜差 {pad_two(item['gap'])} 席成團"
+                        f"（確認 {pad_two(item['confPax'])} 席／門檻 {pad_two(item['minPax'])} 席｜可售 {pad_two(dep.get('availableSeats'))} 席）"
+                    )
+                entry_lines.append(f"• {title_part}\n" + "\n".join(sub_lines))
+
+            near_blocks.append(f"{theme['icon']} {theme['name']}\n" + "\n".join(entry_lines))
         near_formed_text = "\n".join(near_blocks)
     else:
         near_formed_text = "• （目前尚無差 10 席以內即將成團的 S 系列團）"
