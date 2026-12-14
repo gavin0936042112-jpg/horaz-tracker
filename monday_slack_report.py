@@ -202,6 +202,9 @@ def build_report():
         dep_date = str(g.get("departureDate") or "").strip()
         if not dep_date or dep_date < today_ymd:
             continue
+        avail_seats = max(0, int(float(g.get("availableSeats") or 0)))
+        if avail_seats <= 0:
+            continue
 
         pd = find_matched_product_data(code, product_data)
         min_pax = int(float((pd or {}).get("minPax") or 0))
@@ -246,16 +249,11 @@ def build_report():
             sub_lines = []
             for item in entry["entries"]:
                 dep = item["group"]
-                avail_num = max(0, int(float(dep.get("availableSeats") or 0)))
+                avail = pad_two(dep.get("availableSeats"))
                 resv = pad_two(dep.get("reservedPax"))
                 conf = pad_two(dep.get("confirmedPax"))
                 manual_tag = "（手動保出）" if (item["isManual"] and not (item["minPax"] > 0 and item["confPax"] >= item["minPax"])) else ""
-                parts = [str(dep.get("departureDate") or "-")]
-                if avail_num > 0:
-                    parts.append(f"可售 {pad_two(avail_num)} 席")
-                parts.append(f"預定 {resv} 席")
-                parts.append(f"確認 {conf} 席")
-                sub_lines.append(f"  - {'｜'.join(parts)}{manual_tag}")
+                sub_lines.append(f"  - {str(dep.get('departureDate') or '-')}｜可售 {avail} 席｜預定 {resv} 席｜確認 {conf} 席{manual_tag}")
             entry_lines.append(f"• {linked_title}\n" + "\n".join(sub_lines))
 
         formed_blocks.append(f"{theme['icon']} {theme['name']}\n" + "\n".join(entry_lines))

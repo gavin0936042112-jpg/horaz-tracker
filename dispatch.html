@@ -5882,11 +5882,13 @@ async function initFirebaseSync() {
                 return "傳統系列";
             }
 
-            // 2. S 開頭已成團或手動下保出之系列團（排除已取消與已過出發日，依出發日由近到遠排序）
+            // 2. S 開頭已成團或手動下保出之系列團（排除已取消、已過出發日、以及可售席次為 0 已滿團者，依出發日由近到遠排序）
             const eligibleGroups = (dispatchState.groups || [])
                 .filter(g => {
                     const f = evaluateGroupFormation(g);
                     if (!f.isSSeries || f.isCancelled || isGroupExpired(g)) return false;
+                    const availSeats = Math.max(0, Math.floor(Number(g.availableSeats) || 0));
+                    if (availSeats <= 0) return false;
                     return f.isFormed || f.isManualGuaranteed;
                 })
                 .sort((a, b) => String(a.departureDate || "9999-12-31").localeCompare(String(b.departureDate || "9999-12-31")));
@@ -5920,17 +5922,13 @@ async function initFirebaseSync() {
                         ? `<${entry.websiteUrl}|【${entry.tourName}】>`
                         : `【${entry.tourName}】`;
                     const subLines = entry.departures.map(dep => {
-                        const availNum = Math.max(0, Math.floor(Number(dep.availableSeats) || 0));
+                        const avail = padTwoDigits(dep.availableSeats);
                         const resv = padTwoDigits(dep.reservedPax);
                         const conf = padTwoDigits(dep.confirmedPax);
                         const manualTag = dep.manualGuaranteed && !(Number(dep.confirmedPax) >= (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) && (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) > 0)
                             ? "（手動保出）"
                             : "";
-                        const parts = [dep.departureDate || "-"];
-                        if (availNum > 0) parts.push(`可售 ${padTwoDigits(availNum)} 席`);
-                        parts.push(`預定 ${resv} 席`);
-                        parts.push(`確認 ${conf} 席`);
-                        return `  - ${parts.join("｜")}${manualTag}`;
+                        return `  - ${dep.departureDate || "-"}｜可售 ${avail} 席｜預定 ${resv} 席｜確認 ${conf} 席${manualTag}`;
                     });
                     return `• ${linkedTitle}\n${subLines.join("\n")}`;
                 });
