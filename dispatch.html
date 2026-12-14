@@ -1733,18 +1733,18 @@
 💓想看更多旅遊行程
 https://www.horaz.com/dm/`;
 
-        const DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE = `📣 *【國內產品部・每週成團與預計上架快報】*（{週區間}）
+        const DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE = `📣 【國內產品部・每週成團與預計上架快報】（{週區間}）
 
-📌 *常用行銷與銷售資源：*
+📌 常用行銷與銷售資源：
 • <https://shallweogo.slack.com/docs/T02L1AYKM2M/F08QTJ4L40M|國內旅遊產品資訊>
 • <https://www.horaz.com/dm/|國內旅遊行程DM>
 • <https://docs.google.com/spreadsheets/d/1djIf9F2kyuOWGGTbed8__X25GyhMiAJlLdN1A4Y-ni4/edit?gid=29988234#gid=29988234|國內旅遊本週主打產品表>
 • <https://link.horaz.com/何時國旅銷售行事曆|業務專屬銷售行事曆>
 
-🚀 *本週預計上架產品預告：*
+🚀 本週預計上架產品預告：
 {本週預計上架清單}
 
-🎉 *S系列已成團／手動保出名單：*
+🎉 S系列已成團／手動保出名單：
 {成團清單}`;
 
         let dispatchState = {
@@ -1759,6 +1759,7 @@ https://www.horaz.com/dm/`;
             surveyTemplate: DEFAULT_SURVEY_TEMPLATE,
             mondaySlackReportTemplate: DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
             mondaySlackChannelId: "C02L1AYKU65",
+            mondaySlackWeeklySentLog: {},
             lastImportAt: "",
             skipAutoGanttSeed: false
         };
@@ -2248,7 +2249,8 @@ https://www.horaz.com/dm/`;
                             lineInquiryTemplate: parsed.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             surveyTemplate: parsed.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             mondaySlackReportTemplate: parsed.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
-                            mondaySlackChannelId: parsed.mondaySlackChannelId || "",
+                            mondaySlackChannelId: (parsed.mondaySlackChannelId || "C02L1AYKU65").trim() || "C02L1AYKU65",
+                            mondaySlackWeeklySentLog: (parsed.mondaySlackWeeklySentLog && typeof parsed.mondaySlackWeeklySentLog === "object") ? parsed.mondaySlackWeeklySentLog : {},
                             lastImportAt: parsed.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed)
                         };
@@ -2440,7 +2442,8 @@ async function initFirebaseSync() {
                             lineInquiryTemplate: d.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             surveyTemplate: d.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             mondaySlackReportTemplate: d.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
-                            mondaySlackChannelId: d.mondaySlackChannelId || "",
+                            mondaySlackChannelId: (d.mondaySlackChannelId || "C02L1AYKU65").trim() || "C02L1AYKU65",
+                            mondaySlackWeeklySentLog: (d.mondaySlackWeeklySentLog && typeof d.mondaySlackWeeklySentLog === "object") ? d.mondaySlackWeeklySentLog : {},
                             lastImportAt: d.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed)
                         };
@@ -5844,7 +5847,7 @@ async function initFirebaseSync() {
                 ? upcomingLaunches.map(p => {
                     const tourTypeTag = p.tourType ? `【${p.tourType}】` : "";
                     const ctrlTag = p.controller ? `（團控：${String(p.controller).replace(/[\s\u3000]/g, "")}）` : "";
-                    return `• ${fmtMd(p.launchDate)} 預計上架｜${tourTypeTag}*${p.tourName || "未命名行程"}*${ctrlTag}`;
+                    return `• ${fmtMd(p.launchDate)} 預計上架｜${tourTypeTag}${p.tourName || "未命名行程"}${ctrlTag}`;
                 }).join("\n")
                 : "• （本週暫無排定預計上架新行程）";
 
@@ -5932,7 +5935,7 @@ async function initFirebaseSync() {
                     return `• ${linkedTitle}\n${subLines.join("\n")}`;
                 });
 
-                formedBlocks.push(`*${themeItem.icon} ${themeItem.name}*\n${entryLines.join("\n")}`);
+                formedBlocks.push(`${themeItem.icon} ${themeItem.name}\n${entryLines.join("\n")}`);
             });
 
             const formedListText = formedBlocks.length > 0
@@ -5943,7 +5946,8 @@ async function initFirebaseSync() {
                 ? customTemplate
                 : (dispatchState.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE);
 
-            const rendered = tpl
+            const cleanTpl = String(tpl).replace(/\*/g, "");
+            const rendered = cleanTpl
                 .replace(/\{週區間\}/g, weekRangeLabel)
                 .replace(/\{本週預計上架清單\}/g, upcomingLines)
                 .replace(/\{成團清單\}/g, formedListText);
@@ -5963,7 +5967,7 @@ async function initFirebaseSync() {
             }
             const chInp = document.getElementById("mondaySlackChannelIdInput");
             const ta = document.getElementById("mondaySlackTemplateTextarea");
-            if (chInp) chInp.value = dispatchState.mondaySlackChannelId || "";
+            if (chInp) chInp.value = dispatchState.mondaySlackChannelId || "C02L1AYKU65";
             if (ta) ta.value = dispatchState.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE;
             refreshMondaySlackPreview();
             document.getElementById("mondaySlackReportModal").classList.remove("hidden");
@@ -6005,7 +6009,7 @@ async function initFirebaseSync() {
 
         window.saveMondaySlackReportConfig = async function() {
             if (isOpUser()) return;
-            const chVal = (document.getElementById("mondaySlackChannelIdInput")?.value || "").trim().toUpperCase();
+            const chVal = (document.getElementById("mondaySlackChannelIdInput")?.value || "C02L1AYKU65").trim().toUpperCase() || "C02L1AYKU65";
             const tplVal = (document.getElementById("mondaySlackTemplateTextarea")?.value || "").trim();
             dispatchState.mondaySlackChannelId = chVal;
             dispatchState.mondaySlackReportTemplate = tplVal || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE;
@@ -6023,7 +6027,7 @@ async function initFirebaseSync() {
 
         window.testSendMondaySlackReportNow = async function() {
             if (isOpUser()) return;
-            const chVal = (document.getElementById("mondaySlackChannelIdInput")?.value || "").trim().toUpperCase();
+            const chVal = (document.getElementById("mondaySlackChannelIdInput")?.value || "C02L1AYKU65").trim().toUpperCase() || "C02L1AYKU65";
             if (!chVal) {
                 showToast("⚠️ 請先在上方填入目標 Slack 頻道的 Channel ID 再發送！");
                 document.getElementById("mondaySlackChannelIdInput")?.focus();
