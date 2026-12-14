@@ -1,0 +1,22 @@
+name: Weekly Monday Slack Report
+
+on:
+  schedule:
+    # UTC 01:00 = 台北時間 (UTC+8) 每週一 09:00
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+jobs:
+  send-monday-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Monday Slack report script
+        run: python monday_slack_report.py
