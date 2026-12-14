@@ -1357,6 +1357,7 @@
                             <button type="button" onclick="insertMondaySlackVar('{本週預計上架清單}')" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-black">+ {本週預計上架清單}</button>
                             <button type="button" onclick="insertMondaySlackVar('{本週預計加開清單}')" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 font-black">+ {本週預計加開清單}</button>
                             <button type="button" onclick="insertMondaySlackVar('{成團清單}')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">+ {成團清單}</button>
+                            <button type="button" onclick="insertMondaySlackVar('{即將成團清單}')" class="px-2 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-300 font-black">+ {即將成團清單}</button>
                         </div>
                     </div>
                     <textarea id="mondaySlackTemplateTextarea" rows="11" oninput="refreshMondaySlackPreview()"
@@ -1749,7 +1750,10 @@ https://www.horaz.com/dm/`;
 {本週預計加開清單}
 
 🎉 S系列已成團／手動保出名單：
-{成團清單}`;
+{成團清單}
+
+🔥 即將成團的團體（差 10 席以內）：
+{即將成團清單}`;
 
         let dispatchState = {
             groups: [],
@@ -5927,16 +5931,76 @@ async function initFirebaseSync() {
                 return "傳統系列";
             }
 
-            // 2. S 開頭已成團或手動下保出之系列團（排除已取消、已過出發日、以及可售席次為 0 已滿團者，依出發日由近到遠排序）
+            const isCharterGroup = (g) => {
+                const hay = `${String(g?.tourName || "")} ${String(g?.staffNote || "")}`;
+                return hay.includes("包團");
+            };
+
+            // 2. S 開頭已成團或手動下保出之系列團（排除已取消、已過出發日、可售為 0、以及 XXX包團，依出發日由近到遠排序）
             const eligibleGroups = (dispatchState.groups || [])
                 .filter(g => {
                     const f = evaluateGroupFormation(g);
                     if (!f.isSSeries || f.isCancelled || isGroupExpired(g)) return false;
+                    if (isCharterGroup(g)) return false;
                     const availSeats = Math.max(0, Math.floor(Number(g.availableSeats) || 0));
                     if (availSeats <= 0) return false;
                     return f.isFormed || f.isManualGuaranteed;
                 })
                 .sort((a, b) => String(a.departureDate || "9999-12-31").localeCompare(String(b.departureDate || "9999-12-31")));
+
+            // 3. 即將成團的團體：S 開頭、未取消、未過出發日、非包團、可售 > 0、未成團且與產品 DATA 成團門檻相差 1～10 位以內
+            const nearFormedGroups = (dispatchState.groups || [])
+                .filter(g => {
+                    const f = evaluateGroupFormation(g);
+                    if (!f.isSSeries || f.isCancelled || isGroupExpired(g)) return false;
+                    if (isCharterGroup(g)) return false;
+                    const availSeats = Math.max(0, Math.floor(Number(g.availableSeats) || 0));
+                    if (availSeats <= 0) return false;
+                    if (f.isFormed || f.isManualGuaranteed) return false;
+                    if (!(f.minPax > 0)) return false;
+                    const diff = f.minPax - f.confirmedPax;
+                    return diff >= 1 && diff <= 10;
+                })
+                .map(g => {
+                    const f = evaluateGroupFormation(g);
+                    return {
+                        group: g,
+                        minPax: f.minPax,
+                        confirmedPax: f.confirmedPax,
+                        gap: Math.max(1, f.minPax - f.confirmedPax)
+                    };
+                })
+                .sort((a, b) => String(a.group.departureDate || "9999-12-31").localeCompare(String(b.group.departureDate || "9999-12-31")));
+
+            const groupedNearByTourName = new Map();
+            nearFormedGroups.forEach(item => {
+                const g = item.group;
+                const tName = String(g.tourName || "").trim() || g.groupCode;
+                if (!groupedNearByTourName.has(tName)) {
+                    groupedNearByTourName.set(tName, {
+                        tourName: tName,
+                        websiteUrl: resolveOfficialWebsiteUrlForGroup(g),
+                        items: []
+                    });
+                }
+                groupedNearByTourName.get(tName).items.push(item);
+            });
+
+            const nearFormedBlocks = [];
+            groupedNearByTourName.forEach(entry => {
+                const titlePart = entry.websiteUrl
+                    ? `<${entry.websiteUrl}|【${entry.tourName}】>`
+                    : `【${entry.tourName}】`;
+                const subLines = entry.items.map(item => {
+                    const dep = item.group;
+                    return `  - ${dep.departureDate || "-"}｜差 ${padTwoDigits(item.gap)} 席成團（確認 ${padTwoDigits(item.confirmedPax)} 席／門檻 ${padTwoDigits(item.minPax)} 席｜可售 ${padTwoDigits(dep.availableSeats)} 席）`;
+                });
+                nearFormedBlocks.push(`• ${titlePart}\n${subLines.join("\n")}`);
+            });
+
+            const nearFormedLines = nearFormedBlocks.length > 0
+                ? nearFormedBlocks.join("\n")
+                : "• （目前尚無差 10 席以內即將成團的 S 系列團）";
 
             // 依相同團名合併分組，並標記所屬 12 大主題分類
             const groupedByTourName = new Map();
@@ -5973,7 +6037,7 @@ async function initFirebaseSync() {
                         const manualTag = dep.manualGuaranteed && !(Number(dep.confirmedPax) >= (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) && (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) > 0)
                             ? "（手動保出）"
                             : "";
-                        return `  - ${dep.departureDate || "-"}｜可售 ${avail} 席｜預定 ${resv} 席｜確認 ${conf} 席${manualTag}`;
+                        return `  - ${dep.departureDate || "-"}｜可售 ${avail} 席｜預訂 ${resv} 席｜確認 ${conf} 席${manualTag}`;
                     });
                     return `• ${linkedTitle}\n${subLines.join("\n")}`;
                 });
@@ -5993,16 +6057,21 @@ async function initFirebaseSync() {
             if (!cleanTpl.includes("{本週預計加開清單}") && cleanTpl.includes("{本週預計上架清單}")) {
                 cleanTpl = cleanTpl.replace("{本週預計上架清單}", "{本週預計上架清單}\n\n🚀 本週預計加開產品預告：\n{本週預計加開清單}");
             }
+            if (!cleanTpl.includes("{即將成團清單}") && cleanTpl.includes("{成團清單}")) {
+                cleanTpl = cleanTpl.replace("{成團清單}", "{成團清單}\n\n🔥 即將成團的團體（差 10 席以內）：\n{即將成團清單}");
+            }
             const rendered = cleanTpl
                 .replace(/\{週區間\}/g, weekRangeLabel)
                 .replace(/\{本週預計上架清單\}/g, upcomingLines)
                 .replace(/\{本週預計加開清單\}/g, upcomingExtraLines)
-                .replace(/\{成團清單\}/g, formedListText);
+                .replace(/\{成團清單\}/g, formedListText)
+                .replace(/\{即將成團清單\}/g, nearFormedLines);
 
             return {
                 rendered,
                 upcomingCount: upcomingNewLaunches.length,
                 extraCount: upcomingExtraLaunches.length,
+                nearCount: nearFormedGroups.length,
                 tourGroupCount: groupedByTourName.size,
                 departureCount: eligibleGroups.length
             };
@@ -6054,7 +6123,7 @@ async function initFirebaseSync() {
             const res = buildMondaySlackReportPayload(ta.value);
             prev.value = res.rendered;
             if (hint) {
-                hint.textContent = `預計上架 ${res.upcomingCount} 支 ｜ 預計加開 ${res.extraCount} 支 ｜ 成團/保出 ${res.tourGroupCount} 支行程（共 ${res.departureCount} 梯）`;
+                hint.textContent = `預計上架 ${res.upcomingCount} 支 ｜ 預計加開 ${res.extraCount} 支 ｜ 成團/保出 ${res.tourGroupCount} 支行程（共 ${res.departureCount} 梯）｜ 即將成團 ${res.nearCount} 梯`;
             }
         };
 

@@ -215,8 +215,12 @@ def build_report():
     else:
         upcoming_extra_lines = "• （本週暫無排定預計加開行程）"
 
-    # 2. S開頭已成團或手動下保出之系列團（排除取消與已過出發日，由近到遠）
+    def is_charter(grp):
+        return "包團" in f"{str(grp.get('tourName') or '')} {str(grp.get('staffNote') or '')}"
+
+    # 2. S開頭已成團或手動下保出之系列團（排除取消、已過出發日、可售為 0 與包團，由近到遠）
     eligible = []
+    near_formed = []
     for g in groups:
         if not isinstance(g, dict):
             continue
@@ -228,6 +232,8 @@ def build_report():
         dep_date = str(g.get("departureDate") or "").strip()
         if not dep_date or dep_date < today_ymd:
             continue
+        if is_charter(g):
+            continue
         avail_seats = max(0, int(float(g.get("availableSeats") or 0)))
         if avail_seats <= 0:
             continue
@@ -237,15 +243,22 @@ def build_report():
         conf_pax = int(float(g.get("confirmedPax") or 0))
         is_manual = bool(g.get("manualGuaranteed"))
         is_formed = (min_pax > 0 and conf_pax >= min_pax) or is_manual
-        if not is_formed:
-            continue
-
-        eligible.append({
-            "group": g,
-            "minPax": min_pax,
-            "confPax": conf_pax,
-            "isManual": is_manual,
-        })
+        if is_formed:
+            eligible.append({
+                "group": g,
+                "minPax": min_pax,
+                "confPax": conf_pax,
+                "isManual": is_manual,
+            })
+        elif min_pax > 0:
+            gap = min_pax - conf_pax
+            if 1 <= gap <= 10:
+                near_formed.append({
+                    "group": g,
+                    "minPax": min_pax,
+                    "confPax": conf_pax,
+                    "gap": gap,
+                })
 
     eligible.sort(key=lambda x: str(x["group"].get("departureDate") or "9999-12-31"))
 
@@ -279,15 +292,47 @@ def build_report():
                 resv = pad_two(dep.get("reservedPax"))
                 conf = pad_two(dep.get("confirmedPax"))
                 manual_tag = "（手動保出）" if (item["isManual"] and not (item["minPax"] > 0 and item["confPax"] >= item["minPax"])) else ""
-                sub_lines.append(f"  - {str(dep.get('departureDate') or '-')}｜可售 {avail} 席｜預定 {resv} 席｜確認 {conf} 席{manual_tag}")
+                sub_lines.append(f"  - {str(dep.get('departureDate') or '-')}｜可售 {avail} 席｜預訂 {resv} 席｜確認 {conf} 席{manual_tag}")
             entry_lines.append(f"• {linked_title}\n" + "\n".join(sub_lines))
 
         formed_blocks.append(f"{theme['icon']} {theme['name']}\n" + "\n".join(entry_lines))
 
     formed_list_text = "\n".join(formed_blocks) if formed_blocks else "• （目前尚無已成團或手動保出之 S 系列團）"
 
+    near_formed.sort(key=lambda x: str(x["group"].get("departureDate") or "9999-12-31"))
+    grouped_near_by_name = {}
+    for item in near_formed:
+        g = item["group"]
+        t_name = str(g.get("tourName") or "").strip() or str(g.get("groupCode") or "")
+        if t_name not in grouped_near_by_name:
+            grouped_near_by_name[t_name] = {
+                "tourName": t_name,
+                "websiteUrl": resolve_website_url(g, gantt_products),
+                "items": [],
+            }
+        grouped_near_by_name[t_name]["items"].append(item)
+
+    if grouped_near_by_name:
+        near_blocks = []
+        for entry in grouped_near_by_name.values():
+            w_url = entry["websiteUrl"]
+            title_part = f"<{w_url}|【{entry['tourName']}】>" if w_url else f"【{entry['tourName']}】"
+            sub_lines = []
+            for item in entry["items"]:
+                dep = item["group"]
+                sub_lines.append(
+                    f"  - {str(dep.get('departureDate') or '-')}｜差 {pad_two(item['gap'])} 席成團"
+                    f"（確認 {pad_two(item['confPax'])} 席／門檻 {pad_two(item['minPax'])} 席｜可售 {pad_two(dep.get('availableSeats'))} 席）"
+                )
+            near_blocks.append(f"• {title_part}\n" + "\n".join(sub_lines))
+        near_formed_text = "\n".join(near_blocks)
+    else:
+        near_formed_text = "• （目前尚無差 10 席以內即將成團的 S 系列團）"
+
     if "{本週預計加開清單}" not in clean_tpl and "{本週預計上架清單}" in clean_tpl:
         clean_tpl = clean_tpl.replace("{本週預計上架清單}", "{本週預計上架清單}\n\n🚀 本週預計加開產品預告：\n{本週預計加開清單}")
+    if "{即將成團清單}" not in clean_tpl and "{成團清單}" in clean_tpl:
+        clean_tpl = clean_tpl.replace("{成團清單}", "{成團清單}\n\n🔥 即將成團的團體（差 10 席以內）：\n{即將成團清單}")
 
     message = (
         clean_tpl
@@ -295,6 +340,7 @@ def build_report():
         .replace("{本週預計上架清單}", upcoming_lines)
         .replace("{本週預計加開清單}", upcoming_extra_lines)
         .replace("{成團清單}", formed_list_text)
+        .replace("{即將成團清單}", near_formed_text)
     )
     return channel_id, message
 
