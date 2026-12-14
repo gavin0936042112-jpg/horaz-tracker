@@ -167,32 +167,32 @@
             </div>
         </div>
 
-        <!-- 三大核心分頁導覽列 -->
+        <!-- 三大核心分頁導覽列（手機支援橫向滑動切換） -->
         <div class="bg-slate-50 border-t border-slate-200">
-            <div class="max-w-[1680px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="tabBtn_CONTROL_BOARD" onclick="switchActiveTab('CONTROL_BOARD')"
+            <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 whitespace-nowrap table-scroll">
+                    <button type="button" id="tabBtn_CONTROL_BOARD" onclick="switchActiveTab('CONTROL_BOARD')" data-tab="CONTROL_BOARD"
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 bg-slate-900 text-white shadow-xs">
                         <i class="fa-solid fa-table-list"></i>
                         <span>1. 團控表（總覽與調度）</span>
                         <span id="tabCount_CONTROL_BOARD" class="px-2 py-0.5 rounded-full text-[11px] bg-white/20 text-white">0 團</span>
                     </button>
 
-                    <button type="button" id="tabBtn_DISPATCH_CALENDAR" onclick="switchActiveTab('DISPATCH_CALENDAR')"
+                    <button type="button" id="tabBtn_DISPATCH_CALENDAR" onclick="switchActiveTab('DISPATCH_CALENDAR')" data-tab="DISPATCH_CALENDAR"
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
                         <i class="fa-solid fa-calendar-check text-purple-600"></i>
                         <span>2. 雙向派團行事曆（領隊行事曆）</span>
                         <span id="tabCount_DISPATCH_CALENDAR" class="px-2 py-0.5 rounded-full text-[11px] bg-purple-100 text-purple-900">全體</span>
                     </button>
 
-                    <button type="button" id="tabBtn_GUARANTEED" onclick="switchActiveTab('GUARANTEED')"
+                    <button type="button" id="tabBtn_GUARANTEED" onclick="switchActiveTab('GUARANTEED')" data-tab="GUARANTEED"
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
                         <i class="fa-solid fa-award text-emerald-600"></i>
                         <span>3. 保證成團頁面（S系列成團）</span>
                         <span id="tabCount_GUARANTEED" class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-800">0 團</span>
                     </button>
 
-                    <button type="button" id="tabBtn_PRODUCT_DATA" onclick="switchActiveTab('PRODUCT_DATA')"
+                    <button type="button" id="tabBtn_PRODUCT_DATA" onclick="switchActiveTab('PRODUCT_DATA')" data-tab="PRODUCT_DATA"
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
                         <i class="fa-solid fa-database text-indigo-600"></i>
                         <span>4. 產品 DATA（成團人數設定）</span>
@@ -200,7 +200,7 @@
                         <span id="tabUnsetPdBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white animate-pulse">0 未設人數</span>
                     </button>
 
-                    <button type="button" id="tabBtn_MASTER_DATA" onclick="switchActiveTab('MASTER_DATA')"
+                    <button type="button" id="tabBtn_MASTER_DATA" onclick="switchActiveTab('MASTER_DATA')" data-tab="MASTER_DATA"
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
                         <i class="fa-solid fa-sliders text-amber-600"></i>
                         <span>5. 基礎設定 DATA（車行／領隊）</span>
@@ -238,7 +238,7 @@
                     <button type="button" onclick="openQuickActionModal('DYNAMIC')"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 transition shadow-2xs">
                         <i class="fa-solid fa-clipboard-list text-sky-600"></i>
-                        <span>📋 作業動態（5步驟稽核／取消）</span>
+                        <span>📋 作業動態（6步驟稽核／取消）</span>
                     </button>
 
                     <button type="button" onclick="openQuickActionModal('VEHICLE')"
@@ -380,7 +380,11 @@
                     </div>
                 </div>
 
-                <div class="table-scroll overflow-x-auto max-h-[650px] overflow-y-auto">
+                <!-- 手機版單團卡片檢視（< 768px 自動顯示） -->
+                <div id="controlBoardMobileCards" class="md:hidden divide-y divide-slate-200 bg-slate-50/60 p-3 space-y-3"></div>
+
+                <!-- 桌機版 26 欄寬表檢視（>= 768px 顯示） -->
+                <div class="hidden md:block table-scroll overflow-x-auto max-h-[650px] overflow-y-auto">
                     <table class="w-full text-left border-collapse min-w-[2310px] text-xs">
                         <thead class="sticky top-0 z-20 bg-slate-100 border-b border-slate-300 text-slate-700 font-bold whitespace-nowrap">
                             <tr>
@@ -553,21 +557,27 @@
                 </div>
 
                 <!-- 入口 A：🔥 手動下保證成團（人數未達衝團） -->
-                <div id="guarManualEntryBox" class="pt-3 border-t border-emerald-200/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 text-xs">
-                    <div class="font-black text-orange-950 flex items-center gap-1.5 whitespace-nowrap">
+                <div id="guarManualEntryBox" class="pt-3 border-t border-emerald-200/80 space-y-2 text-xs">
+                    <div class="font-black text-orange-950 flex items-center gap-1.5">
                         <span>🔥 手動下保證成團（人數未達衝團）</span>
                     </div>
-                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 max-w-3xl">
-                        <select id="guarUnmetSelect" onchange="onSelectGuarUnmetDropdown()" class="flex-1 bg-white border border-orange-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500">
-                            <option value="">-- 從目前未達標 S 系列團下拉選取 --</option>
-                        </select>
-                        <input type="text" id="guarManualCodeInput" onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitManualGuaranteeGroup(); }"
-                               placeholder="或直接輸入團體代碼（例如：STWNTO2E261210A）"
-                               class="flex-1 bg-white border border-orange-300 rounded-xl px-3 py-2 text-xs font-mono font-black uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500">
-                        <button type="button" onclick="submitManualGuaranteeGroup()"
-                                class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-2xs whitespace-nowrap transition">
-                            🔥 確認下保證成團
-                        </button>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center">
+                        <div class="lg:col-span-6 min-w-0">
+                            <select id="guarUnmetSelect" onchange="onSelectGuarUnmetDropdown()" class="w-full min-w-0 truncate bg-white border border-orange-300 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                <option value="">-- 從目前未達標 S 系列團下拉選取 --</option>
+                            </select>
+                        </div>
+                        <div class="lg:col-span-4 min-w-0">
+                            <input type="text" id="guarManualCodeInput" onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitManualGuaranteeGroup(); }"
+                                   placeholder="或直接輸入團體代碼（如：STWNTO2E261210A）"
+                                   class="w-full min-w-0 bg-white border border-orange-300 rounded-xl px-3 py-2.5 text-xs font-mono font-black uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <div class="lg:col-span-2">
+                            <button type="button" onclick="submitManualGuaranteeGroup()"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-2xs whitespace-nowrap transition">
+                                🔥 確認下保證成團
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1014,7 +1024,7 @@
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">作業動態類別</label>
                         <select id="dynamicCategorySelect" onchange="onDynamicCategoryChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-800">
-                            <option value="作業稽核">✅ 5大開團作業步驟稽核回報（操作書／SLACK／分房／尾款／簽核）</option>
+                            <option value="作業稽核">✅ 6大開團作業步驟稽核回報（操作書／SLACK／訂金／分房／尾款／簽核）</option>
                             <option value="作業動態">📋 一般作業動態（保留房／餐食／飯店備註等）</option>
                             <option value="取消出團">❌ 取消出團（標記取消並自動移出進行中團控表）</option>
                             <option value="恢復正常出團">🔄 恢復正常出團（取消取消狀態並回到進行中團控表）</option>
@@ -1022,8 +1032,8 @@
                     </div>
                     <div id="qaAuditStepsBox" class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="font-black text-indigo-950">依行程天數自動展開開團作業步驟（第5步簽核僅限卡卡）：</span>
-                            <span id="qaAuditProgressHint" class="text-[11px] font-bold text-indigo-700">0 / 5 步完成</span>
+                            <span class="font-black text-indigo-950">依行程天數自動展開開團作業步驟（操作書簽核僅限卡卡）：</span>
+                            <span id="qaAuditProgressHint" class="text-[11px] font-bold text-indigo-700">0 / 6 步完成</span>
                         </div>
                         <div id="qaAuditStepsCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                     </div>
@@ -1529,20 +1539,25 @@
             ];
 
             if (nights === 1) {
-                steps.push({ key: "hotelRooming", badgeText: "3", fullLabel: "3. 飯店分房提供", managerOnly: false });
-                steps.push({ key: "finalPayment", badgeText: "4", fullLabel: "4. 尾款請款", managerOnly: false });
+                steps.push({ key: "depositPayment", badgeText: "3", fullLabel: "3. 飯店訂金請款", managerOnly: false });
+                steps.push({ key: "hotelRooming", badgeText: "4", fullLabel: "4. 飯店分房提供", managerOnly: false });
+                steps.push({ key: "finalPayment", badgeText: "5", fullLabel: "5. 飯店尾款請款", managerOnly: false });
             } else if (nights >= 2) {
                 for (let n = 1; n <= nights; n++) {
+                    const key = n === 1 ? "depositPayment" : `depositPayment_${n}`;
+                    steps.push({ key, badgeText: `3-${n}`, fullLabel: `3-${n}. 飯店訂金請款（第${n}晚）`, managerOnly: false });
+                }
+                for (let n = 1; n <= nights; n++) {
                     const key = n === 1 ? "hotelRooming" : `hotelRooming_${n}`;
-                    steps.push({ key, badgeText: `3-${n}`, fullLabel: `3-${n}. 飯店分房提供（第${n}晚）`, managerOnly: false });
+                    steps.push({ key, badgeText: `4-${n}`, fullLabel: `4-${n}. 飯店分房提供（第${n}晚）`, managerOnly: false });
                 }
                 for (let n = 1; n <= nights; n++) {
                     const key = n === 1 ? "finalPayment" : `finalPayment_${n}`;
-                    steps.push({ key, badgeText: `4-${n}`, fullLabel: `4-${n}. 尾款請款（第${n}晚）`, managerOnly: false });
+                    steps.push({ key, badgeText: `5-${n}`, fullLabel: `5-${n}. 飯店尾款請款（第${n}晚）`, managerOnly: false });
                 }
             }
 
-            steps.push({ key: "opSheetApprove", badgeText: "5", fullLabel: "5. 操作書簽核（限卡卡主管）", managerOnly: true });
+            steps.push({ key: "opSheetApprove", badgeText: "6", fullLabel: "6. 操作書簽核（限卡卡主管）", managerOnly: true });
             return steps;
         }
 
@@ -1857,10 +1872,10 @@
                 if (!panel || !btn) return;
                 if (t === tabName) {
                     panel.classList.remove("hidden");
-                    btn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 bg-slate-900 text-white shadow-xs";
+                    btn.className = "shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 bg-slate-900 text-white shadow-xs";
                 } else {
                     panel.classList.add("hidden");
-                    btn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100";
+                    btn.className = "shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100";
                 }
             });
             renderAll();
@@ -2623,7 +2638,7 @@ async function initFirebaseSync() {
             ).join("");
 
             if (actionType === "DYNAMIC") {
-                titleEl.textContent = "📋 作業動態與 5 大開團作業稽核單";
+                titleEl.textContent = "📋 作業動態與 6 大開團作業稽核單";
                 catBox.classList.remove("hidden");
                 const sel = document.getElementById("dynamicCategorySelect");
                 if (sel) sel.value = "作業稽核";
@@ -2715,7 +2730,7 @@ async function initFirebaseSync() {
             if (!stepMeta) return;
 
             if (stepMeta.managerOnly && !isManagerUser()) {
-                showToast("🔒 第 5 步「操作書簽核」僅限主管卡卡（楊凱翔）操作！");
+                showToast("🔒「操作書簽核」僅限主管卡卡（楊凱翔）操作！");
                 return;
             }
 
@@ -3628,8 +3643,12 @@ async function initFirebaseSync() {
                 footerCountEl.textContent = `${filtered.length} 團`;
             }
 
+            const mobileCardsEl = document.getElementById("controlBoardMobileCards");
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="26" class="py-14 text-center text-slate-400">目前篩選條件下沒有團體資料，請調整上方篩選或點擊「每日雙檔案匯入」。</td></tr>`;
+                if (mobileCardsEl) {
+                    mobileCardsEl.innerHTML = `<div class="py-12 text-center text-slate-400 text-xs">目前篩選條件下沒有團體資料，請調整上方篩選或匯入報表。</div>`;
+                }
                 return;
             }
 
@@ -3742,8 +3761,8 @@ async function initFirebaseSync() {
                 let auditDoneCnt = 0;
                 dynamicSteps.forEach(st => { if (auditState[st.key]?.done) auditDoneCnt++; });
 
-                const visibleSteps = dynamicSteps.slice(0, 7);
-                const hiddenExtraCount = Math.max(0, dynamicSteps.length - 7);
+                const visibleSteps = dynamicSteps.slice(0, 9);
+                const hiddenExtraCount = Math.max(0, dynamicSteps.length - 9);
 
                 const stepPillsHtml = visibleSteps.map(st => {
                     const rec = auditState[st.key];
@@ -3873,6 +3892,122 @@ async function initFirebaseSync() {
                     <td class="py-2.5 px-3 text-center whitespace-nowrap">${memoCellHtml}</td>
                 </tr>`;
             }).join("");
+
+            if (mobileCardsEl) {
+                mobileCardsEl.innerHTML = filtered.map(g => {
+                    const f = evaluateGroupFormation(g);
+                    const vCount = g.vehicleCount || parseVehicleCountFromTourName(g.tourName);
+                    const vehiclesArr = Array.isArray(g.vehicles) ? g.vehicles : [];
+                    const leadersArr = Array.isArray(g.leaders) ? g.leaders : [];
+                    const vInqArr = Array.isArray(g.vehicleInquiries) ? g.vehicleInquiries : [];
+                    const lInqArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries : [];
+                    const logs = Array.isArray(g.memoLogs) ? g.memoLogs : [];
+                    const decisionAlertHtml = getDepartureDecisionAlertHtml(g, f);
+
+                    let badgeHtml = "";
+                    if (f.isCancelled) {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[11px]">❌ 取消</span>`;
+                    } else if (f.isManualGuaranteed) {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-950 border border-orange-300 font-black text-[11px]">🎉 手動保證</span>`;
+                    } else if (f.isFormed) {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-[11px]">🎉 成團</span>`;
+                    } else {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px]">${escapeHtml(f.reasonLabel)}</span>`;
+                    }
+
+                    const vLabels = [];
+                    for (let i = 0; i < vCount; i++) {
+                        if (vehiclesArr[i]) vLabels.push(`✅ ${getShortThreeChars(vehiclesArr[i])}`);
+                        else if (vInqArr[i]?.companyName || vInqArr[i]?.displayText) vLabels.push(`⏳ ${getShortThreeChars(vInqArr[i].companyName || vInqArr[i].displayText)}`);
+                        else vLabels.push("待派車");
+                    }
+
+                    const lLabels = [];
+                    const maxL = Math.max(vCount, leadersArr.filter(Boolean).length, lInqArr.filter(Boolean).length);
+                    for (let i = 0; i < maxL; i++) {
+                        if (leadersArr[i]) lLabels.push(`✅ ${getShortThreeChars(leadersArr[i])}`);
+                        else if (lInqArr[i]?.leaderName || lInqArr[i]?.displayText) lLabels.push(`⏳ ${getShortThreeChars(lInqArr[i].leaderNickname || lInqArr[i].leaderName || lInqArr[i].displayText)}`);
+                        else lLabels.push("待派領隊");
+                    }
+
+                    const dynamicSteps = getAuditStepsForGroup(g);
+                    const auditState = (g.auditSteps && typeof g.auditSteps === "object") ? g.auditSteps : {};
+                    const allLocked = isGroupAuditAllLocked(g);
+                    const doneCnt = dynamicSteps.filter(st => auditState[st.key]?.done).length;
+
+                    const actionBtnsHtml = readOnlyOp ? "" : `
+                        <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100">
+                            <button type="button" onclick="openQuickActionModal('VEHICLE', '${escapeHtml(g.groupCode)}')"
+                                    class="py-2 px-2 rounded-xl bg-amber-50 active:bg-amber-100 text-amber-950 border border-amber-300 font-black text-[11px] text-center">
+                                🚌 派車
+                            </button>
+                            <button type="button" onclick="openQuickActionModal('LEADER', '${escapeHtml(g.groupCode)}')"
+                                    class="py-2 px-2 rounded-xl bg-purple-50 active:bg-purple-100 text-purple-950 border border-purple-300 font-black text-[11px] text-center">
+                                🚩 派領隊
+                            </button>
+                            <button type="button" onclick="openQuickActionModal('DYNAMIC', '${escapeHtml(g.groupCode)}')"
+                                    class="py-2 px-2 rounded-xl bg-indigo-50 active:bg-indigo-100 text-indigo-950 border border-indigo-300 font-black text-[11px] text-center">
+                                📋 稽核(${doneCnt}/${dynamicSteps.length})
+                            </button>
+                        </div>`;
+
+                    return `
+                    <div class="bg-white rounded-2xl border ${f.isCancelled ? "border-rose-300 bg-rose-50/30" : "border-slate-200"} p-3.5 shadow-2xs space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-black text-[11px]">${escapeHtml(g.departureDate || "-")}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold text-[11px]">${escapeHtml(f.controller)}</span>
+                                ${decisionAlertHtml}
+                            </div>
+                            ${badgeHtml}
+                        </div>
+
+                        <div>
+                            <div class="font-mono font-black text-slate-500 text-[11px]">${escapeHtml(g.groupCode)} ・ ${vCount} 車</div>
+                            <div class="font-black text-slate-900 text-sm leading-snug mt-0.5 ${f.isCancelled ? "line-through text-rose-800" : ""}">${escapeHtml(g.tourName)}</div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-xl p-2 text-center border border-slate-100">
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-bold">確認</div>
+                                <div class="font-mono font-black text-sky-700 text-sm">${Number(g.confirmedPax || 0)}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-bold">預訂</div>
+                                <div class="font-mono font-black text-amber-700 text-sm">${Number(g.reservedPax || 0)}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-bold">可售 / 總位</div>
+                                <div class="font-mono font-bold text-slate-700 text-sm">${Number(g.availableSeats || 0)}/${Number(g.totalSeats || 0)}</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1 text-[11px]">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-500 font-bold shrink-0">🚌 車輛：</span>
+                                <span class="font-bold text-amber-950 truncate">${escapeHtml(vLabels.join("、"))}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-500 font-bold shrink-0">🚩 領隊：</span>
+                                <span class="font-bold text-purple-950 truncate">${escapeHtml(lLabels.join("、"))}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-500 font-bold shrink-0">📋 稽核：</span>
+                                <span class="font-bold ${allLocked ? "text-indigo-700" : "text-slate-700"}">${allLocked ? `🔒 已簽核鎖定 (${doneCnt}/${dynamicSteps.length})` : `${doneCnt} / ${dynamicSteps.length} 步完成`}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 pt-1 text-[11px]">
+                            ${g.staffNote ? `<button type="button" onclick="openStaffNoteModal('${escapeHtml(g.groupCode)}')" class="text-brand-700 font-bold underline truncate max-w-[55%]">📝 員工備註</button>` : `<span></span>`}
+                            <button type="button" onclick="openGroupMemoModal('${escapeHtml(g.groupCode)}')" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 font-black">
+                                系統紀錄 (${logs.length})
+                            </button>
+                        </div>
+
+                        ${actionBtnsHtml}
+                    </div>`;
+                }).join("");
+            }
         };
 
         window.toggleFormedUnassignedFilter = function(filterCode) {
@@ -5659,7 +5794,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
 
             const cells = [];
             for (let i = 0; i < startWeekday; i++) {
-                cells.push(`<div class="min-h-[96px] rounded-xl bg-slate-50/50 border border-slate-100"></div>`);
+                cells.push(`<div class="min-h-[64px] sm:min-h-[96px] rounded-xl bg-slate-50/50 border border-slate-100"></div>`);
             }
 
             for (let day = 1; day <= daysInMonth; day++) {
@@ -5690,7 +5825,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
 
                 cells.push(`
                 <button type="button" onclick="selectDispatchCalendarDate('${ymd}')"
-                        class="min-h-[96px] rounded-xl border ${borderCls} p-2 text-left flex flex-col justify-between transition">
+                        class="min-h-[64px] sm:min-h-[96px] rounded-xl border ${borderCls} p-1.5 sm:p-2 text-left flex flex-col justify-between transition">
                     <div class="flex items-center justify-between">
                         <span class="font-mono font-black text-slate-900 text-xs">${day}</span>
                         <span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 font-black text-[10px]">空 ${freeCnt}</span>
