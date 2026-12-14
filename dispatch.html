@@ -5848,6 +5848,37 @@ async function initFirebaseSync() {
                 }).join("\n")
                 : "• （本週暫無排定預計上架新行程）";
 
+            const THEME_ORDER_WITH_ICON = [
+                { name: "傳統系列", icon: "🚌" },
+                { name: "寵物旅遊", icon: "🐾" },
+                { name: "親子企劃", icon: "👨‍👩‍👧‍👦" },
+                { name: "緩慢時光", icon: "🌿" },
+                { name: "花系列",   icon: "🌸" },
+                { name: "一人旅行", icon: "🎒" },
+                { name: "旅拍拾光", icon: "📸" },
+                { name: "美食尋味", icon: "🍽️" },
+                { name: "不准客訴", icon: "🛡️" },
+                { name: "探索者",   icon: "🧭" },
+                { name: "運動美學", icon: "⛰️" },
+                { name: "活動團型", icon: "🎉" }
+            ];
+
+            function resolveThemeCategoryForGroup(group) {
+                const code = String(group?.groupCode || "").trim().toUpperCase();
+                const tType = String(group?.tourType || "").trim().toUpperCase();
+                const pd = (tType ? findMatchedProductData(tType) : null) || findMatchedProductData(code);
+                const gp = (tType ? findMatchedGanttProduct(tType) : null) || findMatchedGanttProduct(code);
+                const rawCat = String(gp?.tourType || pd?.category || "").trim();
+                const matchedStandard = THEME_ORDER_WITH_ICON.find(t => t.name === rawCat);
+                if (matchedStandard) return matchedStandard.name;
+
+                const inferred = resolveProductCategoryFromGantt(gp || tType || code, group?.tourName || "");
+                const matchedInferred = THEME_ORDER_WITH_ICON.find(t => t.name === inferred);
+                if (matchedInferred) return matchedInferred.name;
+
+                return "傳統系列";
+            }
+
             // 2. S 開頭已成團或手動下保出之系列團（排除已取消與已過出發日，依出發日由近到遠排序）
             const eligibleGroups = (dispatchState.groups || [])
                 .filter(g => {
@@ -5857,13 +5888,14 @@ async function initFirebaseSync() {
                 })
                 .sort((a, b) => String(a.departureDate || "9999-12-31").localeCompare(String(b.departureDate || "9999-12-31")));
 
-            // 依相同團名合併分組（保留最早出發日順序）
+            // 依相同團名合併分組，並標記所屬 12 大主題分類
             const groupedByTourName = new Map();
             eligibleGroups.forEach(g => {
                 const tName = String(g.tourName || "").trim() || g.groupCode;
                 if (!groupedByTourName.has(tName)) {
                     groupedByTourName.set(tName, {
                         tourName: tName,
+                        themeName: resolveThemeCategoryForGroup(g),
                         websiteUrl: resolveOfficialWebsiteUrlForGroup(g),
                         departures: []
                     });
@@ -5871,21 +5903,36 @@ async function initFirebaseSync() {
                 groupedByTourName.get(tName).departures.push(g);
             });
 
+            // 依照 12 大團型主題標籤順序分區輸出（同主題內依最早出發日由近到遠排序）
             const formedBlocks = [];
-            groupedByTourName.forEach(entry => {
-                const linkedTitle = entry.websiteUrl
-                    ? `<${entry.websiteUrl}|【${entry.tourName}】>`
-                    : `【${entry.tourName}】`;
-                const subLines = entry.departures.map(dep => {
-                    const avail = padTwoDigits(dep.availableSeats);
-                    const resv = padTwoDigits(dep.reservedPax);
-                    const conf = padTwoDigits(dep.confirmedPax);
-                    const manualTag = dep.manualGuaranteed && !(Number(dep.confirmedPax) >= (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) && (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) > 0)
-                        ? "（手動保出）"
-                        : "";
-                    return `  - ${dep.departureDate || "-"}｜可售 ${avail} 席｜預定 ${resv} 席｜確認 ${conf} 席${manualTag}`;
+            THEME_ORDER_WITH_ICON.forEach(themeItem => {
+                const themeEntries = Array.from(groupedByTourName.values())
+                    .filter(entry => entry.themeName === themeItem.name)
+                    .sort((a, b) => String(a.departures[0]?.departureDate || "9999-12-31").localeCompare(String(b.departures[0]?.departureDate || "9999-12-31")));
+
+                if (themeEntries.length === 0) return;
+
+                const entryLines = themeEntries.map(entry => {
+                    const linkedTitle = entry.websiteUrl
+                        ? `<${entry.websiteUrl}|【${entry.tourName}】>`
+                        : `【${entry.tourName}】`;
+                    const subLines = entry.departures.map(dep => {
+                        const availNum = Math.max(0, Math.floor(Number(dep.availableSeats) || 0));
+                        const resv = padTwoDigits(dep.reservedPax);
+                        const conf = padTwoDigits(dep.confirmedPax);
+                        const manualTag = dep.manualGuaranteed && !(Number(dep.confirmedPax) >= (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) && (Number(findMatchedProductData(dep.groupCode)?.minPax) || 0) > 0)
+                            ? "（手動保出）"
+                            : "";
+                        const parts = [dep.departureDate || "-"];
+                        if (availNum > 0) parts.push(`可售 ${padTwoDigits(availNum)} 席`);
+                        parts.push(`預定 ${resv} 席`);
+                        parts.push(`確認 ${conf} 席`);
+                        return `  - ${parts.join("｜")}${manualTag}`;
+                    });
+                    return `• ${linkedTitle}\n${subLines.join("\n")}`;
                 });
-                formedBlocks.push(`• ${linkedTitle}\n${subLines.join("\n")}`);
+
+                formedBlocks.push(`*${themeItem.icon} ${themeItem.name}*\n${entryLines.join("\n")}`);
             });
 
             const formedListText = formedBlocks.length > 0
