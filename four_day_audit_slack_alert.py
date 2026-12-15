@@ -227,7 +227,7 @@ def build_four_day_audit_alert():
 
     lines = [
         f"🚨 【出團前 4 日內・作業稽核未完成提醒】（{today_str}）",
-        "以下已成團團體即將於 4 天內出發，尚有開團作業步驟未完成，請盡速處理：",
+        "以下已成團團體即將於 4 天內出發，尚有出團作業未完成，請盡速處理：",
     ]
 
     for item in alert_items:
