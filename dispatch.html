@@ -7500,14 +7500,14 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
 
             const codeEnc = encodeURIComponent(String(g.groupCode || "").trim().toUpperCase());
             const surveyUrl = `https://gavin0936042112-jpg.github.io/horaz-tracker/s.html?g=${codeEnc}`;
-            copyTextToClipboardSafe(surveyUrl);
+            copyFeedbackSurveyMessage(g.groupCode);
 
             g.surveySentDone = true;
             g.surveySentAt = formatNowStr();
 
             renderPendingSurveyModalList();
             renderPendingSurveyReminder();
-            showToast(`已複製意調表連結並標記【${g.tourName}】已發！`);
+            showToast(`已複製意調表內容並標記【${g.tourName}】已發！`);
             persistDispatchState();
         };
 
