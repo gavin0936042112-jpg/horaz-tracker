@@ -1,0 +1,22 @@
+name: Daily 08:30 4-Day Audit Alert to Slack
+
+on:
+  schedule:
+    # 00:30 UTC == 08:30 Asia/Taipei (UTC+8)
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  send-4day-audit-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run 4-day audit check and Slack notification
+        run: python four_day_audit_slack_alert.py
