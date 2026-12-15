@@ -2706,6 +2706,7 @@ async function initFirebaseSync() {
         }
 
         window.addLeaderAnnouncementItemRow = function() {
+            syncDraftAnnouncementFromDom();
             const nextIdx = draftAnnouncementItems.length;
             draftAnnouncementItems.push({
                 id: "ANN_" + Date.now() + "_" + nextIdx,
@@ -2717,6 +2718,7 @@ async function initFirebaseSync() {
         };
 
         window.removeLeaderAnnouncementItemRow = function(idx) {
+            syncDraftAnnouncementFromDom();
             if (draftAnnouncementItems.length <= 1) return;
             draftAnnouncementItems.splice(idx, 1);
             renderAnnouncementAdminItems();
@@ -2764,8 +2766,29 @@ async function initFirebaseSync() {
             document.getElementById("leaderAnnouncementAdminModal").classList.add("hidden");
         };
 
+        function syncDraftAnnouncementFromDom() {
+            const container = document.getElementById("annAdminItemsContainer");
+            if (!container) return;
+            const itemCards = Array.from(container.children);
+            if (itemCards.length === 0) return;
+
+            draftAnnouncementItems = itemCards.map((card, i) => {
+                const inputs = card.querySelectorAll("input[type='text']");
+                const textarea = card.querySelector("textarea");
+                const prev = draftAnnouncementItems[i] || {};
+                return {
+                    id: prev.id || `ANN_${Date.now()}_${i + 1}`,
+                    title: inputs[0] ? inputs[0].value : (prev.title || ""),
+                    date: inputs[1] ? inputs[1].value : (prev.date || ""),
+                    body: textarea ? textarea.value : (prev.body || "")
+                };
+            });
+        }
+
         window.saveLeaderAnnouncementAdminModal = async function() {
             if (isOpUser()) return;
+            syncDraftAnnouncementFromDom();
+
             const mainTitle = (document.getElementById("annAdminMainTitle")?.value || "").trim() || "2027 領隊分級制度與帶團作業最新公告";
             const mainDate = (document.getElementById("annAdminMainDate")?.value || "").trim() || formatTodayYmd().replace(/-/g, "/");
             const cleanItems = (draftAnnouncementItems || [])
@@ -2776,7 +2799,7 @@ async function initFirebaseSync() {
                     author: "何時旅遊 國內產品部",
                     body: String(it.body || "").trim()
                 }))
-                .filter(it => it.body.length > 0);
+                .filter(it => it.body.length > 0 || it.title.length > 0);
 
             if (cleanItems.length === 0) {
                 showToast("⚠️ 請至少填寫一則公告內容再儲存！");
