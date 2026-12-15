@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>何時旅遊 國內產品部｜產品上架與開團追蹤甘特圖中台</title>
+    <title>產品順產中台｜何時旅遊 國內產品部</title>
     <link rel="icon" type="image/png" href="./2026%E6%9C%80%E6%96%B0%E4%BD%95%E6%99%82logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -107,13 +107,13 @@
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span id="headerBrandTitle" class="text-sm sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部</span>
+                            <span id="headerBrandTitle" class="text-sm sm:text-lg font-black text-slate-900 tracking-tight">何時旅遊 國內產品部｜產品順產中台</span>
                             <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
                                 <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                                 <span id="syncStatusText">連線同步中...</span>
                             </span>
                         </div>
-                        <p id="headerBrandSubtitle" class="hidden sm:block text-[11px] text-slate-500">產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台</p>
+                        <p id="headerBrandSubtitle" class="hidden sm:block text-[11px] text-slate-500">產品上架籌備、開團甘特圖追蹤、產品順爆、行程賣爆</p>
                     </div>
                 </div>
             </div>
@@ -129,7 +129,7 @@
                     </button>
                 </div>
 
-                <!-- 產品部内部工具群（業務模式自動隱藏） -->
+                <!-- 產品部内部工具群（保留核心控管與總表入口；其餘拉至主畫面上方） -->
                 <div id="internalHeaderTools" class="flex flex-wrap items-center gap-2 sm:gap-2.5">
                     <!-- 右上角全局未讀訊息通知中心（整合製作期與已上架留言板） -->
                     <div class="relative" id="globalNotificationWrapper">
@@ -172,49 +172,16 @@
                         <span>備份</span>
                     </button>
 
-                    <!-- 產品上架排程月曆彈窗按鈕（僅主管卡卡可見） -->
-                    <button type="button" id="launchScheduleNavBtn" onclick="openLaunchScheduleModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-300 text-indigo-800 hover:bg-indigo-100 transition shadow-xs">
-                        <i class="fa-regular fa-calendar-days text-indigo-600"></i>
-                        <span>產品上架排程</span>
-                    </button>
-
-                    <!-- 業務銷售頁面快捷按鈕（所有產品部團控與主管皆可見） -->
-                    <button type="button" id="openSalesPortalNavBtn" onclick="switchInternalToSalesMode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 border border-amber-600 text-white hover:bg-amber-600 transition shadow-xs" title="直接切換檢視業務銷售行事曆頁面">
-                        <i class="fa-solid fa-eye"></i>
-                        <span>業務銷售頁面</span>
-                    </button>
-                    <!-- 開團進度與調度追蹤後台快捷按鈕（免重複登入直接切換） -->
-                    <a href="./dispatch.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 border border-sky-700 text-white hover:bg-sky-700 transition shadow-xs" title="前往開團進度與調度追蹤後台（團控表／產品DATA／保證成團）">
-                        <i class="fa-solid fa-table-list"></i>
-                        <span>開團進度與調度後台</span>
-                    </a>
-                    <!-- 業務專屬分享連結與名單管控按鈕（僅主管卡卡可見） -->
-                    <button type="button" id="copySalesShareLinkBtn" onclick="copySalesShareUrl()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 transition shadow-xs" title="複製業務專屬分享連結（?view=sales）">
-                        <i class="fa-solid fa-share-nodes text-amber-600"></i>
-                        <span>業務分享連結</span>
-                    </button>
+                    <!-- 人員權限設定（僅主管卡卡可見） -->
                     <button type="button" id="salesManageNavBtn" onclick="openSalesAccessModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 transition shadow-xs">
                         <i class="fa-solid fa-users-gear text-teal-600"></i>
-                        <span>人員與權限管控</span>
+                        <span>人員權限設定</span>
                     </button>
 
-                    <!-- Slack 頻道自動推播設定 -->
-                    <button type="button" onclick="openSlackSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100 transition shadow-xs">
-                        <i class="fa-brands fa-slack text-purple-600"></i>
-                        <span>Slack 串接</span>
-                    </button>
-
-                    <!-- 批次匯入現有架上行程（僅主管卡卡可見） -->
-                    <button type="button" id="batchImportNavBtn" onclick="openBatchImportModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 transition shadow-xs">
-                        <i class="fa-solid fa-file-import text-emerald-600"></i>
-                        <span>批次匯入</span>
-                    </button>
-
-                    <!-- 新增行程專案按鈕 -->
-                    <button type="button" onclick="openProductModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>新增行程專案</span>
-                    </button>
+                    <!-- 前往卡團８後台快捷按鈕（免重複登入直接切換） -->
+                    <a href="./dispatch.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-sky-600 border border-sky-700 text-white hover:bg-sky-700 transition shadow-xs" title="前往卡團８後台（團控表／產品DATA／保證成團）">
+                        <span>→前往卡團８後台</span>
+                    </a>
                 </div>
 
                 <!-- 業務模式右側快速按鈕 -->
@@ -404,7 +371,51 @@
     <!-- ==========================================
          產品部內部主內容區
     =========================================== -->
-    <main id="internalMainContent" class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+    <main id="internalMainContent" class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+        <!-- 拉出之作業工具列（位於統計卡片與篩選列上方） -->
+        <section id="secondaryActionBar" class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- 1. 新增行程專案 -->
+                <button type="button" onclick="openProductModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>新增行程專案</span>
+                </button>
+
+                <!-- 2. 產品上架行事曆（原產品上架排程，僅主管卡卡可見） -->
+                <button type="button" id="launchScheduleNavBtn" onclick="openLaunchScheduleModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-50 border border-indigo-300 text-indigo-800 hover:bg-indigo-100 transition shadow-2xs">
+                    <i class="fa-regular fa-calendar-days text-indigo-600"></i>
+                    <span>產品上架行事曆</span>
+                </button>
+
+                <!-- 3. 業務銷售行事曆（原業務銷售頁面） -->
+                <button type="button" id="openSalesPortalNavBtn" onclick="switchInternalToSalesMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 border border-amber-600 text-white hover:bg-amber-600 transition shadow-2xs" title="直接切換檢視業務銷售行事曆頁面">
+                    <i class="fa-solid fa-eye"></i>
+                    <span>業務銷售行事曆</span>
+                </button>
+
+                <!-- 4. 業務分享連結（僅主管卡卡可見） -->
+                <button type="button" id="copySalesShareLinkBtn" onclick="copySalesShareUrl()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 transition shadow-2xs" title="複製業務專屬分享連結（?view=sales）">
+                    <i class="fa-solid fa-share-nodes text-amber-600"></i>
+                    <span>業務分享連結</span>
+                </button>
+
+                <!-- 5. Slack 串接 -->
+                <button type="button" onclick="openSlackSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100 transition shadow-2xs">
+                    <i class="fa-brands fa-slack text-purple-600"></i>
+                    <span>Slack 串接</span>
+                </button>
+
+                <!-- 6. 批次匯入（僅主管卡卡可見） -->
+                <button type="button" id="batchImportNavBtn" onclick="openBatchImportModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 transition shadow-2xs">
+                    <i class="fa-solid fa-file-import text-emerald-600"></i>
+                    <span>批次匯入</span>
+                </button>
+            </div>
+            <div class="hidden sm:block text-[11px] text-slate-400">
+                快速建立專案、行事曆與外部串接
+            </div>
+        </section>
+
         <!-- 頂部統計指標卡與全域搜尋篩選 -->
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
             <div class="xl:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -503,6 +514,12 @@
 
                 <div class="flex flex-wrap items-center gap-2">
                     <div id="ganttControllerTabs" class="inline-flex flex-wrap items-center bg-slate-200/70 p-1 rounded-xl gap-1"></div>
+
+                    <select id="ganttShelfFilter" onchange="renderGanttChart()" class="bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs font-black text-emerald-900">
+                        <option value="ACTIVE">🟢 進行中上架母團（預設）</option>
+                        <option value="DELISTED">📦 已下架母團（無有效日期）</option>
+                        <option value="ALL">📋 全部上架母團（含已下架）</option>
+                    </select>
 
                     <select id="ganttTourTypeFilter" onchange="renderGanttChart()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700">
                         <option value="ALL">全部團型</option>
@@ -2039,8 +2056,8 @@
                     salesMain?.classList.add("hidden");
                     internalTools?.classList.remove("hidden");
                     internalMain?.classList.remove("hidden");
-                    if (brandTitle) brandTitle.textContent = "何時旅遊 國內產品部";
-                    if (brandSub) brandSub.textContent = "產品上架籌備 12 項 SOP 檢核與開團甘特圖追蹤中台";
+                    if (brandTitle) brandTitle.textContent = "何時旅遊 國內產品部｜產品順產中台";
+                    if (brandSub) brandSub.textContent = "產品上架籌備、開團甘特圖追蹤、產品順爆、行程賣爆";
                     if (brandIconBox) brandIconBox.className = "w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center shadow-sm shrink-0 p-1";
 
                     const mgrVisible = isManager();
@@ -2197,7 +2214,8 @@
 
         function renderStatsAndHalfwayAlerts() {
             const preLaunchItems = appState.products.filter(p => p.status === "PRE_LAUNCH");
-            const launchedItems = appState.products.filter(p => p.status === "LAUNCHED");
+            const allLaunchedItems = appState.products.filter(p => p.status === "LAUNCHED");
+            const launchedItems = allLaunchedItems.filter(p => !isLaunchedProductDelisted(p));
             const totalDepartures = launchedItems.reduce((sum, p) => sum + (p.departureDates?.length || 0), 0);
 
             const halfwayTriggeredItems = launchedItems.filter(p => {
@@ -2725,19 +2743,51 @@
         // ==========================================
         // 區塊二：已上架開團甘特圖渲染（精簡左側卡片，僅保留留言板與快捷網址按鈕）
         // ==========================================
+        function isLaunchedProductDelisted(prod) {
+            const dates = Array.isArray(prod?.departureDates) ? prod.departureDates.filter(Boolean) : [];
+            if (dates.length === 0) return true;
+            const refToday = appState.simDate || formatYMD(new Date());
+            const hasUpcomingOrToday = dates.some(d => d >= refToday);
+            return !hasUpcomingOrToday;
+        }
+
         window.renderGanttChart = function() {
             const wrapper = document.getElementById("ganttWrapper");
             const badge = document.getElementById("ganttCountBadge");
             if (!wrapper) return;
 
-            const list = getFilteredProducts("LAUNCHED", ganttControllerFilter).filter(p => {
+            const shelfFilter = document.getElementById("ganttShelfFilter")?.value || "ACTIVE";
+            const allLaunchedFiltered = getFilteredProducts("LAUNCHED", ganttControllerFilter).filter(p => {
                 const ganttType = document.getElementById("ganttTourTypeFilter")?.value || "ALL";
                 const ganttCode = (document.getElementById("ganttMotherCodeFilter")?.value || "").trim().toLowerCase();
                 if (ganttType !== "ALL" && p.tourType !== ganttType) return false;
                 if (ganttCode && !(p.motherCode || "").toLowerCase().includes(ganttCode)) return false;
                 return true;
             });
-            if (badge) badge.textContent = `${list.length} 支行程`;
+
+            const delistedCount = allLaunchedFiltered.filter(isLaunchedProductDelisted).length;
+            const activeCount = allLaunchedFiltered.length - delistedCount;
+
+            const shelfSel = document.getElementById("ganttShelfFilter");
+            if (shelfSel) {
+                const opts = shelfSel.options;
+                if (opts[0]) opts[0].textContent = `🟢 進行中上架母團（${activeCount}）`;
+                if (opts[1]) opts[1].textContent = `📦 已下架母團（${delistedCount}）`;
+                if (opts[2]) opts[2].textContent = `📋 全部上架母團（${allLaunchedFiltered.length}）`;
+            }
+
+            const list = allLaunchedFiltered.filter(p => {
+                const delisted = isLaunchedProductDelisted(p);
+                if (shelfFilter === "ACTIVE") return !delisted;
+                if (shelfFilter === "DELISTED") return delisted;
+                return true;
+            });
+
+            if (badge) {
+                badge.textContent = shelfFilter === "DELISTED"
+                    ? `${list.length} 支已下架`
+                    : `${list.length} 支行程`;
+            }
 
             const totalDays = 42;
             const startDayStr = addDaysStr(appState.simDate, ganttStartOffsetDays);
@@ -2853,6 +2903,7 @@
                                 <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11px] font-bold">${escapeHtml(p.controller)}</span>
                                 ${p.motherCode ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[11px] font-bold">${escapeHtml(p.motherCode)}</span>` : ""}
                                 <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${style.badge}">${style.icon} ${escapeHtml(p.tourType)}</span>
+                                ${isLaunchedProductDelisted(p) ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-black">📦 已下架（無有效日期）</span>` : ""}
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
                                 <button type="button" onclick="openProductModal('${p.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 text-xs" title="編輯行程與團期">
