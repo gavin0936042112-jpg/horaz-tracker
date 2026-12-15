@@ -238,16 +238,12 @@ def build_four_day_audit_alert():
         missing_text = "、".join(st["fullLabel"] for st in item["missing"])
 
         lines.append(
-            f"
-• {dep_md}（{day_tag}）｜{item['group_code']}｜{item['tour_name']}"
-            f"
-  👤 負責團控：{item['controller']}（進度：{item['done_count']}/{item['total_count']}）{mention_suffix}"
-            f"
-  ❌ 未完成步驟：{missing_text}"
+            f"\n• {dep_md}（{day_tag}）｜{item['group_code']}｜{item['tour_name']}"
+            f"\n  👤 負責團控：{item['controller']}（進度：{item['done_count']}/{item['total_count']}）{mention_suffix}"
+            f"\n  ❌ 未完成步驟：{missing_text}"
         )
 
-    return "
-".join(lines)
+    return "\n".join(lines)
 
 
 def send_to_slack(channel_id, text):
@@ -277,6 +273,5 @@ if __name__ == "__main__":
     if not msg:
         print("No formed groups within 0-4 days have incomplete audit steps today.")
     else:
-        print("=== Preview ===
-" + msg)
+        print("=== Preview ===\n" + msg)
         send_to_slack(TARGET_CHANNEL_ID, msg)
