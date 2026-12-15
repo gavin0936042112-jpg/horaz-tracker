@@ -181,6 +181,12 @@
                     <span>業務銷售行事曆</span>
                 </a>
 
+                <button type="button" id="pendingSurveyNavBtn" onclick="openPendingSurveyModal()"
+                        class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white transition shadow-xs">
+                    <span>📋 待發意調</span>
+                    <span id="pendingSurveyCountBadge" class="px-1.5 py-0.2 rounded-full bg-white text-rose-700 text-[10px] font-black">0</span>
+                </button>
+
                 <a id="backToGanttNavBtn" href="./index.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs">
                     <i class="fa-solid fa-arrow-left"></i>
                     <span>返回產品順產中台</span>
@@ -243,6 +249,20 @@
              分頁 1：團控表（團控大數據 ＋ 每日匯入與篩選 ＋ 總覽明細表）
         ======================================= -->
         <section id="panel_CONTROL_BOARD" class="space-y-4">
+            <!-- 主管卡卡專屬：待發意調提醒橫幅（有未發意調之結束／最後一天團體時顯示） -->
+            <div id="pendingSurveyReminderBanner" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center font-black shrink-0">📋</span>
+                    <div>
+                        <div class="font-black text-rose-950" id="pendingSurveyBannerTitle">您有尚未發送的意調表</div>
+                        <div class="text-[11px] text-rose-700">點選右側開啟清單，只顯示「日期、團名」與「複製」按鈕，一鍵複製並標記已發</div>
+                    </div>
+                </div>
+                <button type="button" onclick="openPendingSurveyModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow-2xs transition">
+                    立即處理待發意調
+                </button>
+            </div>
+
             <!-- 團控統計快覽列（僅統計「已成團」數據 ＋ 可點擊開啟全部歷史與未來月度報表；OP 登入時自動隱藏） -->
             <div id="cbStatsOverviewSection" class="space-y-2.5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -2071,9 +2091,14 @@ https://www.horaz.com/dm/`;
             if (currentUser) {
                 gate?.classList.add("hidden");
                 if (label) label.textContent = `${currentUser.name}（${currentUser.roleLabel}）`;
+                const surveyBtn = document.getElementById("pendingSurveyNavBtn");
                 if (resetBtn) {
                     if (isManagerUser()) resetBtn.classList.remove("hidden");
                     else resetBtn.classList.add("hidden");
+                }
+                if (surveyBtn) {
+                    if (isManagerUser()) surveyBtn.classList.remove("hidden");
+                    else surveyBtn.classList.add("hidden");
                 }
                 if (isOpUser()) {
                     backBtn?.classList.add("hidden");
@@ -2096,6 +2121,8 @@ https://www.horaz.com/dm/`;
                 gate?.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
                 resetBtn?.classList.add("hidden");
+                document.getElementById("pendingSurveyNavBtn")?.classList.add("hidden");
+                document.getElementById("pendingSurveyReminderBanner")?.classList.add("hidden");
                 backBtn?.classList.remove("hidden");
             }
         }
@@ -7314,6 +7341,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     : "尚未匯入報表";
             }
 
+            renderPendingSurveyReminder();
             if (activeTab === "CONTROL_BOARD") renderControlBoard();
             else if (activeTab === "PRODUCT_DATA") renderProductDataPage();
             else if (activeTab === "GUARANTEED") renderGuaranteedPage();
@@ -7381,6 +7409,108 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             persistDispatchState();
         };
 
+
+        function getPendingSurveyGroups() {
+            const todayStr = formatTodayYmd();
+            return (dispatchState.groups || [])
+                .filter(g => {
+                    if (!g || g.isCancelled) return false;
+                    if (g.surveySentDone) return false;
+                    const depStr = normalizeYmdStr(g.departureDate);
+                    if (!depStr) return false;
+                    const days = parseTourDaysFromGroup(g);
+                    const startDate = parseYmdToDate(depStr);
+                    if (!startDate) return false;
+                    const endDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + Math.max(1, days) - 1);
+                    const endYmd = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
+                    return endYmd <= todayStr;
+                })
+                .sort((a, b) => normalizeYmdStr(a.departureDate).localeCompare(normalizeYmdStr(b.departureDate)));
+        }
+
+        function renderPendingSurveyReminder() {
+            const navBtn = document.getElementById("pendingSurveyNavBtn");
+            const countBadge = document.getElementById("pendingSurveyCountBadge");
+            const banner = document.getElementById("pendingSurveyReminderBanner");
+            const bannerTitle = document.getElementById("pendingSurveyBannerTitle");
+            if (!navBtn || !countBadge || !banner) return;
+
+            if (!isManagerUser()) {
+                navBtn.classList.add("hidden");
+                banner.classList.add("hidden");
+                return;
+            }
+
+            navBtn.classList.remove("hidden");
+            const pendingList = getPendingSurveyGroups();
+            countBadge.textContent = String(pendingList.length);
+
+            if (pendingList.length > 0) {
+                if (bannerTitle) bannerTitle.textContent = `您有 ${pendingList.length} 團已到／已過結束日，尚未發送意調表`;
+                banner.classList.remove("hidden");
+            } else {
+                banner.classList.add("hidden");
+            }
+        }
+
+        window.openPendingSurveyModal = function() {
+            if (!isManagerUser()) {
+                showToast("僅主管卡卡可使用待發意調清單！");
+                return;
+            }
+            renderPendingSurveyModalList();
+            document.getElementById("pendingSurveyModal")?.classList.remove("hidden");
+        };
+
+        window.closePendingSurveyModal = function() {
+            document.getElementById("pendingSurveyModal")?.classList.add("hidden");
+        };
+
+        function renderPendingSurveyModalList() {
+            const listEl = document.getElementById("pendingSurveyModalList");
+            const modalCntEl = document.getElementById("pendingSurveyModalCount");
+            if (!listEl) return;
+
+            const pendingList = getPendingSurveyGroups();
+            if (modalCntEl) modalCntEl.textContent = `${pendingList.length} 團`;
+
+            if (pendingList.length === 0) {
+                listEl.innerHTML = `<div class="py-10 text-center text-slate-400">目前沒有待發的意調表！</div>`;
+                return;
+            }
+
+            listEl.innerHTML = pendingList.map(g => `
+                <div class="py-3 px-2 flex items-center justify-between gap-3 hover:bg-rose-50/40 transition">
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                        <div class="font-mono font-bold text-xs text-slate-600">${escapeHtml(g.departureDate || "-")}</div>
+                        <div class="font-black text-sm text-slate-900 truncate">${escapeHtml(g.tourName || "")}</div>
+                    </div>
+                    <button type="button" onclick="copyPendingSurveyUrlAndMarkDone('${escapeHtml(g.groupCode)}')"
+                            class="shrink-0 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-2xs transition">
+                        複製
+                    </button>
+                </div>
+            `).join("");
+        }
+
+        window.copyPendingSurveyUrlAndMarkDone = function(groupCode) {
+            if (!isManagerUser()) return;
+            const g = (dispatchState.groups || []).find(item => item.groupCode === groupCode);
+            if (!g) return;
+
+            const codeEnc = encodeURIComponent(String(g.groupCode || "").trim().toUpperCase());
+            const surveyUrl = `https://gavin0936042112-jpg.github.io/horaz-tracker/s.html?g=${codeEnc}`;
+            copyTextToClipboardSafe(surveyUrl);
+
+            g.surveySentDone = true;
+            g.surveySentAt = formatNowStr();
+
+            renderPendingSurveyModalList();
+            renderPendingSurveyReminder();
+            showToast(`已複製意調表連結並標記【${g.tourName}】已發！`);
+            persistDispatchState();
+        };
+
         async function bootstrap() {
             await buildCoreUsers();
             restoreSessionUser();
@@ -7390,5 +7520,25 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
 
         bootstrap();
     </script>
+
+    <!-- ==========================================
+         主管卡卡專屬：待發意調清單 Modal（僅顯示日期、團名與複製按鈕）
+    =========================================== -->
+    <div id="pendingSurveyModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-rose-200 overflow-hidden text-xs">
+            <div class="px-5 py-4 bg-rose-950 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">📋</span>
+                    <h3 class="text-sm sm:text-base font-black text-white">待發意調清單</h3>
+                    <span id="pendingSurveyModalCount" class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0 團</span>
+                </div>
+                <button type="button" onclick="closePendingSurveyModal()" class="text-rose-200 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="pendingSurveyModalList" class="p-4 overflow-y-auto divide-y divide-slate-200 bg-white flex-1"></div>
+        </div>
+    </div>
+
 </body>
 </html>
