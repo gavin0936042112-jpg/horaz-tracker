@@ -6,7 +6,7 @@ import urllib.request
 PROJECT_ID = "horaz-product-tracker"
 FIRESTORE_BASE = f"https://firestore.googleapis.com/v1/projects/{PROJECT_ID}/databases/(default)/documents/horaz_product_department"
 SLACK_PROXY_URL = "https://horaz-slack-proxy.gavin0936042112.workers.dev"
-TARGET_CHANNEL_ID = "C08FEFPDC0H"
+TARGET_CHANNEL_ID = "C0A3CJJLVGT"
 
 SLACK_USER_IDS = {
     "KAKA": "U035VUAE1NE",
