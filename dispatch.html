@@ -67,14 +67,35 @@
                 <div id="vcStatusBox" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 space-y-2.5">
                     <div class="flex items-center gap-2 text-base font-black text-emerald-950" id="vcStatusTitle">
                         <i class="fa-solid fa-spinner fa-spin text-emerald-600"></i>
-                        <span>正在為您確認派車資訊...</span>
+                        <span>正在讀取派車資訊...</span>
                     </div>
                     <div class="text-slate-700 leading-relaxed space-y-1.5" id="vcDetailLines">
-                        <div>請稍候，系統正在同步更新至產品部調度後台。</div>
+                        <div>請稍候，正在驗證派車單狀態。</div>
                     </div>
                 </div>
+
+                <form id="vcVerifyForm" onsubmit="submitVehicleConfirmWithCode(event)" class="hidden rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-5 space-y-3.5">
+                    <div class="font-black text-amber-950 flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-shield-halved text-amber-600"></i>
+                        <span>車行專屬驗證（防止群組誤點）</span>
+                    </div>
+                    <div>
+                        <label for="vcInputCode" class="block text-xs font-bold text-slate-700 mb-1.5">請輸入貴車行專屬驗證數字 <span class="text-rose-600">*</span></label>
+                        <input type="text" id="vcInputCode" inputmode="numeric" maxlength="10" required autocomplete="off"
+                               placeholder="請輸入團控提供給貴車行的驗證數字"
+                               class="w-full bg-white border-2 border-amber-300 focus:border-emerald-500 rounded-xl px-4 py-3 text-base font-mono font-black tracking-widest text-slate-900 focus:outline-none">
+                        <p id="vcCodeErrorMsg" class="hidden text-xs font-bold text-rose-600 mt-1.5">
+                            <i class="fa-solid fa-circle-exclamation mr-1"></i>驗證數字不正確，請確認貴車行專屬驗證碼後再試一次。
+                        </p>
+                    </div>
+                    <button type="submit" id="vcSubmitBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>驗證並確認接車派車</span>
+                    </button>
+                </form>
+
                 <div class="text-xs text-slate-500 bg-slate-50 rounded-xl p-4 border border-slate-200 leading-relaxed">
-                    若您已完成確認，可直接關閉此視窗；若行程或車輛安排有任何需要調整，請直接與負責團控聯繫。
+                    此派車連結採「單次有效＋車行專屬驗證碼」保護；確認完成後即自動鎖定，若行程或車輛安排有任何調整，請直接與負責團控聯繫。
                 </div>
             </div>
         </div>
@@ -297,7 +318,6 @@
                         <option value="ALL">全部團控</option>
                         <option value="張仟汶">張仟汶</option>
                         <option value="譚　珍">譚　珍</option>
-                        <option value="黃秀紜">黃秀紜</option>
                     </select>
 
                     <div class="relative min-w-[210px]">
@@ -503,7 +523,6 @@
                             <option value="ALL">全部團控</option>
                             <option value="張仟汶">張仟汶</option>
                             <option value="譚　珍">譚　珍</option>
-                            <option value="黃秀紜">黃秀紜</option>
                         </select>
 
                         <div class="relative min-w-[220px]">
@@ -639,17 +658,28 @@
                 </div>
             </div>
 
-            <!-- 子分頁 A：車行 DATA（僅需維護車行名稱，年份與座位數改於團控表派車需求單下拉選取） -->
+            <!-- 子分頁 A：車行 DATA（維護車行名稱與專屬派車驗證數字） -->
             <div id="masterSubPanel_VEHICLES" class="space-y-4">
                 <form id="vehicleMasterAddForm" onsubmit="handleAddVehicleMaster(event)" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-xs space-y-3 text-xs">
                     <div class="font-black text-amber-950 flex items-center gap-1.5">
                         <i class="fa-solid fa-plus-circle text-amber-600"></i>
-                        <span>新增合作車行 DATA（車輛年份與座位數將於團控表派車時下拉選取）</span>
+                        <span>新增合作車行 DATA（可為每家車行設定專屬驗證數字，防止群組誤點派車連結）</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                        <div class="sm:col-span-9">
+                        <div class="sm:col-span-6">
                             <label class="block font-bold text-slate-700 mb-1">車行名稱 <span class="text-rose-500">*</span></label>
                             <input type="text" id="vmCompanyInput" required placeholder="例如：翔大昇旅遊、統聯通運、國光客運" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block font-bold text-amber-900 mb-1">專屬驗證數字（4～6碼）</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="vmVerifyCodeInput" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="留空自動產生4碼"
+                                       class="w-full bg-amber-50/50 focus:bg-white border border-amber-300 rounded-xl px-3 py-2 font-mono font-black tracking-wider">
+                                <button type="button" onclick="fillRandomVmCode('vmVerifyCodeInput')" title="隨機產生4碼數字"
+                                        class="px-2.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black shrink-0">
+                                    <i class="fa-solid fa-dice"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="sm:col-span-3 flex items-end">
                             <button type="submit" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black shadow-2xs transition">
@@ -661,12 +691,13 @@
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse min-w-[480px] text-xs">
+                        <table class="w-full text-left border-collapse min-w-[580px] text-xs">
                             <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                                 <tr>
                                     <th class="py-3 px-4 w-24 whitespace-nowrap">編號</th>
                                     <th class="py-3 px-4 whitespace-nowrap">車行名稱</th>
-                                    <th id="vmActionColHeader" class="py-3 px-4 w-36 text-right whitespace-nowrap">操作</th>
+                                    <th class="py-3 px-4 w-44 whitespace-nowrap bg-amber-50/70 text-amber-950">🔐 專屬驗證數字</th>
+                                    <th id="vmActionColHeader" class="py-3 px-4 w-44 text-right whitespace-nowrap">操作</th>
                                 </tr>
                             </thead>
                             <tbody id="vehicleMasterTbody" class="divide-y divide-slate-200"></tbody>
@@ -997,7 +1028,6 @@
                         <select id="manualPdController" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
                             <option value="張仟汶">張仟汶</option>
                             <option value="譚　珍">譚　珍</option>
-                            <option value="黃秀紜">黃秀紜</option>
                         </select>
                     </div>
                 </div>
@@ -1429,7 +1459,7 @@
     <div id="editVehicleMasterModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-slate-900">編輯車行名稱</h3>
+                <h3 class="text-base font-black text-slate-900">編輯車行與專屬驗證數字</h3>
                 <button type="button" onclick="closeEditVehicleMasterModal()" class="text-slate-400 hover:text-slate-700">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
@@ -1439,6 +1469,17 @@
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">車行名稱 <span class="text-rose-500">*</span></label>
                     <input type="text" id="editVmCompany" required class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                </div>
+                <div>
+                    <label class="block font-bold text-amber-900 mb-1">專屬驗證數字（4～8碼純數字，留空則不設密碼）</label>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="editVmVerifyCode" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="例如：8825"
+                               class="w-full bg-amber-50/50 focus:bg-white border border-amber-300 rounded-xl px-3 py-2 font-mono font-black tracking-wider">
+                        <button type="button" onclick="fillRandomVmCode('editVmVerifyCode')" title="隨機產生4碼數字"
+                                class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black shrink-0">
+                            隨機產生
+                        </button>
+                    </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
                     <button type="button" onclick="closeEditVehicleMasterModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
@@ -1481,7 +1522,6 @@
                             <th class="py-3 px-4 text-right bg-slate-200/60">單月成團總計</th>
                             <th class="py-3 px-4 text-right">張仟汶（成團）</th>
                             <th class="py-3 px-4 text-right">譚　珍（成團）</th>
-                            <th class="py-3 px-4 text-right">黃秀紜（成團）</th>
                         </tr>
                     </thead>
                     <tbody id="monthlyHistoryTbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -1627,8 +1667,7 @@
         const CORE_USERS_META = [
             { id: "MGR_KAKA", name: "楊凱翔（卡卡）", role: "manager",    roleLabel: "主管審核權限", codeSeq: [70,49,50,57,55,56,51,56,53,49] },
             { id: "CTRL_1",   name: "張仟汶",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,51,49,53,54,57,50,55] },
-            { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", codeSeq: [70,50,51,48,56,48,54,52,52,55] },
-            { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
+            { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", codeSeq: [70,50,51,48,56,48,54,52,52,55] }
         ];
 
         // 依團體天數（N日 -> N-1晚住宿）動態產生稽核步驟：
@@ -1700,7 +1739,7 @@
         let ganttLaunchedProducts = [];
         let cloudCustomStaffUsers = [];
         let cloudDisabledStaffIds = [];
-        let activeControllersList = ["張仟汶", "譚　珍", "黃秀紜"];
+        let activeControllersList = ["張仟汶", "譚　珍"];
         const DEFAULT_LINE_INQUIRY_TEMPLATE = `【何時旅遊・領隊派團徵詢】
 {領隊稱呼}您好！目前有一團預計邀請您帶團：
 • 出發日期：{出發日期}
@@ -1891,7 +1930,7 @@ https://www.horaz.com/dm/`;
                 }));
             hashedCoreUsers = [...activeBase, ...activeCustom];
             const ctrls = hashedCoreUsers.filter(u => u.role === "controller").map(u => u.name);
-            activeControllersList = ctrls.length > 0 ? Array.from(new Set(ctrls)) : ["張仟汶", "譚　珍", "黃秀紜"];
+            activeControllersList = ctrls.length > 0 ? Array.from(new Set(ctrls)) : ["張仟汶", "譚　珍"];
             syncDynamicControllerSelects();
         }
 
@@ -2295,6 +2334,67 @@ https://www.horaz.com/dm/`;
         }
 
                 let hasProcessedVehicleDirectConfirm = false;
+        let pendingVehicleConfirmCtx = null;
+
+        function resolveExpectedVehiclePin(docData, vInqSlot, paramCompanyName, paramToken) {
+            if (vInqSlot && String(vInqSlot.verifyCode || "").trim()) {
+                return String(vInqSlot.verifyCode).trim();
+            }
+            const vmList = Array.isArray(docData?.vehicleMaster) ? docData.vehicleMaster : [];
+            const targetCo = String(vInqSlot?.companyName || paramCompanyName || "").trim();
+            if (targetCo) {
+                const foundVm = vmList.find(v => String(v?.companyName || "").trim() === targetCo);
+                if (foundVm && String(foundVm.verifyCode || "").trim()) {
+                    return String(foundVm.verifyCode).trim();
+                }
+            }
+            if (paramToken && /^\d{4,8}$/.test(String(paramToken).trim())) {
+                return String(paramToken).trim();
+            }
+            return "";
+        }
+
+        async function executeVehicleSlotConfirmationWrite(docData, groups, gIdx, slotIdx, paramVehicleName) {
+            const targetGroup = { ...groups[gIdx] };
+            const vInqArr = Array.isArray(targetGroup.vehicleInquiries) ? [...targetGroup.vehicleInquiries] : [];
+            const vConfArr = Array.isArray(targetGroup.vehicles) ? [...targetGroup.vehicles] : [];
+            while (vConfArr.length <= slotIdx) vConfArr.push("");
+            const vInqSlot = vInqArr[slotIdx] || null;
+            const finalVehicleText = vInqSlot?.displayText || paramVehicleName || "已確認車行";
+            const schedText = vInqSlot?.dailySchedule || (Array.isArray(targetGroup.vehicleSchedules) ? targetGroup.vehicleSchedules[slotIdx] : "") || "";
+
+            vConfArr[slotIdx] = finalVehicleText;
+            if (vInqArr[slotIdx]) {
+                vInqArr[slotIdx] = {
+                    ...vInqArr[slotIdx],
+                    confirmedLocked: true,
+                    confirmedAt: formatNowStr()
+                };
+            }
+
+            const nowStr = formatNowStr();
+            const logs = Array.isArray(targetGroup.memoLogs) ? [...targetGroup.memoLogs] : [];
+            logs.push({
+                id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                category: "車輛調度",
+                content: `✅ 車行【${finalVehicleText}】已完成驗證並確認派車（第 ${slotIdx + 1} 車）`,
+                operator: `${finalVehicleText}（線上確認）`,
+                createdAt: nowStr
+            });
+
+            targetGroup.vehicles = vConfArr;
+            targetGroup.vehicleInquiries = vInqArr;
+            targetGroup.memoLogs = logs;
+            groups[gIdx] = targetGroup;
+
+            await setDoc(dispatchDocRef, {
+                ...docData,
+                groups,
+                updatedAt: new Date().toISOString()
+            });
+
+            return { targetGroup, finalVehicleText, schedText };
+        }
 
         async function processVehicleDirectConfirmIfPresent() {
             if (hasProcessedVehicleDirectConfirm) return;
@@ -2310,10 +2410,12 @@ https://www.horaz.com/dm/`;
             const vcTitle = document.getElementById("vcStatusTitle");
             const vcLines = document.getElementById("vcDetailLines");
             const vcBox = document.getElementById("vcStatusBox");
+            const vcForm = document.getElementById("vcVerifyForm");
             if (vcView) vcView.classList.remove("hidden");
 
             const slotIdx = Math.max(0, parseInt(params.get("slot") || "0", 10) || 0);
             const paramVehicleName = (params.get("vehicle") || "").trim();
+            const paramToken = (params.get("vcode") || "").trim();
 
             try {
                 const snap = await getDoc(dispatchDocRef);
@@ -2322,38 +2424,57 @@ https://www.horaz.com/dm/`;
                     const groups = Array.isArray(docData.groups) ? [...docData.groups] : [];
                     const gIdx = groups.findIndex(g => String(g.groupCode || "").trim().toUpperCase() === acceptCode);
                     if (gIdx >= 0) {
-                        const targetGroup = { ...groups[gIdx] };
-                        const vInqArr = Array.isArray(targetGroup.vehicleInquiries) ? [...targetGroup.vehicleInquiries] : [];
-                        const vConfArr = Array.isArray(targetGroup.vehicles) ? [...targetGroup.vehicles] : [];
-                        while (vConfArr.length <= slotIdx) vConfArr.push("");
+                        const targetGroup = groups[gIdx];
+                        const vConfArr = Array.isArray(targetGroup.vehicles) ? targetGroup.vehicles : [];
+                        const vInqArr = Array.isArray(targetGroup.vehicleInquiries) ? targetGroup.vehicleInquiries : [];
+                        const existingConfirmed = String(vConfArr[slotIdx] || "").trim();
                         const vInqSlot = vInqArr[slotIdx] || null;
-                        const finalVehicleText = vInqSlot?.displayText || paramVehicleName || "已確認車行";
+                        const displayVehicle = vInqSlot?.displayText || existingConfirmed || paramVehicleName || "未指定車行";
                         const schedText = vInqSlot?.dailySchedule || (Array.isArray(targetGroup.vehicleSchedules) ? targetGroup.vehicleSchedules[slotIdx] : "") || "";
 
-                        vConfArr[slotIdx] = finalVehicleText;
-                        if (vInqArr[slotIdx]) vInqArr[slotIdx] = null;
+                        // 單次有效／狀態鎖定：若該車次已確認派定，不再重複寫入或覆蓋
+                        if (existingConfirmed) {
+                            if (vcBox && vcTitle && vcLines) {
+                                vcBox.className = "rounded-2xl border-2 border-slate-300 bg-slate-100 p-5 space-y-2.5";
+                                vcTitle.innerHTML = `<i class="fa-solid fa-lock text-slate-700 text-lg"></i><span>此派車單已完成確認並鎖定（第 ${slotIdx + 1} 車）</span>`;
+                                vcLines.innerHTML = `
+                                    <div><strong>出團日期：</strong>${escapeHtml(targetGroup.departureDate || "-")}</div>
+                                    <div><strong>團體代碼：</strong><span class="font-mono">${escapeHtml(targetGroup.groupCode)}</span></div>
+                                    <div><strong>行程名稱：</strong>${escapeHtml(targetGroup.tourName || "-")}</div>
+                                    <div><strong>已確認派定：</strong><span class="font-black text-emerald-800">${escapeHtml(existingConfirmed)}</span></div>
+                                    <div class="pt-1 text-slate-600 font-bold">🔒 此連結為單次有效，系統已鎖定狀態，不會因其他人重複點擊而異動或覆蓋；如需調整請直接聯繫負責團控。</div>
+                                `;
+                            }
+                            return;
+                        }
 
-                        const nowStr = formatNowStr();
-                        const logs = Array.isArray(targetGroup.memoLogs) ? [...targetGroup.memoLogs] : [];
-                        logs.push({
-                            id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-                            category: "車輛調度",
-                            content: `✅ 車行【${finalVehicleText}】已點擊專屬連結確認派車（第 ${slotIdx + 1} 車）`,
-                            operator: `${finalVehicleText}（線上確認）`,
-                            createdAt: nowStr
-                        });
+                        // 若尚未確認，檢查是否有設定車行驗證數字
+                        const expectedPin = resolveExpectedVehiclePin(docData, vInqSlot, paramVehicleName, paramToken);
+                        if (expectedPin) {
+                            pendingVehicleConfirmCtx = {
+                                acceptCode,
+                                slotIdx,
+                                paramVehicleName,
+                                expectedPin
+                            };
+                            if (vcBox && vcTitle && vcLines) {
+                                vcBox.className = "rounded-2xl border border-amber-300 bg-white p-5 space-y-2";
+                                vcTitle.innerHTML = `<i class="fa-solid fa-bus text-amber-600 text-lg"></i><span>派車需求明細（第 ${slotIdx + 1} 車・待驗證確認）</span>`;
+                                vcLines.innerHTML = `
+                                    <div><strong>出團日期：</strong>${escapeHtml(targetGroup.departureDate || "-")}</div>
+                                    <div><strong>團體代碼：</strong><span class="font-mono">${escapeHtml(targetGroup.groupCode)}</span></div>
+                                    <div><strong>行程名稱：</strong>${escapeHtml(targetGroup.tourName || "-")}</div>
+                                    <div><strong>徵詢車輛：</strong>${escapeHtml(displayVehicle)}</div>
+                                    ${schedText ? `<div><strong>每日行程：</strong>${escapeHtml(schedText)}</div>` : ""}
+                                `;
+                            }
+                            vcForm?.classList.remove("hidden");
+                            setTimeout(() => document.getElementById("vcInputCode")?.focus(), 80);
+                            return;
+                        }
 
-                        targetGroup.vehicles = vConfArr;
-                        targetGroup.vehicleInquiries = vInqArr;
-                        targetGroup.memoLogs = logs;
-                        groups[gIdx] = targetGroup;
-
-                        await setDoc(dispatchDocRef, {
-                            ...docData,
-                            groups,
-                            updatedAt: new Date().toISOString()
-                        });
-
+                        // 未設定驗證數字的舊連結相容模式：直接寫入一次並鎖定
+                        const { finalVehicleText } = await executeVehicleSlotConfirmationWrite(docData, groups, gIdx, slotIdx, paramVehicleName);
                         if (vcTitle && vcLines) {
                             vcTitle.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i><span>已成功確認派車（第 ${slotIdx + 1} 車）！</span>`;
                             vcLines.innerHTML = `
@@ -2362,10 +2483,9 @@ https://www.horaz.com/dm/`;
                                 <div><strong>行程名稱：</strong>${escapeHtml(targetGroup.tourName || "-")}</div>
                                 <div><strong>確認車輛：</strong>${escapeHtml(finalVehicleText)}</div>
                                 ${schedText ? `<div><strong>每日行程：</strong>${escapeHtml(schedText)}</div>` : ""}
-                                <div class="pt-1 text-emerald-800 font-bold">✓ 已即時回寫至產品部調度後台並更新為「已確認」。</div>
+                                <div class="pt-1 text-emerald-800 font-bold">✓ 已即時回寫至產品部調度後台並單次鎖定完成。</div>
                             `;
                         }
-                        window.history.replaceState({}, document.title, window.location.origin + window.location.pathname);
                         return;
                     }
                 }
@@ -2383,6 +2503,75 @@ https://www.horaz.com/dm/`;
                 }
             }
         }
+
+        window.submitVehicleConfirmWithCode = async function(event) {
+            event.preventDefault();
+            if (!pendingVehicleConfirmCtx || !dispatchDocRef) return;
+            const inp = document.getElementById("vcInputCode");
+            const errEl = document.getElementById("vcCodeErrorMsg");
+            const btn = document.getElementById("vcSubmitBtn");
+            const entered = String(inp?.value || "").replace(/\s+/g, "");
+
+            if (entered !== pendingVehicleConfirmCtx.expectedPin) {
+                errEl?.classList.remove("hidden");
+                inp?.focus();
+                return;
+            }
+            errEl?.classList.add("hidden");
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>正在送出確認...</span>`;
+            }
+
+            try {
+                const snap = await getDoc(dispatchDocRef);
+                if (!snap.exists()) return;
+                const docData = snap.data() || {};
+                const groups = Array.isArray(docData.groups) ? [...docData.groups] : [];
+                const gIdx = groups.findIndex(g => String(g.groupCode || "").trim().toUpperCase() === pendingVehicleConfirmCtx.acceptCode);
+                if (gIdx < 0) return;
+
+                const slotIdx = pendingVehicleConfirmCtx.slotIdx;
+                const existingConfirmed = String((groups[gIdx].vehicles || [])[slotIdx] || "").trim();
+                const vcBox = document.getElementById("vcStatusBox");
+                const vcTitle = document.getElementById("vcStatusTitle");
+                const vcLines = document.getElementById("vcDetailLines");
+                const vcForm = document.getElementById("vcVerifyForm");
+
+                if (existingConfirmed) {
+                    vcForm?.classList.add("hidden");
+                    if (vcBox && vcTitle && vcLines) {
+                        vcBox.className = "rounded-2xl border-2 border-slate-300 bg-slate-100 p-5 space-y-2";
+                        vcTitle.innerHTML = `<i class="fa-solid fa-lock text-slate-700 text-lg"></i><span>此派車單稍早已完成確認並鎖定</span>`;
+                        vcLines.innerHTML = `<div>已確認車輛：<strong>${escapeHtml(existingConfirmed)}</strong>（單次有效鎖定，未重複覆蓋）</div>`;
+                    }
+                    return;
+                }
+
+                const { targetGroup, finalVehicleText, schedText } = await executeVehicleSlotConfirmationWrite(
+                    docData, groups, gIdx, slotIdx, pendingVehicleConfirmCtx.paramVehicleName
+                );
+                vcForm?.classList.add("hidden");
+                if (vcBox && vcTitle && vcLines) {
+                    vcBox.className = "rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 space-y-2.5";
+                    vcTitle.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i><span>驗證通過！已成功確認派車（第 ${slotIdx + 1} 車）</span>`;
+                    vcLines.innerHTML = `
+                        <div><strong>出團日期：</strong>${escapeHtml(targetGroup.departureDate || "-")}</div>
+                        <div><strong>團體代碼：</strong><span class="font-mono">${escapeHtml(targetGroup.groupCode)}</span></div>
+                        <div><strong>行程名稱：</strong>${escapeHtml(targetGroup.tourName || "-")}</div>
+                        <div><strong>確認車輛：</strong>${escapeHtml(finalVehicleText)}</div>
+                        ${schedText ? `<div><strong>每日行程：</strong>${escapeHtml(schedText)}</div>` : ""}
+                        <div class="pt-1 text-emerald-800 font-bold">✓ 已即時回寫至產品部調度後台，且本連結已單次鎖定失效。</div>
+                    `;
+                }
+            } catch (err) {
+                console.error(err);
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>驗證並確認接車派車</span>`;
+                }
+            }
+        };
 
 async function initFirebaseSync() {
             loadLocalCache();
@@ -3003,6 +3192,25 @@ async function initFirebaseSync() {
                     const vPrefillSchedule = existingSchedArr[i] || existingVInq?.dailySchedule || "";
                     const isNoVehicleChecked = curVal === "不派車";
 
+                    const isVehicleLocked = Boolean(curVal);
+                    const revokeVehicleControlsHtml = isVehicleLocked ? `
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-300">
+                            <span class="text-[11px] font-black text-emerald-950 flex items-center gap-1">
+                                <i class="fa-solid fa-lock text-emerald-600"></i>
+                                <span>已確認鎖定：${escapeHtml(curVal)}</span>
+                            </span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" onclick="revokeVehicleSlotDispatch('${escapeHtml(group?.groupCode || "")}', ${i}, 'REINQUIRY')"
+                                        class="px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-black shadow-2xs transition">
+                                    ↩ 撤銷退回「徵詢中」
+                                </button>
+                                <button type="button" onclick="revokeVehicleSlotDispatch('${escapeHtml(group?.groupCode || "")}', ${i}, 'CLEAR')"
+                                        class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs transition">
+                                    🗑️ 撤銷並清空為「待派車」
+                                </button>
+                            </div>
+                        </div>` : "";
+
                     html += `
                     <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3012,6 +3220,7 @@ async function initFirebaseSync() {
                                 <span>🚫 不需要派車（顯示「不派車」）</span>
                             </label>
                         </div>
+                        ${revokeVehicleControlsHtml}
                         <div class="grid grid-cols-2 gap-2">
                             <label class="flex items-center gap-2 p-2 rounded-lg border border-orange-300 bg-orange-50/80 cursor-pointer">
                                 <input type="radio" name="qaVehicleMode_${i}" value="INQUIRY" ${vDefaultMode === "INQUIRY" ? "checked" : ""} class="text-orange-600">
@@ -3342,12 +3551,17 @@ async function initFirebaseSync() {
                     }
 
                     const cleanCompany = val.replace(/[（(].*$/, "").trim() || val;
+                    const matchedVmForPin = (dispatchState.vehicleMaster || []).find(v => String(v?.companyName || "").trim() === cleanCompany);
+                    const slotVerifyCode = matchedVmForPin?.verifyCode
+                        ? String(matchedVmForPin.verifyCode).trim()
+                        : String(Math.floor(1000 + Math.random() * 9000));
                     if (mode === "INQUIRY") {
                         confirmedSlots[i] = "";
                         inquirySlots[i] = {
                             companyName: cleanCompany,
                             displayText: val,
                             dailySchedule: schedVal,
+                            verifyCode: slotVerifyCode,
                             note: noteText,
                             inquiredBy: operatorName,
                             inquiredAt: nowStr
@@ -4258,8 +4472,7 @@ async function initFirebaseSync() {
                         total: { count: 0, pax: 0 },
                         controllers: {
                             "張仟汶": { count: 0, pax: 0 },
-                            "譚　珍": { count: 0, pax: 0 },
-                            "黃秀紜": { count: 0, pax: 0 }
+                            "譚　珍": { count: 0, pax: 0 }
                         }
                     });
                 }
@@ -4298,7 +4511,7 @@ async function initFirebaseSync() {
             const currentYm = formatTodayYmd().slice(0, 7);
 
             if (sortedMonths.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">目前尚無已成團的月份資料。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">目前尚無已成團的月份資料。</td></tr>`;
                 tfoot.innerHTML = "";
                 return;
             }
@@ -4309,8 +4522,7 @@ async function initFirebaseSync() {
                 total: { count: 0, pax: 0 },
                 controllers: {
                     "張仟汶": { count: 0, pax: 0 },
-                    "譚　珍": { count: 0, pax: 0 },
-                    "黃秀紜": { count: 0, pax: 0 }
+                    "譚　珍": { count: 0, pax: 0 }
                 }
             };
 
@@ -4323,7 +4535,7 @@ async function initFirebaseSync() {
                 grand.special.pax += m.special.pax;
                 grand.total.count += m.total.count;
                 grand.total.pax += m.total.pax;
-                ["張仟汶", "譚　珍", "黃秀紜"].forEach(c => {
+                ["張仟汶", "譚　珍"].forEach(c => {
                     grand.controllers[c].count += m.controllers[c].count;
                     grand.controllers[c].pax += m.controllers[c].pax;
                 });
@@ -4344,7 +4556,6 @@ async function initFirebaseSync() {
                     <td class="py-3 px-4 text-right font-black text-slate-900 bg-slate-100/70">${fmtCell(m.total)}</td>
                     <td class="py-3 px-4 text-right text-slate-700">${fmtCell(m.controllers["張仟汶"])}</td>
                     <td class="py-3 px-4 text-right text-slate-700">${fmtCell(m.controllers["譚　珍"])}</td>
-                    <td class="py-3 px-4 text-right text-slate-700">${fmtCell(m.controllers["黃秀紜"])}</td>
                 </tr>`;
             }).join("");
 
@@ -4356,7 +4567,6 @@ async function initFirebaseSync() {
                     <td class="py-3 px-4 text-right text-amber-300">${fmtCell(grand.total)}</td>
                     <td class="py-3 px-4 text-right">${fmtCell(grand.controllers["張仟汶"])}</td>
                     <td class="py-3 px-4 text-right">${fmtCell(grand.controllers["譚　珍"])}</td>
-                    <td class="py-3 px-4 text-right">${fmtCell(grand.controllers["黃秀紜"])}</td>
                 </tr>`;
         };
 
@@ -5084,12 +5294,18 @@ async function initFirebaseSync() {
             const vTbody = document.getElementById("vehicleMasterTbody");
             if (vTbody) {
                 if (vList.length === 0) {
-                    vTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 2 : 3}" class="py-10 text-center text-slate-400">尚未建立任何車行 DATA。</td></tr>`;
+                    vTbody.innerHTML = `<tr><td colspan="${readOnlyOp ? 3 : 4}" class="py-10 text-center text-slate-400">尚未建立任何車行 DATA。</td></tr>`;
                 } else {
-                    vTbody.innerHTML = vList.map((vm, idx) => `
+                    vTbody.innerHTML = vList.map((vm, idx) => {
+                        const vCode = String(vm.verifyCode || "").trim();
+                        const codeBadge = vCode
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300 font-mono font-black tracking-widest text-xs">${escapeHtml(vCode)}</span>`
+                            : `<span class="text-slate-400 text-[11px]">未設定（自動產生）</span>`;
+                        return `
                         <tr class="hover:bg-amber-50/40 align-middle transition whitespace-nowrap">
                             <td class="py-3 px-4 font-mono font-bold text-slate-500 whitespace-nowrap">${String(idx + 1).padStart(3, "0")}</td>
                             <td class="py-3 px-4 font-black text-slate-900 whitespace-nowrap">🚌 ${escapeHtml(vm.companyName)}</td>
+                            <td class="py-3 px-4 bg-amber-50/20 whitespace-nowrap">${codeBadge}</td>
                             ${readOnlyOp ? "" : `
                             <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                                 <button type="button" onclick="openEditVehicleMasterModal('${vm.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition whitespace-nowrap">
@@ -5099,8 +5315,8 @@ async function initFirebaseSync() {
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </td>`}
-                        </tr>
-                    `).join("");
+                        </tr>`;
+                    }).join("");
                 }
             }
 
@@ -5244,19 +5460,88 @@ async function initFirebaseSync() {
             }
         };
 
+        window.fillRandomVmCode = function(inputId) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            el.value = String(Math.floor(1000 + Math.random() * 9000));
+        };
+
+        window.revokeVehicleSlotDispatch = async function(groupCode, slotIdx, targetMode = "REINQUIRY") {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法撤銷派車！");
+                return;
+            }
+            const group = (dispatchState.groups || []).find(g => String(g.groupCode || "").trim().toUpperCase() === String(groupCode || "").trim().toUpperCase());
+            if (!group) return;
+
+            const vConfArr = Array.isArray(group.vehicles) ? [...group.vehicles] : [];
+            const vInqArr = Array.isArray(group.vehicleInquiries) ? [...group.vehicleInquiries] : [];
+            const schedArr = Array.isArray(group.vehicleSchedules) ? [...group.vehicleSchedules] : [];
+            const prevConfirmed = String(vConfArr[slotIdx] || "").trim();
+            if (!prevConfirmed) return;
+
+            const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
+            const nowStr = formatNowStr();
+            if (!Array.isArray(group.memoLogs)) group.memoLogs = [];
+
+            vConfArr[slotIdx] = "";
+            if (targetMode === "REINQUIRY") {
+                const cleanCompany = prevConfirmed.replace(/[（(].*$/, "").trim() || prevConfirmed;
+                const matchedVm = (dispatchState.vehicleMaster || []).find(v => String(v?.companyName || "").trim() === cleanCompany);
+                const verifyCode = matchedVm?.verifyCode ? String(matchedVm.verifyCode).trim() : String(Math.floor(1000 + Math.random() * 9000));
+                vInqArr[slotIdx] = {
+                    companyName: cleanCompany,
+                    displayText: prevConfirmed,
+                    dailySchedule: schedArr[slotIdx] || "",
+                    verifyCode,
+                    note: "由團控撤銷確認並退回徵詢中",
+                    inquiredBy: operatorName,
+                    inquiredAt: nowStr
+                };
+                group.memoLogs.push({
+                    id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                    category: "車輛調度",
+                    content: `↩ 已撤銷第 ${slotIdx + 1} 車確認狀態，退回「徵詢中」：${prevConfirmed}`,
+                    operator: operatorName,
+                    createdAt: nowStr
+                });
+                showToast(`↩ 已將第 ${slotIdx + 1} 車撤銷並退回「徵詢中」！`);
+            } else {
+                vInqArr[slotIdx] = null;
+                group.memoLogs.push({
+                    id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                    category: "車輛調度",
+                    content: `🗑️ 已撤銷第 ${slotIdx + 1} 車確認狀態（${prevConfirmed}），清空為「待派車」`,
+                    operator: operatorName,
+                    createdAt: nowStr
+                });
+                showToast(`🗑️ 已撤銷第 ${slotIdx + 1} 車並清空為「待派車」！`);
+            }
+
+            group.vehicles = vConfArr;
+            group.vehicleInquiries = vInqArr;
+            onQuickActionGroupCodeChange();
+            renderAll();
+            persistDispatchState();
+        };
+
         window.handleAddVehicleMaster = async function(event) {
             event.preventDefault();
             if (isOpUser()) return;
             const companyName = (document.getElementById("vmCompanyInput").value || "").trim();
+            const rawCode = (document.getElementById("vmVerifyCodeInput")?.value || "").replace(/\D/g, "");
             if (!companyName) return;
+            const verifyCode = rawCode || String(Math.floor(1000 + Math.random() * 9000));
             if (!Array.isArray(dispatchState.vehicleMaster)) dispatchState.vehicleMaster = [];
             dispatchState.vehicleMaster.push({
                 id: "VM_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-                companyName
+                companyName,
+                verifyCode
             });
             document.getElementById("vmCompanyInput").value = "";
+            if (document.getElementById("vmVerifyCodeInput")) document.getElementById("vmVerifyCodeInput").value = "";
             renderAll();
-            showToast(`✅ 已新增車行【${companyName}】！`);
+            showToast(`✅ 已新增車行【${companyName}】（專屬驗證數字：${verifyCode}）！`);
             persistDispatchState();
         };
 
@@ -5265,6 +5550,9 @@ async function initFirebaseSync() {
             if (!vm) return;
             document.getElementById("editVmId").value = vm.id;
             document.getElementById("editVmCompany").value = vm.companyName || "";
+            if (document.getElementById("editVmVerifyCode")) {
+                document.getElementById("editVmVerifyCode").value = vm.verifyCode || "";
+            }
             document.getElementById("editVehicleMasterModal").classList.remove("hidden");
         };
 
@@ -5276,12 +5564,14 @@ async function initFirebaseSync() {
             event.preventDefault();
             const id = document.getElementById("editVmId").value;
             const companyName = (document.getElementById("editVmCompany").value || "").trim();
+            const verifyCode = (document.getElementById("editVmVerifyCode")?.value || "").replace(/\D/g, "");
             if (!companyName) return;
             const vm = (dispatchState.vehicleMaster || []).find(item => item.id === id);
             if (vm) {
                 vm.companyName = companyName;
+                vm.verifyCode = verifyCode;
                 renderAll();
-                showToast(`✅ 已更新車行【${companyName}】！`);
+                showToast(verifyCode ? `✅ 已更新車行【${companyName}】（驗證數字：${verifyCode}）！` : `✅ 已更新車行【${companyName}】！`);
                 persistDispatchState();
             }
             closeEditVehicleMasterModal();
@@ -5715,6 +6005,9 @@ async function initFirebaseSync() {
             params.set("acceptVehicle", groupCode);
             params.set("slot", String(slotIdx));
             if (vInqObj?.companyName) params.set("vehicle", vInqObj.companyName);
+            const matchedVm = (dispatchState.vehicleMaster || []).find(v => String(v?.companyName || "").trim() === String(vInqObj?.companyName || "").trim());
+            const pin = String(matchedVm?.verifyCode || vInqObj?.verifyCode || "").trim();
+            if (pin) params.set("vcode", pin);
             return `${baseUrl}?${params.toString()}`;
         }
 
@@ -5732,7 +6025,10 @@ async function initFirebaseSync() {
             const specMatch = String(vInq.displayText || "").match(/[（(]([^）)]+)[）)]/);
             const vehicleSpec = specMatch ? specMatch[1] : (vInq.displayText || "遊覽車");
             const dailySchedule = vInq.dailySchedule || (Array.isArray(group.vehicleSchedules) ? group.vehicleSchedules[slotIdx] : "") || "依操作書安排";
-            const noteLine = vInq.note ? `• 備註說明：${vInq.note}\n` : "";
+            const matchedVmForCopy = (dispatchState.vehicleMaster || []).find(v => String(v?.companyName || "").trim() === companyName);
+            const activePin = String(matchedVmForCopy?.verifyCode || vInq.verifyCode || "").trim();
+            const pinHintLine = activePin ? `• 專屬驗證數字：${activePin}（點開連結輸入此數字即可確認）\n` : "";
+            const noteLine = `${pinHintLine}${vInq.note ? `• 備註說明：${vInq.note}\n` : ""}`;
             const confirmUrl = buildVehicleConfirmDirectUrl(group.groupCode, slotIdx, vInq);
 
             const tpl = dispatchState.vehicleInquiryTemplate || DEFAULT_VEHICLE_INQUIRY_TEMPLATE;

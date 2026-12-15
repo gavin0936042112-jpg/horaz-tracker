@@ -253,7 +253,6 @@
                     <option value="ALL">全部團控</option>
                     <option value="張仟汶">張仟汶</option>
                     <option value="譚　珍">譚　珍</option>
-                    <option value="黃秀紜">黃秀紜</option>
                 </select>
                 <select id="salesTourTypeFilter" onchange="renderSalesPortal()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
                     <option value="ALL">全部 12 個團型</option>
@@ -556,7 +555,6 @@
                         <select id="formController" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none">
                             <option value="張仟汶">張仟汶</option>
                             <option value="譚　珍">譚　珍</option>
-                            <option value="黃秀紜">黃秀紜</option>
                         </select>
                     </div>
                     <div>
@@ -856,7 +854,6 @@
                         <option value="ALL">全部團控（籌備中）</option>
                         <option value="張仟汶">張仟汶</option>
                         <option value="譚　珍">譚　珍</option>
-                        <option value="黃秀紜">黃秀紜</option>
                     </select>
 
                     <!-- 手動一鍵推播週報至 Slack 團控頻道按鈕 -->
@@ -1213,8 +1210,7 @@
         const AUTH_USERS_META = [
             { id: "MGR_KAKA", name: "楊凱翔（卡卡）", role: "manager",    roleLabel: "主管審核權限", codeSeq: [70,49,50,57,55,56,51,56,53,49] },
             { id: "CTRL_1",   name: "張仟汶",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,51,49,53,54,57,50,55] },
-            { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", codeSeq: [70,50,51,48,56,48,54,52,52,55] },
-            { id: "CTRL_3",   name: "黃秀紜",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,50,57,54,54,52,56,51] }
+            { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", codeSeq: [70,50,51,48,56,48,54,52,52,55] }
         ];
 
         // 首批業務授權名單清空，改由管理員於後台自由新增與刪除異動
@@ -1246,7 +1242,7 @@
                 .filter(u => u.role === "controller" && !disabledSet.has(u.id))
                 .map(u => u.name);
             const merged = Array.from(new Set([...baseCtrls, ...customCtrls]));
-            return merged.length > 0 ? merged : ["張仟汶", "譚　珍", "黃秀紜"];
+            return merged.length > 0 ? merged : ["張仟汶", "譚　珍"];
         }
 
         function syncControllerSelectOptions() {
@@ -1303,13 +1299,12 @@
             syncControllerSelectOptions();
         };
 
-        // 3. 三位團控與 12 個團型定義（含 Slack U 開頭真實成員 ID 自動 @標記對照）
-        const CONTROLLERS_LIST = ["張仟汶", "譚　珍", "黃秀紜"];
+        // 3. 團控人員與 12 個團型定義（含 Slack U 開頭真實成員 ID 自動 @標記對照）
+        const CONTROLLERS_LIST = ["張仟汶", "譚　珍"];
 
         const CONTROLLER_SLACK_ID_MAP = {
             "譚　珍": "U08FW3GFCUC",
             "譚珍":   "U08FW3GFCUC",
-            "黃秀紜": "U07NF2VQ9PX",
             "張仟汶": "U09JH90NM34"
         };
 
@@ -1426,8 +1421,7 @@
         const TEAM_READER_MEMBERS = [
             { id: "MGR_KAKA", name: "楊凱翔（卡卡）", shortName: "卡卡" },
             { id: "CTRL_1",   name: "張仟汶",         shortName: "仟汶" },
-            { id: "CTRL_2",   name: "譚　珍",         shortName: "譚珍" },
-            { id: "CTRL_3",   name: "黃秀紜",         shortName: "秀紜" }
+            { id: "CTRL_2",   name: "譚　珍",         shortName: "譚珍" }
         ];
 
         function getUserReadStorageKey() {
@@ -5092,8 +5086,7 @@
             }
             const sampleRows = [
                 "張仟汶\tTW261210P\t寵物旅遊\t清境農場星空露營・毛孩草原奔跑二日\t已上架熱銷中\t2026-12-12\t2026-12-19\t2026-12-26\t2027-01-02",
-                "譚　珍\tTW261215S\t緩慢時光\t日月潭紅茶莊園・湖畔私房茶席二日\t涵碧步道導覽已確認\t2026-12-15\t2026-12-22\t2026-12-29\t2027-01-05",
-                "黃秀紜\tTW261220F\t花系列\t武陵農場梅花季・雪霸聖稜線賞花二日\t已預留中巴\t2026-12-20\t2026-12-27\t2027-01-03"
+                "譚　珍\tTW261215S\t緩慢時光\t日月潭紅茶莊園・湖畔私房茶席二日\t涵碧步道導覽已確認\t2026-12-15\t2026-12-22\t2026-12-29\t2027-01-05"
             ].join("\n");
             document.getElementById("batchImportTextarea").value = sampleRows;
             document.getElementById("batchClearDemoCheck").checked = false;
@@ -5109,8 +5102,7 @@
             const csvHeader = "\uFEFF負責團控,母團團號,團型分類,行程團名,備註,出發日期1,出發日期2,出發日期3,出發日期4,出發日期5,出發日期6,出發日期7,出發日期8\n";
             const csvBody = [
                 "張仟汶,TW261210P,寵物旅遊,清境農場星空露營・毛孩草原奔跑二日,已上架熱銷中,2026-12-12,2026-12-19,2026-12-26,2027-01-02,,,,",
-                "譚　珍,TW261215S,緩慢時光,日月潭紅茶莊園・湖畔私房茶席二日,保留房確認中,2026-12-15,2026-12-22,2026-12-29,,,,,",
-                "黃秀紜,TW261220F,花系列,武陵農場梅花季・雪霸聖稜線賞花二日,中巴已預留,2026-12-20,2026-12-27,2027-01-03,,,,,"
+                "譚　珍,TW261215S,緩慢時光,日月潭紅茶莊園・湖畔私房茶席二日,保留房確認中,2026-12-15,2026-12-22,2026-12-29,,,,,"
             ].join("\n");
             const blob = new Blob([csvHeader + csvBody], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
@@ -5139,7 +5131,6 @@
             const cleaned = (rawName || "").replace(/[\s\u3000]/g, "");
             if (cleaned.includes("仟汶")) return "張仟汶";
             if (cleaned.includes("譚珍")) return "譚　珍";
-            if (cleaned.includes("秀紜")) return "黃秀紜";
             return "張仟汶";
         }
 
