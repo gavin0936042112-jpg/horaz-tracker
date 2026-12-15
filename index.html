@@ -193,8 +193,9 @@
                         <i class="fa-solid fa-table-list"></i>
                         <span>前往卡團８後台</span>
                     </a>
-                    <button type="button" id="salesSwitchBackInternalBtn" onclick="switchSalesToInternalMode()" class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
-                        前往產品順產中台
+                    <button type="button" id="salesSwitchBackInternalBtn" onclick="switchSalesToInternalMode()" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <span>前往產品順產中台</span>
                     </button>
                 </div>
             </div>
@@ -406,8 +407,8 @@
                     <span>業務分享連結</span>
                 </button>
 
-                <!-- 5. Slack 串接 -->
-                <button type="button" onclick="openSlackSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100 transition shadow-2xs">
+                <!-- 5. Slack 串接（僅主管卡卡可見） -->
+                <button type="button" id="slackSettingsNavBtn" onclick="openSlackSettingsModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-purple-50 border border-purple-300 text-purple-800 hover:bg-purple-100 transition shadow-2xs">
                     <i class="fa-brands fa-slack text-purple-600"></i>
                     <span>Slack 串接</span>
                 </button>
@@ -2067,8 +2068,9 @@
                     if (brandSub) brandSub.textContent = "產品上架籌備、開團甘特圖追蹤、產品順爆、行程賣爆";
                     if (brandIconBox) brandIconBox.className = "w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center shadow-sm shrink-0 p-1";
 
+                    const slackBtn = document.getElementById("slackSettingsNavBtn");
                     const mgrVisible = isManager();
-                    [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn].forEach(btn => {
+                    [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn, slackBtn].forEach(btn => {
                         if (!btn) return;
                         if (mgrVisible) btn.classList.remove("hidden");
                         else btn.classList.add("hidden");
@@ -2077,7 +2079,8 @@
             } else {
                 if (gate) gate.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
-                [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn].forEach(btn => btn?.classList.add("hidden"));
+                const slackBtn = document.getElementById("slackSettingsNavBtn");
+                [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn, slackBtn].forEach(btn => btn?.classList.add("hidden"));
             }
         }
 
@@ -3894,6 +3897,10 @@
 
         // Slack 設定視窗操作
         window.openSlackSettingsModal = function() {
+            if (!isManager()) {
+                showToast("僅主管卡卡（楊凱翔）具備 Slack 串接設定權限！");
+                return;
+            }
             const cfg = appState.slackConfig || DEFAULT_SLACK_CONFIG;
             document.getElementById("slackWorkspaceInput").value = cfg.workspaceUrl || "https://shallweogo.slack.com";
             document.getElementById("slackChannelIdInput").value = cfg.channelId || "";
