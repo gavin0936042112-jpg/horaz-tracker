@@ -1676,27 +1676,21 @@
             </div>
 
             <div class="p-6 overflow-y-auto space-y-4 flex-1">
-                <!-- 公告總標題與發佈日期 -->
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                    <div class="sm:col-span-8">
-                        <label class="block font-black text-slate-800 mb-1">彈窗總標題</label>
-                        <input type="text" id="annAdminMainTitle" placeholder="例如：2027 領隊分級制度與帶團作業最新公告"
-                               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
-                    </div>
-                    <div class="sm:col-span-4">
-                        <label class="block font-black text-slate-800 mb-1">公告日期</label>
-                        <input type="text" id="annAdminMainDate" placeholder="例如：2026/12/15"
-                               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-slate-900">
-                    </div>
+                <!-- 唯一彈窗總標題 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <label class="block font-black text-slate-800 mb-1">彈窗總標題（全公告共用唯一標題）</label>
+                    <input type="text" id="annAdminMainTitle" placeholder="例如：2027 領隊分級制度與帶團作業最新公告"
+                           class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
                 </div>
 
-                <div class="flex justify-end">
-                    <button type="button" onclick="addLeaderAnnouncementItemRow()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-2xs transition">
-                        + 新增下一則公告
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold text-slate-500">以下為所有歷史與最新公告清單，領隊每次登入都會完整顯示（除非在此刪除）：</span>
+                    <button type="button" onclick="addLeaderAnnouncementItemRow()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-2xs transition shrink-0">
+                        + 新增一則公告
                     </button>
                 </div>
 
-                <!-- 多則公告編輯清單（第一則、第二則、第三則...） -->
+                <!-- 多則公告編輯清單（第一則、第二則、第三則...僅保留日期與內容） -->
                 <div id="annAdminItemsContainer" class="space-y-3"></div>
             </div>
 
@@ -1870,6 +1864,7 @@ https://www.horaz.com/dm/`;
             mondaySlackReportTemplate: DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
             mondaySlackChannelId: "C02L1AYKU65",
             mondaySlackWeeklySentLog: {},
+            leaderAnnouncement: null,
             lastImportAt: "",
             skipAutoGanttSeed: false
         };
@@ -2361,6 +2356,7 @@ https://www.horaz.com/dm/`;
                             mondaySlackReportTemplate: parsed.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
                             mondaySlackChannelId: (parsed.mondaySlackChannelId || "C02L1AYKU65").trim() || "C02L1AYKU65",
                             mondaySlackWeeklySentLog: (parsed.mondaySlackWeeklySentLog && typeof parsed.mondaySlackWeeklySentLog === "object") ? parsed.mondaySlackWeeklySentLog : {},
+                            leaderAnnouncement: (parsed.leaderAnnouncement && typeof parsed.leaderAnnouncement === "object") ? parsed.leaderAnnouncement : null,
                             lastImportAt: parsed.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed)
                         };
@@ -2664,9 +2660,8 @@ async function initFirebaseSync() {
             if (!container) return;
             if (!Array.isArray(draftAnnouncementItems) || draftAnnouncementItems.length === 0) {
                 draftAnnouncementItems = [{
-                    id: "ANN_1",
-                    title: "",
-                    date: "",
+                    id: "ANN_" + Date.now(),
+                    date: formatTodayYmd().replace(/-/g, "/"),
                     body: ""
                 }];
             }
@@ -2674,31 +2669,21 @@ async function initFirebaseSync() {
             container.innerHTML = draftAnnouncementItems.map((item, idx) => `
                 <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5 shadow-2xs">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-white font-black text-[11px]">
-                            ${getOrdinalChineseLabel(idx)}公告
-                        </span>
-                        <div class="flex items-center gap-1.5">
-                            ${draftAnnouncementItems.length > 1 ? `<button type="button" onclick="removeLeaderAnnouncementItemRow(${idx})" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black">刪除</button>` : ""}
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-white font-black text-[11px]">
+                                ${getOrdinalChineseLabel(idx)}公告
+                            </span>
+                            <input type="text" data-ann-field="date" value="${escapeHtml(item.date || "")}"
+                                   placeholder="日期（例如：2026/12/15）"
+                                   class="bg-slate-50 focus:bg-white border border-slate-300 rounded-lg px-2.5 py-1 font-mono font-bold text-[11px] text-slate-900 w-36">
                         </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                        <div class="sm:col-span-8">
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">公告標題</label>
-                            <input type="text" value="${escapeHtml(item.title || "")}" oninput="draftAnnouncementItems[${idx}].title = this.value"
-                                   placeholder=""
-                                   class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-slate-900">
-                        </div>
-                        <div class="sm:col-span-4">
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">此則日期</label>
-                            <input type="text" value="${escapeHtml(item.date || "")}" oninput="draftAnnouncementItems[${idx}].date = this.value"
-                                   placeholder=""
-                                   class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-mono font-bold text-slate-900">
-                        </div>
+                        <button type="button" onclick="removeLeaderAnnouncementItemRow(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black transition">
+                            🗑️ 刪除此則
+                        </button>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">公告內容</label>
-                        <textarea rows="4" oninput="draftAnnouncementItems[${idx}].body = this.value"
-                                  placeholder=""
+                        <textarea rows="4" data-ann-field="body"
+                                  placeholder="請輸入公告內容..."
                                   class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs leading-relaxed text-slate-800">${escapeHtml(item.body || "")}</textarea>
                     </div>
                 </div>
@@ -2707,11 +2692,9 @@ async function initFirebaseSync() {
 
         window.addLeaderAnnouncementItemRow = function() {
             syncDraftAnnouncementFromDom();
-            const nextIdx = draftAnnouncementItems.length;
             draftAnnouncementItems.push({
-                id: "ANN_" + Date.now() + "_" + nextIdx,
-                title: "",
-                date: "",
+                id: "ANN_" + Date.now() + "_" + draftAnnouncementItems.length,
+                date: formatTodayYmd().replace(/-/g, "/"),
                 body: ""
             });
             renderAnnouncementAdminItems();
@@ -2719,8 +2702,14 @@ async function initFirebaseSync() {
 
         window.removeLeaderAnnouncementItemRow = function(idx) {
             syncDraftAnnouncementFromDom();
-            if (draftAnnouncementItems.length <= 1) return;
             draftAnnouncementItems.splice(idx, 1);
+            if (draftAnnouncementItems.length === 0) {
+                draftAnnouncementItems.push({
+                    id: "ANN_" + Date.now(),
+                    date: formatTodayYmd().replace(/-/g, "/"),
+                    body: ""
+                });
+            }
             renderAnnouncementAdminItems();
         };
 
@@ -2731,31 +2720,29 @@ async function initFirebaseSync() {
             }
             const existing = dispatchState.leaderAnnouncement;
             const mainTitleInp = document.getElementById("annAdminMainTitle");
-            const mainDateInp = document.getElementById("annAdminMainDate");
 
             if (mainTitleInp) {
-                mainTitleInp.value = existing?.title || "";
-            }
-            if (mainDateInp) {
-                mainDateInp.value = existing?.date || "";
+                mainTitleInp.value = existing?.title || "2027 領隊分級制度與帶團作業最新公告";
             }
 
             if (existing && Array.isArray(existing.items) && existing.items.length > 0) {
                 draftAnnouncementItems = existing.items.map((it, i) => ({
                     id: it.id || `ANN_${i + 1}`,
-                    title: it.title || "",
-                    date: it.date || "",
+                    date: it.date || existing.date || formatTodayYmd().replace(/-/g, "/"),
                     body: it.body || ""
                 }));
+            } else if (existing && String(existing.body || "").trim()) {
+                draftAnnouncementItems = [{
+                    id: "ANN_1",
+                    date: existing.date || formatTodayYmd().replace(/-/g, "/"),
+                    body: existing.body || ""
+                }];
             } else {
-                draftAnnouncementItems = [
-                    {
-                        id: "ANN_1",
-                        title: "",
-                        date: "",
-                        body: ""
-                    }
-                ];
+                draftAnnouncementItems = [{
+                    id: "ANN_1",
+                    date: formatTodayYmd().replace(/-/g, "/"),
+                    body: ""
+                }];
             }
 
             renderAnnouncementAdminItems();
@@ -2773,13 +2760,12 @@ async function initFirebaseSync() {
             if (itemCards.length === 0) return;
 
             draftAnnouncementItems = itemCards.map((card, i) => {
-                const inputs = card.querySelectorAll("input[type='text']");
-                const textarea = card.querySelector("textarea");
+                const dateInp = card.querySelector("input[data-ann-field='date']");
+                const textarea = card.querySelector("textarea[data-ann-field='body']");
                 const prev = draftAnnouncementItems[i] || {};
                 return {
                     id: prev.id || `ANN_${Date.now()}_${i + 1}`,
-                    title: inputs[0] ? inputs[0].value : (prev.title || ""),
-                    date: inputs[1] ? inputs[1].value : (prev.date || ""),
+                    date: dateInp ? dateInp.value : (prev.date || ""),
                     body: textarea ? textarea.value : (prev.body || "")
                 };
             });
@@ -2790,16 +2776,15 @@ async function initFirebaseSync() {
             syncDraftAnnouncementFromDom();
 
             const mainTitle = (document.getElementById("annAdminMainTitle")?.value || "").trim() || "2027 領隊分級制度與帶團作業最新公告";
-            const mainDate = (document.getElementById("annAdminMainDate")?.value || "").trim() || formatTodayYmd().replace(/-/g, "/");
+            const fallbackDate = formatTodayYmd().replace(/-/g, "/");
             const cleanItems = (draftAnnouncementItems || [])
                 .map((it, i) => ({
                     id: it.id || `ANN_${i + 1}`,
-                    title: String(it.title || `${getOrdinalChineseLabel(i)}：公告`).trim(),
-                    date: String(it.date || mainDate).trim(),
+                    date: String(it.date || fallbackDate).trim(),
                     author: "何時旅遊 國內產品部",
                     body: String(it.body || "").trim()
                 }))
-                .filter(it => it.body.length > 0 || it.title.length > 0);
+                .filter(it => it.body.length > 0);
 
             if (cleanItems.length === 0) {
                 showToast("⚠️ 請至少填寫一則公告內容再儲存！");
@@ -2808,7 +2793,7 @@ async function initFirebaseSync() {
 
             dispatchState.leaderAnnouncement = {
                 title: mainTitle,
-                date: cleanItems[0]?.date || mainDate,
+                date: cleanItems[cleanItems.length - 1]?.date || fallbackDate,
                 author: "何時旅遊 國內產品部",
                 body: cleanItems[0]?.body || "",
                 items: cleanItems
@@ -2871,6 +2856,7 @@ await buildCoreUsers();
                             mondaySlackReportTemplate: d.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
                             mondaySlackChannelId: (d.mondaySlackChannelId || "C02L1AYKU65").trim() || "C02L1AYKU65",
                             mondaySlackWeeklySentLog: (d.mondaySlackWeeklySentLog && typeof d.mondaySlackWeeklySentLog === "object") ? d.mondaySlackWeeklySentLog : {},
+                            leaderAnnouncement: (d.leaderAnnouncement && typeof d.leaderAnnouncement === "object") ? d.leaderAnnouncement : null,
                             lastImportAt: d.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed)
                         };
