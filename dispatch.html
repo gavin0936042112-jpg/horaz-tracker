@@ -6025,10 +6025,7 @@ async function initFirebaseSync() {
             const specMatch = String(vInq.displayText || "").match(/[（(]([^）)]+)[）)]/);
             const vehicleSpec = specMatch ? specMatch[1] : (vInq.displayText || "遊覽車");
             const dailySchedule = vInq.dailySchedule || (Array.isArray(group.vehicleSchedules) ? group.vehicleSchedules[slotIdx] : "") || "依操作書安排";
-            const matchedVmForCopy = (dispatchState.vehicleMaster || []).find(v => String(v?.companyName || "").trim() === companyName);
-            const activePin = String(matchedVmForCopy?.verifyCode || vInq.verifyCode || "").trim();
-            const pinHintLine = activePin ? `• 專屬驗證數字：${activePin}（點開連結輸入此數字即可確認）\n` : "";
-            const noteLine = `${pinHintLine}${vInq.note ? `• 備註說明：${vInq.note}\n` : ""}`;
+            const noteLine = vInq.note ? `• 備註說明：${vInq.note}\n` : "";
             const confirmUrl = buildVehicleConfirmDirectUrl(group.groupCode, slotIdx, vInq);
 
             const tpl = dispatchState.vehicleInquiryTemplate || DEFAULT_VEHICLE_INQUIRY_TEMPLATE;
