@@ -477,7 +477,7 @@
                                 <th class="py-3 px-3 sticky left-[86px] z-30 bg-slate-100 border-r border-slate-200 w-[118px] min-w-[118px] max-w-[118px] whitespace-nowrap">出發日</th>
                                 <th class="py-3 px-3 sticky left-[204px] z-30 bg-slate-100 border-r border-slate-200 w-[156px] min-w-[156px] max-w-[156px] whitespace-nowrap">團體代碼</th>
                                 <th class="py-3 px-3 sticky left-[360px] z-30 bg-slate-100 border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] w-[270px] min-w-[270px] max-w-[270px] whitespace-nowrap">團名</th>
-                                <th class="py-3 px-3 w-24 text-center bg-emerald-50/80 whitespace-nowrap">成團</th>
+                                <th class="py-3 px-2 w-20 text-center bg-emerald-50/80 whitespace-nowrap">成團</th>
                                 <th class="py-3 px-3 w-20 text-center bg-amber-50/80 whitespace-nowrap">車輛數</th>
                                 <th class="py-3 px-3 w-36 bg-amber-50/80 whitespace-nowrap">🚌 車輛調度</th>
                                 <th class="py-3 px-3 w-36 bg-purple-50/80 whitespace-nowrap">🚩 領隊調度</th>
@@ -4330,7 +4330,7 @@ await buildCoreUsers();
                 if (f.isCancelled) {
                     formationBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[11px] whitespace-nowrap">❌ 取消</span>`;
                 } else if (f.isManualGuaranteed) {
-                    formationBadge = `<span title="手動衝團保證｜確認 ${f.confirmedPax} 人${f.minPax > 0 ? ` / 門檻 ${f.minPax} 人` : ""}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-orange-100 text-orange-950 border border-orange-300 font-black text-[11px] whitespace-nowrap">🎉 成團（手動）</span>`;
+                    formationBadge = `<span title="手動衝團保證｜確認 ${f.confirmedPax} 人${f.minPax > 0 ? ` / 門檻 ${f.minPax} 人` : ""}" class="inline-flex flex-col items-center justify-center px-2 py-0.5 rounded-xl bg-orange-100 text-orange-950 border border-orange-300 font-black text-[11px] leading-tight whitespace-nowrap"><span>🎉 成團</span><span class="text-[10px] font-bold text-orange-800">（手動）</span></span>`;
                 } else if (f.isFormed) {
                     formationBadge = `<span title="${escapeHtml(f.reasonLabel)}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-[11px] whitespace-nowrap">🎉 成團</span>`;
                 } else if (f.reasonLabel === "未設門檻") {
