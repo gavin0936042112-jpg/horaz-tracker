@@ -403,6 +403,22 @@
                         <option value="譚　珍">譚　珍</option>
                     </select>
 
+                    <select id="cbCategoryFilter" onchange="renderControlBoard()" class="bg-indigo-50/70 border border-indigo-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="ALL">全部團型分類（12類）</option>
+                        <option value="傳統系列">🚌 傳統系列</option>
+                        <option value="寵物旅遊">🐾 寵物旅遊</option>
+                        <option value="親子企劃">👨‍👩‍👧‍👦 親子企劃</option>
+                        <option value="緩慢時光">🌿 緩慢時光</option>
+                        <option value="花系列">🌸 花系列</option>
+                        <option value="一人旅行">🎒 一人旅行</option>
+                        <option value="旅拍拾光">📸 旅拍拾光</option>
+                        <option value="美食尋味">🍽️ 美食尋味</option>
+                        <option value="不准客訴">🛡️ 不准客訴</option>
+                        <option value="探索者">🧭 探索者</option>
+                        <option value="運動美學">⛰️ 運動美學</option>
+                        <option value="活動團型">🎉 活動團型</option>
+                    </select>
+
                     <div class="relative min-w-[220px] flex-1 sm:flex-initial">
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                         <input type="text" id="cbSearchInput" oninput="renderControlBoard()" placeholder="搜尋團體代碼、團名或備註..."
@@ -446,6 +462,8 @@
                                 <th class="py-3 px-3 w-36 bg-amber-50/80 whitespace-nowrap">🚌 車輛調度</th>
                                 <th class="py-3 px-3 w-36 bg-purple-50/80 whitespace-nowrap">🚩 領隊調度</th>
                                 <th class="py-3 px-3 w-36 text-center bg-indigo-50/80 text-indigo-950 whitespace-nowrap">📋 作業稽核 (簽核鎖定)</th>
+                                <th class="py-3 px-3 w-44 whitespace-nowrap">員工備註（點擊看全文）</th>
+                                <th class="py-3 px-3 w-24 text-center whitespace-nowrap">系統備註</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-sky-900 whitespace-nowrap">確認</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-amber-800 whitespace-nowrap">預訂</th>
                                 <th class="py-3 px-3 w-16 text-right bg-sky-50/80 text-rose-700 whitespace-nowrap">逾期</th>
@@ -461,8 +479,6 @@
                                 <th class="py-3 px-3 w-20 text-right whitespace-nowrap">訂金</th>
                                 <th class="py-3 px-3 w-24 text-center whitespace-nowrap">狀態</th>
                                 <th class="py-3 px-3 w-28 whitespace-nowrap">團型</th>
-                                <th class="py-3 px-3 w-44 whitespace-nowrap">員工備註（點擊看全文）</th>
-                                <th class="py-3 px-3 w-24 text-center whitespace-nowrap">系統備註</th>
                                 <th class="py-3 px-3 w-24 text-center bg-rose-50/70 text-rose-900 whitespace-nowrap">意調表</th>
                             </tr>
                         </thead>
@@ -4055,6 +4071,7 @@ await buildCoreUsers();
             const visFilter = document.getElementById("cbVisibilityFilter")?.value || "ACTIVE";
             const statusFilter = document.getElementById("cbStatusFilter")?.value || "ALL";
             const ctrlFilter = document.getElementById("cbControllerFilter")?.value || "ALL";
+            const catFilter = document.getElementById("cbCategoryFilter")?.value || "ALL";
             const keyword = (document.getElementById("cbSearchInput")?.value || "").trim().toLowerCase();
 
             const allGroups = dispatchState.groups || [];
@@ -4244,6 +4261,7 @@ await buildCoreUsers();
                 if (statusFilter === "INQUIRY_LEADER" && !hasInquiryLeader(g)) return false;
 
                 if (ctrlFilter !== "ALL" && f.controller !== ctrlFilter) return false;
+                if (catFilter !== "ALL" && resolveThemeCategoryForGroup(g) !== catFilter) return false;
 
                 if (keyword) {
                     const logsText = (g.memoLogs || []).map(l => l.content).join(" ");
@@ -4488,6 +4506,8 @@ await buildCoreUsers();
                     <td class="py-2.5 px-3 bg-amber-50/20 whitespace-nowrap">${vehicleCellHtml}</td>
                     <td class="py-2.5 px-3 bg-purple-50/20 whitespace-nowrap">${leaderCellHtml}</td>
                     <td class="py-2.5 px-3 text-center bg-indigo-50/20 whitespace-nowrap">${auditCellHtml}</td>
+                    <td class="py-2.5 px-3 whitespace-nowrap">${staffNoteCellHtml}</td>
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap">${memoCellHtml}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-black text-sky-700 bg-sky-50/20 whitespace-nowrap">${Number(g.confirmedPax || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-700 bg-sky-50/20 whitespace-nowrap">${Number(g.reservedPax || 0)}</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold ${Number(g.overduePax || 0) > 0 ? "text-rose-600" : "text-slate-400"} bg-sky-50/20 whitespace-nowrap">${Number(g.overduePax || 0)}</td>
@@ -4503,8 +4523,6 @@ await buildCoreUsers();
                     <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${renderDepositCellHtml(g, f)}</td>
                     <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold whitespace-nowrap">${escapeHtml(g.statusText || "-")}</span></td>
                     <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(g.tourType || "-")}</td>
-                    <td class="py-2.5 px-3 whitespace-nowrap">${staffNoteCellHtml}</td>
-                    <td class="py-2.5 px-3 text-center whitespace-nowrap">${memoCellHtml}</td>
                     <td class="py-2.5 px-3 text-center bg-rose-50/20 whitespace-nowrap">
                         <button type="button" onclick="copyFeedbackSurveyMessage('${escapeHtml(g.groupCode)}')"
                                 title="一鍵複製意見調查表公版訊息（自動帶入出發日與團名）"
@@ -4674,10 +4692,12 @@ await buildCoreUsers();
             const visSel = document.getElementById("cbVisibilityFilter");
             const stSel = document.getElementById("cbStatusFilter");
             const ctrlSel = document.getElementById("cbControllerFilter");
+            const catSel = document.getElementById("cbCategoryFilter");
             const searchInp = document.getElementById("cbSearchInput");
             if (visSel) visSel.value = "ACTIVE";
             if (stSel) stSel.value = "ALL";
             if (ctrlSel) ctrlSel.value = "ALL";
+            if (catSel) catSel.value = "ALL";
             if (searchInp) searchInp.value = "";
             renderControlBoard();
             showToast("已還原預設篩選並清空搜尋條件");
@@ -4891,6 +4911,37 @@ await buildCoreUsers();
             if (title.includes("賞花") || title.includes("櫻花") || title.includes("繡球花") || title.includes("金針花") || title.includes("楓")) return "花系列";
             if (title.includes("藍皮") || title.includes("鐵道") || title.includes("阿里山眠月")) return "鐵道旅遊";
             return "";
+        }
+
+        const THEME_ORDER_WITH_ICON = [
+            { name: "傳統系列", icon: "🚌" },
+            { name: "寵物旅遊", icon: "🐾" },
+            { name: "親子企劃", icon: "👨‍👩‍👧‍👦" },
+            { name: "緩慢時光", icon: "🌿" },
+            { name: "花系列",   icon: "🌸" },
+            { name: "一人旅行", icon: "🎒" },
+            { name: "旅拍拾光", icon: "📸" },
+            { name: "美食尋味", icon: "🍽️" },
+            { name: "不准客訴", icon: "🛡️" },
+            { name: "探索者",   icon: "🧭" },
+            { name: "運動美學", icon: "⛰️" },
+            { name: "活動團型", icon: "🎉" }
+        ];
+
+        function resolveThemeCategoryForGroup(group) {
+            const code = String(group?.groupCode || "").trim().toUpperCase();
+            const tType = String(group?.tourType || "").trim().toUpperCase();
+            const pd = (tType ? findMatchedProductData(tType) : null) || findMatchedProductData(code);
+            const gp = (tType ? findMatchedGanttProduct(tType) : null) || findMatchedGanttProduct(code);
+            const rawCat = String(gp?.tourType || pd?.category || "").trim();
+            const matchedStandard = THEME_ORDER_WITH_ICON.find(t => t.name === rawCat);
+            if (matchedStandard) return matchedStandard.name;
+
+            const inferred = resolveProductCategoryFromGantt(gp || tType || code, group?.tourName || "");
+            const matchedInferred = THEME_ORDER_WITH_ICON.find(t => t.name === inferred);
+            if (matchedInferred) return matchedInferred.name;
+
+            return "傳統系列";
         }
 
         function getAllAvailableProductCategories() {
@@ -6450,36 +6501,7 @@ await buildCoreUsers();
                 }).join("\n")
                 : "• （本週暫無排定預計加開行程）";
 
-            const THEME_ORDER_WITH_ICON = [
-                { name: "傳統系列", icon: "🚌" },
-                { name: "寵物旅遊", icon: "🐾" },
-                { name: "親子企劃", icon: "👨‍👩‍👧‍👦" },
-                { name: "緩慢時光", icon: "🌿" },
-                { name: "花系列",   icon: "🌸" },
-                { name: "一人旅行", icon: "🎒" },
-                { name: "旅拍拾光", icon: "📸" },
-                { name: "美食尋味", icon: "🍽️" },
-                { name: "不准客訴", icon: "🛡️" },
-                { name: "探索者",   icon: "🧭" },
-                { name: "運動美學", icon: "⛰️" },
-                { name: "活動團型", icon: "🎉" }
-            ];
 
-            function resolveThemeCategoryForGroup(group) {
-                const code = String(group?.groupCode || "").trim().toUpperCase();
-                const tType = String(group?.tourType || "").trim().toUpperCase();
-                const pd = (tType ? findMatchedProductData(tType) : null) || findMatchedProductData(code);
-                const gp = (tType ? findMatchedGanttProduct(tType) : null) || findMatchedGanttProduct(code);
-                const rawCat = String(gp?.tourType || pd?.category || "").trim();
-                const matchedStandard = THEME_ORDER_WITH_ICON.find(t => t.name === rawCat);
-                if (matchedStandard) return matchedStandard.name;
-
-                const inferred = resolveProductCategoryFromGantt(gp || tType || code, group?.tourName || "");
-                const matchedInferred = THEME_ORDER_WITH_ICON.find(t => t.name === inferred);
-                if (matchedInferred) return matchedInferred.name;
-
-                return "傳統系列";
-            }
 
             const isCharterGroup = (g) => {
                 const hay = `${String(g?.tourName || "")} ${String(g?.staffNote || "")}`;
