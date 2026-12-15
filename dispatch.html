@@ -735,6 +735,10 @@
                             <i class="fa-brands fa-line text-sm"></i>
                             <span>編輯 LINE 派團徵詢公版</span>
                         </button>
+                        <button type="button" onclick="openLeaderAnnouncementAdminModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black shadow-2xs transition">
+                            <i class="fa-solid fa-bullhorn"></i>
+                            <span>編輯領隊登入公告（多則公版）</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1651,7 +1655,66 @@
     <!-- ==========================================
          核心邏輯與 Firebase 即時同步引擎（ES Module）
     =========================================== -->
-    <script type="module">
+        <!-- ==========================================
+         領隊登入最新公告管理 Modal（支援公版套用＋第一則／第二則持續新增）
+    =========================================== -->
+    <div id="leaderAnnouncementAdminModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black">
+                        <i class="fa-solid fa-bullhorn"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black text-white">領隊身分證登入「最新公告」管理（多則公告＋公版）</h3>
+                        <p class="text-[11px] text-slate-300">儲存後即時同步至領隊中台（horaz-guide-2027），領隊登入時將依序顯示第一則、第二則與後續新增公告</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeLeaderAnnouncementAdminModal()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 flex-1">
+                <!-- 公告總標題與發佈日期 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <div class="sm:col-span-8">
+                        <label class="block font-black text-slate-800 mb-1">彈窗總標題</label>
+                        <input type="text" id="annAdminMainTitle" placeholder="例如：2027 領隊分級制度與帶團作業最新公告"
+                               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block font-black text-slate-800 mb-1">公告日期</label>
+                        <input type="text" id="annAdminMainDate" placeholder="例如：2026/12/15"
+                               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-slate-900">
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="button" onclick="addLeaderAnnouncementItemRow()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-2xs transition">
+                        + 新增下一則公告
+                    </button>
+                </div>
+
+                <!-- 多則公告編輯清單（第一則、第二則、第三則...） -->
+                <div id="annAdminItemsContainer" class="space-y-3"></div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="addLeaderAnnouncementItemRow()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black transition">
+                    + 新增一則公告
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeLeaderAnnouncementAdminModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200/70 font-semibold">取消</button>
+                    <button type="button" onclick="saveLeaderAnnouncementAdminModal()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black shadow-xs transition">
+                        儲存並同步至領隊中台
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -2589,7 +2652,151 @@ async function initFirebaseSync() {
                         if (data) {
                             cloudCustomStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
                             cloudDisabledStaffIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
-                            await buildCoreUsers();
+                                    let draftAnnouncementItems = [];
+
+        function getOrdinalChineseLabel(idx) {
+            const nums = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+            return idx < nums.length ? `第 ${nums[idx]} 則` : `第 ${idx + 1} 則`;
+        }
+
+        function renderAnnouncementAdminItems() {
+            const container = document.getElementById("annAdminItemsContainer");
+            if (!container) return;
+            if (!Array.isArray(draftAnnouncementItems) || draftAnnouncementItems.length === 0) {
+                draftAnnouncementItems = [{
+                    id: "ANN_1",
+                    title: "",
+                    date: "",
+                    body: ""
+                }];
+            }
+
+            container.innerHTML = draftAnnouncementItems.map((item, idx) => `
+                <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5 shadow-2xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-white font-black text-[11px]">
+                            ${getOrdinalChineseLabel(idx)}公告
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            ${draftAnnouncementItems.length > 1 ? `<button type="button" onclick="removeLeaderAnnouncementItemRow(${idx})" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black">刪除</button>` : ""}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <div class="sm:col-span-8">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">公告標題</label>
+                            <input type="text" value="${escapeHtml(item.title || "")}" oninput="draftAnnouncementItems[${idx}].title = this.value"
+                                   placeholder=""
+                                   class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-slate-900">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">此則日期</label>
+                            <input type="text" value="${escapeHtml(item.date || "")}" oninput="draftAnnouncementItems[${idx}].date = this.value"
+                                   placeholder=""
+                                   class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-mono font-bold text-slate-900">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">公告內容</label>
+                        <textarea rows="4" oninput="draftAnnouncementItems[${idx}].body = this.value"
+                                  placeholder=""
+                                  class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs leading-relaxed text-slate-800">${escapeHtml(item.body || "")}</textarea>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        window.addLeaderAnnouncementItemRow = function() {
+            const nextIdx = draftAnnouncementItems.length;
+            draftAnnouncementItems.push({
+                id: "ANN_" + Date.now() + "_" + nextIdx,
+                title: "",
+                date: "",
+                body: ""
+            });
+            renderAnnouncementAdminItems();
+        };
+
+        window.removeLeaderAnnouncementItemRow = function(idx) {
+            if (draftAnnouncementItems.length <= 1) return;
+            draftAnnouncementItems.splice(idx, 1);
+            renderAnnouncementAdminItems();
+        };
+
+        window.openLeaderAnnouncementAdminModal = function() {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法編輯領隊登入公告！");
+                return;
+            }
+            const existing = dispatchState.leaderAnnouncement;
+            const mainTitleInp = document.getElementById("annAdminMainTitle");
+            const mainDateInp = document.getElementById("annAdminMainDate");
+
+            if (mainTitleInp) {
+                mainTitleInp.value = existing?.title || "";
+            }
+            if (mainDateInp) {
+                mainDateInp.value = existing?.date || "";
+            }
+
+            if (existing && Array.isArray(existing.items) && existing.items.length > 0) {
+                draftAnnouncementItems = existing.items.map((it, i) => ({
+                    id: it.id || `ANN_${i + 1}`,
+                    title: it.title || "",
+                    date: it.date || "",
+                    body: it.body || ""
+                }));
+            } else {
+                draftAnnouncementItems = [
+                    {
+                        id: "ANN_1",
+                        title: "",
+                        date: "",
+                        body: ""
+                    }
+                ];
+            }
+
+            renderAnnouncementAdminItems();
+            document.getElementById("leaderAnnouncementAdminModal").classList.remove("hidden");
+        };
+
+        window.closeLeaderAnnouncementAdminModal = function() {
+            document.getElementById("leaderAnnouncementAdminModal").classList.add("hidden");
+        };
+
+        window.saveLeaderAnnouncementAdminModal = async function() {
+            if (isOpUser()) return;
+            const mainTitle = (document.getElementById("annAdminMainTitle")?.value || "").trim() || "2027 領隊分級制度與帶團作業最新公告";
+            const mainDate = (document.getElementById("annAdminMainDate")?.value || "").trim() || formatTodayYmd().replace(/-/g, "/");
+            const cleanItems = (draftAnnouncementItems || [])
+                .map((it, i) => ({
+                    id: it.id || `ANN_${i + 1}`,
+                    title: String(it.title || `${getOrdinalChineseLabel(i)}：公告`).trim(),
+                    date: String(it.date || mainDate).trim(),
+                    author: "何時旅遊 國內產品部",
+                    body: String(it.body || "").trim()
+                }))
+                .filter(it => it.body.length > 0);
+
+            if (cleanItems.length === 0) {
+                showToast("⚠️ 請至少填寫一則公告內容再儲存！");
+                return;
+            }
+
+            dispatchState.leaderAnnouncement = {
+                title: mainTitle,
+                date: cleanItems[0]?.date || mainDate,
+                author: "何時旅遊 國內產品部",
+                body: cleanItems[0]?.body || "",
+                items: cleanItems
+            };
+
+            closeLeaderAnnouncementAdminModal();
+            showToast(`✅ 已儲存 ${cleanItems.length} 則領隊登入公告並同步至領隊中台！`);
+            persistDispatchState();
+        };
+
+await buildCoreUsers();
                             restoreSessionUser();
                         }
                         if (data && Array.isArray(data.products)) {
