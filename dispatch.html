@@ -223,6 +223,7 @@
                         <i class="fa-solid fa-award text-emerald-600"></i>
                         <span>3. 保證成團頁面（S系列成團）</span>
                         <span id="tabCount_GUARANTEED" class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-800">0 團</span>
+                        <span id="tabTodoGuarBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-slate-950 animate-pulse">0 團</span>
                     </button>
 
                     <button type="button" id="tabBtn_PRODUCT_DATA" onclick="switchActiveTab('PRODUCT_DATA')" data-tab="PRODUCT_DATA"
@@ -669,8 +670,8 @@
                         <select id="guarFilterSelect" onchange="renderGuaranteedPage()" class="bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900">
                             <option value="ALL">全部 S 系列成團名單</option>
                             <option value="MANUAL">🔥 手動衝團保證名單</option>
-                            <option value="TODO">⏳ 尚未點選下保證出團</option>
-                            <option value="DONE">✅ 已點選下保證出團</option>
+                            <option value="TODO" id="guarOptTodo">⏳ 尚未點選下保證出團 (0)</option>
+                            <option value="DONE" id="guarOptDone">✅ 已點選下保證出團 (0)</option>
                         </select>
                     </div>
                 </div>
@@ -5856,10 +5857,17 @@ await buildCoreUsers();
         // 分頁 3：保證成團頁面（S 系列團達成團人數門檻，未取消且未過期）
         // ==========================================
         function getGuaranteedSSeriesGroups() {
-            return (dispatchState.groups || []).filter(g => {
-                const f = evaluateGroupFormation(g);
-                return f.isSSeries && f.isFormed && !f.isCancelled && !isGroupExpired(g);
-            });
+            return (dispatchState.groups || [])
+                .filter(g => {
+                    const f = evaluateGroupFormation(g);
+                    return f.isSSeries && f.isFormed && !f.isCancelled && !isGroupExpired(g);
+                })
+                .sort((a, b) => {
+                    const aDone = a.guaranteedDone ? 1 : 0;
+                    const bDone = b.guaranteedDone ? 1 : 0;
+                    if (aDone !== bDone) return aDone - bDone;
+                    return String(a.departureDate || "9999-12-31").localeCompare(String(b.departureDate || "9999-12-31"));
+                });
         }
 
         window.onSelectGuarUnmetDropdown = function() {
@@ -5985,7 +5993,15 @@ await buildCoreUsers();
                 unmetSelect.value = prevVal;
             }
 
-            let list = getGuaranteedSSeriesGroups();
+            const fullGuarList = getGuaranteedSSeriesGroups();
+            const todoCnt = fullGuarList.filter(g => !g.guaranteedDone).length;
+            const doneCnt = fullGuarList.filter(g => Boolean(g.guaranteedDone)).length;
+            const optTodoEl = document.getElementById("guarOptTodo");
+            const optDoneEl = document.getElementById("guarOptDone");
+            if (optTodoEl) optTodoEl.textContent = `⏳ 尚未點選下保證出團 (${todoCnt} 團)`;
+            if (optDoneEl) optDoneEl.textContent = `✅ 已點選下保證出團 (${doneCnt} 團)`;
+
+            let list = fullGuarList;
             if (filterVal === "MANUAL") list = list.filter(g => Boolean(g.manualGuaranteed));
             if (filterVal === "TODO") list = list.filter(g => !g.guaranteedDone);
             if (filterVal === "DONE") list = list.filter(g => Boolean(g.guaranteedDone));
@@ -8167,6 +8183,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const activeGroups = allGroups.filter(g => !g.isCancelled && !isGroupExpired(g));
             const pdList = dispatchState.productData || [];
             const guarList = getGuaranteedSSeriesGroups();
+            const todoGuarCount = guarList.filter(g => !g.guaranteedDone).length;
             const masterTotal = (dispatchState.vehicleMaster || []).length + (dispatchState.leaderMaster || []).length;
             const unsetPdCount = pdList.filter(item => !(Number(item.minPax) > 0)).length;
 
@@ -8174,6 +8191,16 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             document.getElementById("tabCount_PRODUCT_DATA").textContent = `${pdList.length} 支`;
             document.getElementById("tabCount_GUARANTEED").textContent = `${guarList.length} 團`;
             document.getElementById("tabCount_MASTER_DATA").textContent = `${masterTotal} 筆`;
+
+            const todoGuarBadge = document.getElementById("tabTodoGuarBadge");
+            if (todoGuarBadge) {
+                if (todoGuarCount > 0) {
+                    todoGuarBadge.textContent = `${todoGuarCount} 團`;
+                    todoGuarBadge.classList.remove("hidden");
+                } else {
+                    todoGuarBadge.classList.add("hidden");
+                }
+            }
 
             const unsetBadge = document.getElementById("tabUnsetPdBadge");
             if (unsetBadge) {
