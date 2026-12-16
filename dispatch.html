@@ -377,9 +377,17 @@
                             <span>⚙️ 公版設定</span>
                             <i class="fa-solid fa-chevron-down text-[10px] text-slate-500 ml-0.5"></i>
                         </button>
-                        <div id="templateSettingsDropdownMenu" class="hidden absolute left-0 mt-1.5 w-48 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-40 text-xs">
+                        <div id="templateSettingsDropdownMenu" class="hidden absolute left-0 mt-1.5 w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-40 text-xs">
+                            <button type="button" onclick="closeTemplateSettingsDropdown(); openLineTemplateModal();"
+                                    class="w-full px-3.5 py-2.5 text-left hover:bg-purple-50 text-slate-800 hover:text-purple-950 font-bold flex items-center gap-2 transition">
+                                <span>🚩 領隊LINE派團公版</span>
+                            </button>
+                            <button type="button" onclick="closeTemplateSettingsDropdown(); openVehicleTemplateModal();"
+                                    class="w-full px-3.5 py-2.5 text-left hover:bg-amber-50 text-slate-800 hover:text-amber-950 font-bold flex items-center gap-2 border-t border-slate-100 transition">
+                                <span>🚌 車行LINE派車公版</span>
+                            </button>
                             <button type="button" onclick="closeTemplateSettingsDropdown(); openSurveyTemplateModal();"
-                                    class="w-full px-3.5 py-2.5 text-left hover:bg-rose-50 text-slate-800 hover:text-rose-900 font-bold flex items-center gap-2 transition">
+                                    class="w-full px-3.5 py-2.5 text-left hover:bg-rose-50 text-slate-800 hover:text-rose-900 font-bold flex items-center gap-2 border-t border-slate-100 transition">
                                 <span>🌟 各團LINE意調表</span>
                             </button>
                             <button type="button" onclick="closeTemplateSettingsDropdown(); openMondaySlackReportModal();"
@@ -1348,7 +1356,7 @@
                 <button type="button" onclick="insertLineTplVar('{領隊稱呼}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold">+ {領隊稱呼}</button>
                 <button type="button" onclick="insertLineTplVar('{領隊姓名}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold">+ {領隊姓名}</button>
                 <button type="button" onclick="insertLineTplVar('{領隊綽號}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold">+ {領隊綽號}</button>
-                <button type="button" onclick="insertLineTplVar('{出發日期}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {出發日期}</button>
+                <button type="button" onclick="insertLineTplVar('{出發日期}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold" title="自動帶入「出團日期 至 回團日期」">+ {出發日期}（含回團日）</button>
                 <button type="button" onclick="insertLineTplVar('{團體代碼}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {團體代碼}</button>
                 <button type="button" onclick="insertLineTplVar('{團名}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {團名}</button>
                 <button type="button" onclick="insertLineTplVar('{第幾車}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {第幾車}</button>
@@ -1364,6 +1372,48 @@
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="closeLineTemplateModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
                     <button type="button" onclick="saveLineTemplateConfig()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xs">
+                        儲存公版（同步雲端）
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         自訂車行 LINE 派車徵詢公版編輯器 Modal（可自訂並同步雲端）
+    =========================================== -->
+    <div id="vehicleTemplateModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-bus text-amber-600 text-lg"></i>
+                    <span>自訂車行 LINE 派車徵詢公版（同步雲端）</span>
+                </h3>
+                <button type="button" onclick="closeVehicleTemplateModal()" class="text-slate-400 hover:text-slate-700">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-slate-500">可自由編輯下方車行派車徵詢公版文案，點擊變數標籤即可插入動態欄位；複製貼給車行時會自動填入完整資訊與確認連結：</p>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="insertVehicleTplVar('{車行名稱}')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold">+ {車行名稱}</button>
+                <button type="button" onclick="insertVehicleTplVar('{出發日期}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold" title="自動帶入「出團日期 至 回團日期」">+ {出發日期}（含回團日）</button>
+                <button type="button" onclick="insertVehicleTplVar('{團體代碼}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {團體代碼}</button>
+                <button type="button" onclick="insertVehicleTplVar('{團名}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {團名}</button>
+                <button type="button" onclick="insertVehicleTplVar('{第幾車}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {第幾車}</button>
+                <button type="button" onclick="insertVehicleTplVar('{車輛規格}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {車輛規格}</button>
+                <button type="button" onclick="insertVehicleTplVar('{每日行程}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {每日行程}</button>
+                <button type="button" onclick="insertVehicleTplVar('{負責團控}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {負責團控}</button>
+                <button type="button" onclick="insertVehicleTplVar('{徵詢備註行}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">+ {徵詢備註行}</button>
+                <button type="button" onclick="insertVehicleTplVar('{確認連結}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">+ {確認連結}</button>
+            </div>
+            <textarea id="vehicleTemplateEditorTextarea" rows="10" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl p-3.5 font-sans text-xs leading-relaxed"></textarea>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+                <button type="button" onclick="resetVehicleTemplateToDefault()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                    恢復預設公版
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeVehicleTemplateModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">取消</button>
+                    <button type="button" onclick="saveVehicleTemplateConfig()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black shadow-xs">
                         儲存公版（同步雲端）
                     </button>
                 </div>
@@ -1851,24 +1901,34 @@
         let cloudDisabledStaffIds = [];
         let activeControllersList = ["張仟汶", "譚　珍"];
         const DEFAULT_LINE_INQUIRY_TEMPLATE = `【何時旅遊・領隊派團徵詢】
-{領隊稱呼}您好！目前有一團預計邀請您帶團：
+{領隊稱呼}您好！
+目前有一團預計邀請您帶團：
+
 • 出發日期：{出發日期}
 • 團體代碼：{團體代碼}
 • 行程名稱：{團名}（{第幾車}）
 • 負責團控：{負責團控}
-{徵詢備註行}👉 請直接點擊下方專屬連結即完成同意接團：
-{確認連結}`;
+{徵詢備註行}
+👉 請直接點擊下方專屬連結即完成同意接團：
+{確認連結}
+
+如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認同意接團」；若不同意派團，請訊息回覆線控。`;
 
         const DEFAULT_VEHICLE_INQUIRY_TEMPLATE = `【何時旅遊・派車需求徵詢】
-{車行名稱}您好！目前有一團需要派車協助：
+{車行名稱}您好！
+目前有一團需要派車協助：
+
 • 出發日期：{出發日期}
 • 團體代碼：{團體代碼}
 • 行程名稱：{團名}（{第幾車}）
 • 車輛規格：{車輛規格}
 • 每日行程：{每日行程}
 • 負責團控：{負責團控}
-{徵詢備註行}👉 請直接點擊下方專屬連結即完成派車確認：
-{確認連結}`;
+{徵詢備註行}
+👉 請直接點擊下方專屬連結即完成派車確認：
+{確認連結}
+
+如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認派車」；若不同意派團，請訊息回覆線控。`;
 
         const DEFAULT_SURVEY_TEMPLATE = `@All 
 大家好，我是何時旅遊 國內產品部經理 楊凱翔（卡卡）。
@@ -2577,14 +2637,19 @@ https://www.horaz.com/dm/`;
                                 expectedPin
                             };
                             if (vcBox && vcTitle && vcLines) {
+                                const vcFormation = evaluateGroupFormation(targetGroup);
+                                const vcDateRange = buildGroupDateRangeText(targetGroup) || (targetGroup.departureDate || "-");
+                                const vcNoteText = String(vInqSlot?.note || "").trim();
                                 vcBox.className = "rounded-2xl border border-amber-300 bg-white p-5 space-y-2";
                                 vcTitle.innerHTML = `<i class="fa-solid fa-bus text-amber-600 text-lg"></i><span>派車需求明細（第 ${slotIdx + 1} 車・待驗證確認）</span>`;
                                 vcLines.innerHTML = `
-                                    <div><strong>出團日期：</strong>${escapeHtml(targetGroup.departureDate || "-")}</div>
+                                    <div><strong>出團日期：</strong>${escapeHtml(vcDateRange)}</div>
                                     <div><strong>團體代碼：</strong><span class="font-mono">${escapeHtml(targetGroup.groupCode)}</span></div>
-                                    <div><strong>行程名稱：</strong>${escapeHtml(targetGroup.tourName || "-")}</div>
+                                    <div><strong>行程名稱：</strong>${escapeHtml(targetGroup.tourName || "-")}（第 ${slotIdx + 1} 車）</div>
                                     <div><strong>徵詢車輛：</strong>${escapeHtml(displayVehicle)}</div>
-                                    ${schedText ? `<div><strong>每日行程：</strong>${escapeHtml(schedText)}</div>` : ""}
+                                    <div><strong>每日行程：</strong>${escapeHtml(schedText || "依操作書安排")}</div>
+                                    <div><strong>負責團控：</strong>${escapeHtml(vcFormation.controller || "-")}</div>
+                                    ${vcNoteText ? `<div><strong>備註說明：</strong>${escapeHtml(vcNoteText)}</div>` : ""}
                                 `;
                             }
                             vcForm?.classList.remove("hidden");
@@ -6275,6 +6340,48 @@ await buildCoreUsers();
             showToast(`📋 已複製【${lm.name}】的資料確認與補齊連結！`);
         };
 
+        window.openVehicleTemplateModal = function() {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法編輯車行派車公版！");
+                return;
+            }
+            const ta = document.getElementById("vehicleTemplateEditorTextarea");
+            if (ta) {
+                ta.value = dispatchState.vehicleInquiryTemplate || DEFAULT_VEHICLE_INQUIRY_TEMPLATE;
+            }
+            document.getElementById("vehicleTemplateModal").classList.remove("hidden");
+        };
+
+        window.closeVehicleTemplateModal = function() {
+            document.getElementById("vehicleTemplateModal").classList.add("hidden");
+        };
+
+        window.insertVehicleTplVar = function(token) {
+            const ta = document.getElementById("vehicleTemplateEditorTextarea");
+            if (!ta) return;
+            const start = ta.selectionStart || 0;
+            const end = ta.selectionEnd || 0;
+            ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+            ta.focus();
+            ta.selectionStart = ta.selectionEnd = start + token.length;
+        };
+
+        window.resetVehicleTemplateToDefault = function() {
+            const ta = document.getElementById("vehicleTemplateEditorTextarea");
+            if (ta) ta.value = DEFAULT_VEHICLE_INQUIRY_TEMPLATE;
+            showToast("已恢復為預設車行 LINE 派車公版（請記得按儲存）");
+        };
+
+        window.saveVehicleTemplateConfig = async function() {
+            if (isOpUser()) return;
+            const ta = document.getElementById("vehicleTemplateEditorTextarea");
+            const val = (ta?.value || "").trim();
+            dispatchState.vehicleInquiryTemplate = val || DEFAULT_VEHICLE_INQUIRY_TEMPLATE;
+            closeVehicleTemplateModal();
+            showToast("✅ 已儲存自訂車行 LINE 派車公版並同步至雲端！");
+            persistDispatchState();
+        };
+
         window.openLineTemplateModal = function() {
             const ta = document.getElementById("lineTemplateEditorTextarea");
             if (ta) {
@@ -6362,11 +6469,17 @@ await buildCoreUsers();
             const dailySchedule = vInq.dailySchedule || (Array.isArray(group.vehicleSchedules) ? group.vehicleSchedules[slotIdx] : "") || "依操作書安排";
             const noteLine = vInq.note ? `• 備註說明：${vInq.note}\n` : "";
             const confirmUrl = buildVehicleConfirmDirectUrl(group.groupCode, slotIdx, vInq);
+            const fullDateRange = buildGroupDateRangeText(group);
 
-            const tpl = dispatchState.vehicleInquiryTemplate || DEFAULT_VEHICLE_INQUIRY_TEMPLATE;
+            let tpl = dispatchState.vehicleInquiryTemplate || DEFAULT_VEHICLE_INQUIRY_TEMPLATE;
+            const vClosingTip = "如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認派車」；若不同意派團，請訊息回覆線控。";
+            if (!tpl.includes("已成功確認派車") && tpl.includes("{確認連結}")) {
+                tpl = tpl.replace("{確認連結}", `{確認連結}\n\n${vClosingTip}`);
+            }
+
             const renderedMsg = tpl
                 .replace(/\{車行名稱\}/g, companyName)
-                .replace(/\{出發日期\}/g, group.departureDate || "")
+                .replace(/\{出發日期\}/g, fullDateRange)
                 .replace(/\{團體代碼\}/g, group.groupCode || "")
                 .replace(/\{團名\}/g, group.tourName || "")
                 .replace(/\{第幾車\}/g, `第 ${slotIdx + 1} 車`)
@@ -6386,6 +6499,17 @@ await buildCoreUsers();
             }
         };
 
+        function buildGroupDateRangeText(group) {
+            const depStr = normalizeYmdStr(group?.departureDate || "");
+            if (!depStr) return "";
+            const startDate = parseYmdToDate(depStr);
+            if (!startDate) return depStr;
+            const days = Math.max(1, parseTourDaysFromGroup(group));
+            const endDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + days - 1);
+            const endStr = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
+            return `${depStr} 至 ${endStr}`;
+        }
+
         window.copyLeaderInquiryLineText = function(groupCode, slotIdx = 0, showModalAfter = true) {
             const group = (dispatchState.groups || []).find(g => g.groupCode === groupCode);
             if (!group) return;
@@ -6401,13 +6525,19 @@ await buildCoreUsers();
             const leaderCall = leaderNick ? `${leaderName}（${leaderNick}）` : leaderName;
             const confirmUrl = buildGuideConfirmDirectUrl(group.groupCode, slotIdx, inq);
             const noteLine = inq.note ? `• 備註說明：${inq.note}\n` : "";
+            const fullDateRange = buildGroupDateRangeText(group);
 
-            const tpl = dispatchState.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE;
+            let tpl = dispatchState.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE;
+            const closingTip = "如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認同意接團」；若不同意派團，請訊息回覆線控。";
+            if (!tpl.includes("已成功確認同意接團") && tpl.includes("{確認連結}")) {
+                tpl = tpl.replace("{確認連結}", `{確認連結}\n\n${closingTip}`);
+            }
+
             const renderedMsg = tpl
                 .replace(/\{領隊稱呼\}/g, leaderCall)
                 .replace(/\{領隊姓名\}/g, leaderName)
                 .replace(/\{領隊綽號\}/g, leaderNick || leaderName)
-                .replace(/\{出發日期\}/g, group.departureDate || "")
+                .replace(/\{出發日期\}/g, fullDateRange)
                 .replace(/\{團體代碼\}/g, group.groupCode || "")
                 .replace(/\{團名\}/g, group.tourName || "")
                 .replace(/\{第幾車\}/g, `第 ${slotIdx + 1} 車`)
