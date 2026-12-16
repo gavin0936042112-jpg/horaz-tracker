@@ -2857,17 +2857,6 @@ https://www.horaz.com/dm/`;
                 return;
             }
 
-            hasProcessedVehicleDirectConfirm = true;
-            document.getElementById("authGateOverlay")?.classList.add("hidden");
-            document.querySelector("header")?.classList.add("hidden");
-            document.querySelector("main")?.classList.add("hidden");
-            const vcView = document.getElementById("vehicleConfirmStandaloneView");
-            const vcTitle = document.getElementById("vcStatusTitle");
-            const vcLines = document.getElementById("vcDetailLines");
-            const vcBox = document.getElementById("vcStatusBox");
-            const vcForm = document.getElementById("vcVerifyForm");
-            if (vcView) vcView.classList.remove("hidden");
-
             const slotIdx = Math.max(0, parseInt(params.get("slot") || "0", 10) || 0);
             const paramVehicleName = (params.get("vehicle") || "").trim();
             const paramToken = (params.get("vcode") || "").trim();
@@ -7083,32 +7072,17 @@ await buildCoreUsers();
                 const batchUrl = `https://gavin0936042112-jpg.github.io/horaz-tracker/dispatch.html?acceptBatchVehicle=${encodeURIComponent(batchId)}`;
                 const groupLines = batchItems.map((it, idx) =>
                     `${idx + 1}. ${it.dateRange}｜${it.groupCode}｜${it.tourName}（第 ${it.slotIdx + 1} 車）`
-                ).join("
-");
-                const noteBlock = noteText ? `
-• 備註說明：${noteText}` : "";
-                const batchMsg = `【何時旅遊・批次派車需求徵詢（共 ${batchItems.length} 團）】
-` +
-                    `${cleanCompany}您好！
-` +
-                    `目前有以下 ${batchItems.length} 團同規格行程需要派車協助：
-
-` +
-                    `${groupLines}
-
-` +
-                    `• 車輛規格：${vehicleSpec}
-` +
-                    `• 每日行程：${schedVal || "依操作書安排"}
-` +
-                    `• 負責團控：${operatorName}${noteBlock}
-
-` +
-                    `👉 請直接點擊下方專屬連結即可一次完成全部 ${batchItems.length} 團派車確認：
-` +
-                    `${batchUrl}
-
-` +
+                ).join("\n");
+                const noteBlock = noteText ? `\n• 備註說明：${noteText}` : "";
+                const batchMsg = `【何時旅遊・批次派車需求徵詢（共 ${batchItems.length} 團）】\n` +
+                    `${cleanCompany}您好！\n` +
+                    `目前有以下 ${batchItems.length} 團同規格行程需要派車協助：\n\n` +
+                    `${groupLines}\n\n` +
+                    `• 車輛規格：${vehicleSpec}\n` +
+                    `• 每日行程：${schedVal || "依操作書安排"}\n` +
+                    `• 負責團控：${operatorName}${noteBlock}\n\n` +
+                    `👉 請直接點擊下方專屬連結即可一次完成全部 ${batchItems.length} 團派車確認：\n` +
+                    `${batchUrl}\n\n` +
                     `如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認派車」；若不同意派團，請訊息回覆線控。`;
 
                 copyTextToClipboardSafe(batchMsg);
