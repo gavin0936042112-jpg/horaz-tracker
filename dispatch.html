@@ -8303,34 +8303,118 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             return true;
         }
 
+        function getLocalNotifReadCache() {
+            try {
+                const raw = localStorage.getItem("horaz_notif_read_v1");
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === "object") ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function setLocalNotifReadCache(uid, notifId, isRead, metaObj = null) {
+            if (!uid || !notifId) return;
+            try {
+                const cache = getLocalNotifReadCache();
+                if (!cache[uid] || typeof cache[uid] !== "object") cache[uid] = {};
+                if (isRead) {
+                    cache[uid][notifId] = metaObj || { by: uid, at: formatNowStr() };
+                } else {
+                    delete cache[uid][notifId];
+                }
+                localStorage.setItem("horaz_notif_read_v1", JSON.stringify(cache));
+            } catch (e) {}
+        }
+
         function isNotificationReadByCurrentUser(notif) {
             if (!currentUser) return false;
             const uid = currentUser.id;
+            const localCache = getLocalNotifReadCache();
+            if (localCache[uid] && localCache[uid][notif.id]) {
+                return true;
+            }
             if (notif.readByUsers && typeof notif.readByUsers === "object") {
                 return Boolean(notif.readByUsers[uid]);
             }
-            // 相容舊資料：僅當為主管且舊資料已標記 readDone 時才視為已讀，否則讓每位使用者重新確認
             return Boolean(notif.readDone && isManagerUser());
+        }
+
+        function buildNotifDedupKey(notif) {
+            const gCode = String(notif?.groupCode || "").trim().toUpperCase();
+            const isOverdue = notif?.type === "OVERDUE_FOLLOWUP" || String(notif?.id || "").startsWith("OVERDUE_");
+            if (isOverdue) {
+                return String(notif?.id || "");
+            }
+            const isVehicle = String(notif?.type || "").startsWith("VEHICLE") || String(notif?.title || "").includes("車行");
+            const roleKind = isVehicle ? "VEH" : "LDR";
+            return gCode ? `${roleKind}_CONF_${gCode}_${String(notif?.detail || "").slice(0, 35)}` : String(notif?.id || "");
         }
 
         function getAllActiveDispatchNotifications() {
             const nowMs = Date.now();
             const fourDaysMs = 4 * 24 * 60 * 60 * 1000;
-            const storedList = Array.isArray(dispatchState.dispatchNotifications) ? [...dispatchState.dispatchNotifications] : [];
-            const storedMap = new Map(storedList.map(n => [n.id, n]));
+            const rawStored = Array.isArray(dispatchState.dispatchNotifications) ? dispatchState.dispatchNotifications : [];
+            const localCache = getLocalNotifReadCache();
+
+            // 1. 先將本機已讀記憶合併回 storedList，並依 groupCode+事件類型去重（保留已讀紀錄最完整的一筆）
+            const dedupMap = new Map();
             let mutated = false;
 
+            rawStored.forEach(n => {
+                if (!n || !n.id) return;
+                const mergedReadByUsers = (n.readByUsers && typeof n.readByUsers === "object") ? { ...n.readByUsers } : {};
+                Object.keys(localCache).forEach(uid => {
+                    if (localCache[uid] && localCache[uid][n.id] && !mergedReadByUsers[uid]) {
+                        mergedReadByUsers[uid] = localCache[uid][n.id];
+                        mutated = true;
+                    }
+                });
+                const normalizedItem = { ...n, readByUsers: mergedReadByUsers };
+                const dKey = buildNotifDedupKey(normalizedItem);
+                if (!dedupMap.has(dKey)) {
+                    dedupMap.set(dKey, normalizedItem);
+                } else {
+                    const prev = dedupMap.get(dKey);
+                    const combinedUsers = { ...(prev.readByUsers || {}), ...mergedReadByUsers };
+                    dedupMap.set(dKey, {
+                        ...prev,
+                        readByUsers: combinedUsers,
+                        readDone: Boolean(prev.readDone || normalizedItem.readDone)
+                    });
+                    mutated = true;
+                }
+            });
+
+            const storedList = Array.from(dedupMap.values());
+            const storedIdSet = new Set(storedList.map(n => n.id));
+            const existingGroupRoleConfirmSet = new Set();
+            storedList.forEach(n => {
+                const gCode = String(n.groupCode || "").trim().toUpperCase();
+                if (!gCode) return;
+                const isOverdue = n.type === "OVERDUE_FOLLOWUP" || String(n.id || "").startsWith("OVERDUE_");
+                if (!isOverdue) {
+                    const isVeh = String(n.type || "").startsWith("VEHICLE") || String(n.title || "").includes("車行");
+                    existingGroupRoleConfirmSet.add(`${isVeh ? "VEH" : "LDR"}_${gCode}`);
+                }
+            });
+
+            // 2. 僅針對「尚未過出發日」的進行中團體，補漏掃描領隊／車行線上確認與超過 4 天未回覆
             (dispatchState.groups || []).forEach(g => {
-                if (!g || g.isCancelled) return;
+                if (!g || g.isCancelled || isGroupExpired(g)) return;
+                const gCodeUpper = String(g.groupCode || "").trim().toUpperCase();
                 const ctrlName = resolveControllerByTourTypeAndGantt(g);
                 const logs = Array.isArray(g.memoLogs) ? g.memoLogs : [];
+
                 logs.forEach(l => {
                     const content = String(l.content || "");
                     if ((l.category === "領隊調度" && content.includes("同意接團")) ||
                         (l.category === "車輛調度" && content.includes("確認派車"))) {
-                        const autoId = `AUTO_LOG_${g.groupCode}_${l.id || (l.createdAt + "_" + content.slice(0, 12))}`;
-                        if (!storedMap.has(autoId)) {
-                            const isLeader = l.category === "領隊調度";
+                        const isLeader = l.category === "領隊調度";
+                        const roleTag = isLeader ? "LDR" : "VEH";
+                        const autoId = `AUTO_LOG_${gCodeUpper}_${l.id || (l.createdAt + "_" + content.slice(0, 12))}`;
+
+                        if (!storedIdSet.has(autoId) && !existingGroupRoleConfirmSet.has(`${roleTag}_${gCodeUpper}`)) {
                             const item = {
                                 id: autoId,
                                 type: isLeader ? "LEADER_CONFIRMED" : "VEHICLE_CONFIRMED",
@@ -8342,67 +8426,66 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                                 readByUsers: {}
                             };
                             storedList.unshift(item);
-                            storedMap.set(autoId, item);
+                            storedIdSet.add(autoId);
+                            existingGroupRoleConfirmSet.add(`${roleTag}_${gCodeUpper}`);
                             mutated = true;
                         }
                     }
                 });
 
-                if (!isGroupExpired(g)) {
-                    const vInqArr = Array.isArray(g.vehicleInquiries) ? g.vehicleInquiries : [];
-                    const vConfArr = Array.isArray(g.vehicles) ? g.vehicles : [];
-                    vInqArr.forEach((vInq, idx) => {
-                        if (!vInq || !(vInq.companyName || vInq.displayText)) return;
-                        if (String(vConfArr[idx] || "").trim()) return;
-                        const sentMs = parseFlexibleDateTimeMs(vInq.inquiredAt);
-                        if (sentMs && (nowMs - sentMs) >= fourDaysMs) {
-                            const daysPassed = Math.floor((nowMs - sentMs) / (24 * 60 * 60 * 1000));
-                            const overId = `OVERDUE_V_${g.groupCode}_${idx}_${String(vInq.inquiredAt || "").replace(/\W+/g, "")}`;
-                            if (!storedMap.has(overId)) {
-                                const item = {
-                                    id: overId,
-                                    type: "OVERDUE_FOLLOWUP",
-                                    title: `⏰ 車行派車連結已發出 ${daysPassed} 天未回覆（請追蹤）`,
-                                    detail: `${g.departureDate || "-"}｜${g.groupCode}｜${g.tourName || "-"}（第 ${idx + 1} 車：${vInq.displayText || vInq.companyName}｜發出時間：${vInq.inquiredAt}）`,
-                                    groupCode: g.groupCode,
-                                    targetController: ctrlName,
-                                    createdAt: formatNowStr(),
-                                    readByUsers: {}
-                                };
-                                storedList.unshift(item);
-                                storedMap.set(overId, item);
-                                mutated = true;
-                            }
+                const vInqArr = Array.isArray(g.vehicleInquiries) ? g.vehicleInquiries : [];
+                const vConfArr = Array.isArray(g.vehicles) ? g.vehicles : [];
+                vInqArr.forEach((vInq, idx) => {
+                    if (!vInq || !(vInq.companyName || vInq.displayText)) return;
+                    if (String(vConfArr[idx] || "").trim()) return;
+                    const sentMs = parseFlexibleDateTimeMs(vInq.inquiredAt);
+                    if (sentMs && (nowMs - sentMs) >= fourDaysMs) {
+                        const daysPassed = Math.floor((nowMs - sentMs) / (24 * 60 * 60 * 1000));
+                        const overId = `OVERDUE_V_${gCodeUpper}_${idx}_${String(vInq.inquiredAt || "").replace(/\W+/g, "")}`;
+                        if (!storedIdSet.has(overId)) {
+                            const item = {
+                                id: overId,
+                                type: "OVERDUE_FOLLOWUP",
+                                title: `⏰ 車行派車連結已發出 ${daysPassed} 天未回覆（請追蹤）`,
+                                detail: `${g.departureDate || "-"}｜${g.groupCode}｜${g.tourName || "-"}（第 ${idx + 1} 車：${vInq.displayText || vInq.companyName}｜發出時間：${vInq.inquiredAt}）`,
+                                groupCode: g.groupCode,
+                                targetController: ctrlName,
+                                createdAt: formatNowStr(),
+                                readByUsers: {}
+                            };
+                            storedList.unshift(item);
+                            storedIdSet.add(overId);
+                            mutated = true;
                         }
-                    });
+                    }
+                });
 
-                    const lInqArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries : [];
-                    const lConfArr = Array.isArray(g.leaders) ? g.leaders : [];
-                    lInqArr.forEach((lInq, idx) => {
-                        if (!lInq || !(lInq.leaderName || lInq.displayText)) return;
-                        if (String(lConfArr[idx] || "").trim()) return;
-                        const sentMs = parseFlexibleDateTimeMs(lInq.inquiredAt);
-                        if (sentMs && (nowMs - sentMs) >= fourDaysMs) {
-                            const daysPassed = Math.floor((nowMs - sentMs) / (24 * 60 * 60 * 1000));
-                            const overId = `OVERDUE_L_${g.groupCode}_${idx}_${String(lInq.inquiredAt || "").replace(/\W+/g, "")}`;
-                            if (!storedMap.has(overId)) {
-                                const item = {
-                                    id: overId,
-                                    type: "OVERDUE_FOLLOWUP",
-                                    title: `⏰ 領隊派團連結已發出 ${daysPassed} 天未回覆（請追蹤）`,
-                                    detail: `${g.departureDate || "-"}｜${g.groupCode}｜${g.tourName || "-"}（第 ${idx + 1} 位：${lInq.leaderName || lInq.displayText}｜發出時間：${lInq.inquiredAt}）`,
-                                    groupCode: g.groupCode,
-                                    targetController: ctrlName,
-                                    createdAt: formatNowStr(),
-                                    readByUsers: {}
-                                };
-                                storedList.unshift(item);
-                                storedMap.set(overId, item);
-                                mutated = true;
-                            }
+                const lInqArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries : [];
+                const lConfArr = Array.isArray(g.leaders) ? g.leaders : [];
+                lInqArr.forEach((lInq, idx) => {
+                    if (!lInq || !(lInq.leaderName || lInq.displayText)) return;
+                    if (String(lConfArr[idx] || "").trim()) return;
+                    const sentMs = parseFlexibleDateTimeMs(lInq.inquiredAt);
+                    if (sentMs && (nowMs - sentMs) >= fourDaysMs) {
+                        const daysPassed = Math.floor((nowMs - sentMs) / (24 * 60 * 60 * 1000));
+                        const overId = `OVERDUE_L_${gCodeUpper}_${idx}_${String(lInq.inquiredAt || "").replace(/\W+/g, "")}`;
+                        if (!storedIdSet.has(overId)) {
+                            const item = {
+                                id: overId,
+                                type: "OVERDUE_FOLLOWUP",
+                                title: `⏰ 領隊派團連結已發出 ${daysPassed} 天未回覆（請追蹤）`,
+                                detail: `${g.departureDate || "-"}｜${g.groupCode}｜${g.tourName || "-"}（第 ${idx + 1} 位：${lInq.leaderName || lInq.displayText}｜發出時間：${lInq.inquiredAt}）`,
+                                groupCode: g.groupCode,
+                                targetController: ctrlName,
+                                createdAt: formatNowStr(),
+                                readByUsers: {}
+                            };
+                            storedList.unshift(item);
+                            storedIdSet.add(overId);
+                            mutated = true;
                         }
-                    });
-                }
+                    }
+                });
             });
 
             if (mutated) {
@@ -8510,7 +8593,9 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 const isVehicleNotif = String(n.type || "").startsWith("VEHICLE") ||
                     String(n.id || "").startsWith("OVERDUE_V_") ||
                     String(n.title || "").includes("車行");
-                const myReadRec = (n.readByUsers && currentUser) ? n.readByUsers[currentUser.id] : null;
+                const localCache = getLocalNotifReadCache();
+                const myReadRec = (currentUser && localCache[currentUser.id]?.[n.id]) ||
+                    ((n.readByUsers && currentUser) ? n.readByUsers[currentUser.id] : null);
                 const isReadByMe = isNotificationReadByCurrentUser(n);
                 const cardCls = isReadByMe
                     ? "bg-slate-50 border-slate-200 opacity-80"
@@ -8528,7 +8613,6 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     ? `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-bold">負責團控：${escapeHtml(n.targetController)}</span>`
                     : "";
 
-                // 主管檢視時可一併看到哪些人員已各自打勾已讀
                 let readersSummaryHtml = "";
                 if (isManagerUser() && n.readByUsers && typeof n.readByUsers === "object") {
                     const entries = Object.values(n.readByUsers).filter(v => v && v.by);
@@ -8561,7 +8645,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             }).join("");
         }
 
-        window.toggleDispatchNotificationRead = function(notifId, checked) {
+        window.toggleDispatchNotificationRead = async function(notifId, checked) {
             if (!currentUser || isOpUser()) return;
             const list = Array.isArray(dispatchState.dispatchNotifications) ? dispatchState.dispatchNotifications : [];
             const target = list.find(n => n.id === notifId);
@@ -8572,21 +8656,31 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             }
             const uid = currentUser.id;
             const operatorName = currentUser.name.replace(/（.*）/, "");
+            const nowStr = formatNowStr();
 
-            if (checked) {
-                target.readByUsers[uid] = {
-                    by: operatorName,
-                    at: formatNowStr()
-                };
-            } else {
-                delete target.readByUsers[uid];
-                if (isManagerUser()) target.readDone = false;
-            }
+            // 同步更新同一團、同類型的所有重複通知 ID，徹底杜絕重複出現
+            const targetDKey = buildNotifDedupKey(target);
+            list.forEach(item => {
+                if (item.id === notifId || (targetDKey && buildNotifDedupKey(item) === targetDKey)) {
+                    if (!item.readByUsers || typeof item.readByUsers !== "object") {
+                        item.readByUsers = {};
+                    }
+                    if (checked) {
+                        const meta = { by: operatorName, at: nowStr };
+                        item.readByUsers[uid] = meta;
+                        setLocalNotifReadCache(uid, item.id, true, meta);
+                    } else {
+                        delete item.readByUsers[uid];
+                        setLocalNotifReadCache(uid, item.id, false);
+                        if (isManagerUser()) item.readDone = false;
+                    }
+                }
+            });
 
             renderDispatchNotifModalList();
             renderDispatchNotificationsReminder();
-            showToast(checked ? `✅ 已為【${operatorName}】打勾標記已讀（不影響其他人）！` : "↩ 已取消您的已讀標記");
-            persistDispatchState();
+            showToast(checked ? `✅ 已為【${operatorName}】打勾標記已讀（永久保存）！` : "↩ 已取消您的已讀標記");
+            await persistDispatchState();
         };
 
         function getLocalSentSurveyMap() {
