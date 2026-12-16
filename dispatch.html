@@ -363,6 +363,12 @@
                         <span>🚌 車輛調度</span>
                     </button>
 
+                    <button type="button" onclick="openBatchVehicleDispatchModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-black bg-orange-50 hover:bg-orange-100 text-orange-950 border border-orange-300 transition shadow-2xs">
+                        <i class="fa-solid fa-layer-group text-orange-600"></i>
+                        <span>⚡ 批次派車</span>
+                    </button>
+
                     <button type="button" onclick="openQuickActionModal('LEADER')"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-300 transition shadow-2xs">
                         <i class="fa-solid fa-flag text-purple-600"></i>
@@ -1756,6 +1762,167 @@
     </div>
 
     <!-- ==========================================
+         ⚡ 批次派車需求單 Modal（依月份／團控／團型／關鍵字勾選多團，產生單一連結一次全確認）
+    =========================================== -->
+    <div id="batchVehicleDispatchModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-orange-300 overflow-hidden text-xs">
+            <div class="px-6 py-4 bg-gradient-to-r from-amber-950 to-slate-900 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black text-white">⚡ 批次派車作業（同規格多團一次上單・單一確認連結）</h3>
+                        <p class="text-[11px] text-amber-200">篩選並勾選多團後填寫一次車行規格，系統將產生「單一專屬連結」，車行點入輸入驗證碼即可一次確認全部梯次</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeBatchVehicleDispatchModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                <!-- 步驟 1：篩選並勾選多團 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-black text-slate-900 text-sm">1. 篩選並勾選要批次派車的團體</span>
+                        <div class="flex items-center gap-2">
+                            <span id="bvdSelectedCountBadge" class="px-2.5 py-0.5 rounded-full bg-orange-600 text-white font-black text-[11px]">已勾選 0 團</span>
+                            <button type="button" onclick="toggleSelectAllBatchVehicleGroups(true)" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold">全選目前清單</button>
+                            <button type="button" onclick="toggleSelectAllBatchVehicleGroups(false)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-bold">清除勾選</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">出發月份</label>
+                            <input type="month" id="bvdFilterMonth" onchange="renderBatchVehicleGroupCandidates()"
+                                   class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-mono font-bold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">負責團控</label>
+                            <select id="bvdFilterController" onchange="renderBatchVehicleGroupCandidates()"
+                                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-slate-800">
+                                <option value="ALL">全部團控</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">團型分類</label>
+                            <select id="bvdFilterCategory" onchange="renderBatchVehicleGroupCandidates()"
+                                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-slate-800">
+                                <option value="ALL">全部團型分類</option>
+                                <option value="傳統系列">🚌 傳統系列</option>
+                                <option value="寵物旅遊">🐾 寵物旅遊</option>
+                                <option value="親子企劃">👨‍👩‍👧‍👦 親子企劃</option>
+                                <option value="緩慢時光">🌿 緩慢時光</option>
+                                <option value="花系列">🌸 花系列</option>
+                                <option value="一人旅行">🎒 一人旅行</option>
+                                <option value="旅拍拾光">📸 旅拍拾光</option>
+                                <option value="美食尋味">🍽️ 美食尋味</option>
+                                <option value="不准客訴">🛡️ 不准客訴</option>
+                                <option value="探索者">🧭 探索者</option>
+                                <option value="運動美學">⛰️ 運動美學</option>
+                                <option value="活動團型">🎉 活動團型</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">關鍵字（團號／路線／團名）</label>
+                            <input type="text" id="bvdFilterKeyword" oninput="renderBatchVehicleGroupCandidates()"
+                                   placeholder="例如：阿里山、STW..."
+                                   class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-slate-800">
+                        </div>
+                    </div>
+
+                    <div id="bvdCandidateListBox" class="max-h-52 overflow-y-auto bg-white border border-slate-200 rounded-xl divide-y divide-slate-100"></div>
+                </div>
+
+                <!-- 步驟 2：設定共通派車規格 -->
+                <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-3">
+                    <div class="font-black text-amber-950 text-sm">2. 設定共通派車規格與派單方式</div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-orange-300 bg-orange-100/70 cursor-pointer">
+                            <input type="radio" name="bvdDispatchMode" value="INQUIRY" checked class="text-orange-600">
+                            <span class="font-black text-orange-950 text-xs">⏳ 徵詢中（產生單一確認連結給車行一次全確認）</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-amber-300 bg-white cursor-pointer">
+                            <input type="radio" name="bvdDispatchMode" value="CONFIRMED" class="text-amber-600">
+                            <span class="font-black text-amber-950 text-xs">✅ 直接已確認派定（批次寫入已派車）</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">目標車次</label>
+                            <select id="bvdSlotIndex" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 font-bold text-slate-800">
+                                <option value="0">第 1 車</option>
+                                <option value="1">第 2 車</option>
+                                <option value="2">第 3 車</option>
+                                <option value="3">第 4 車</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">選擇車行名稱 <span class="text-rose-500">*</span></label>
+                            <select id="bvdCompanySelect" onchange="onBatchVehiclePresetChange()" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 font-bold text-slate-800">
+                                <option value="">-- 請選擇車行 --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">車輛年份</label>
+                            <select id="bvdYearSelect" onchange="onBatchVehiclePresetChange()" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 font-bold text-amber-900">
+                                <option value="一年內">一年內</option>
+                                <option value="三年內">三年內</option>
+                                <option value="五年內">五年內</option>
+                                <option value="十年內" selected>十年內</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">座位數規格</label>
+                            <select id="bvdSeatSelect" onchange="onBatchVehiclePresetChange()" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 font-bold text-slate-800">
+                                <option value="三排椅" selected>三排椅</option>
+                                <option value="四排椅">四排椅</option>
+                                <option value="中巴三排椅">中巴三排椅</option>
+                                <option value="中巴四排椅">中巴四排椅</option>
+                                <option value="九人座">九人座</option>
+                                <option value="五人座">五人座</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">實際派車規格明細 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="bvdDisplayTextInput" placeholder="選取車行與規格後自動帶入..."
+                               class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-amber-950 mb-1">每日行程（寫入給車行的 LINE 徵詢訊息）</label>
+                        <textarea id="bvdScheduleInput" rows="2" placeholder="例如：D1 07:30 台北出發 → 景點 → 飯店；D2 飯店 → 景點 → 賦歸"
+                                  class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 font-medium text-slate-900"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">備註說明（選填）</label>
+                        <input type="text" id="bvdNoteInput" placeholder="例如：需配合無障礙上車點或特定報到時間..."
+                               class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2">
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] text-slate-500">已派定車輛之車次將自動保護不覆蓋</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeBatchVehicleDispatchModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200/70 font-semibold">取消</button>
+                    <button type="button" onclick="submitBatchVehicleDispatch()"
+                            class="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black shadow-sm transition">
+                        ⚡ 確認批次派車並產生單一連結
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
          核心邏輯與 Firebase 即時同步引擎（ES Module）
     =========================================== -->
         <!-- ==========================================
@@ -1971,6 +2138,7 @@ https://www.horaz.com/dm/`;
             leaderMaster: [],
             leaderUnavailableDates: {},
             leaderForeignTourDates: {},
+            vehicleBatchInquiries: {},
             lineInquiryTemplate: DEFAULT_LINE_INQUIRY_TEMPLATE,
             vehicleInquiryTemplate: DEFAULT_VEHICLE_INQUIRY_TEMPLATE,
             surveyTemplate: DEFAULT_SURVEY_TEMPLATE,
@@ -2471,6 +2639,7 @@ https://www.horaz.com/dm/`;
                             leaderMaster: Array.isArray(parsed.leaderMaster) ? parsed.leaderMaster : [],
                             leaderUnavailableDates: (parsed.leaderUnavailableDates && typeof parsed.leaderUnavailableDates === 'object') ? parsed.leaderUnavailableDates : {},
                             leaderForeignTourDates: (parsed.leaderForeignTourDates && typeof parsed.leaderForeignTourDates === 'object') ? parsed.leaderForeignTourDates : {},
+                            vehicleBatchInquiries: (parsed.vehicleBatchInquiries && typeof parsed.vehicleBatchInquiries === 'object') ? parsed.vehicleBatchInquiries : {},
                             lineInquiryTemplate: parsed.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             surveyTemplate: parsed.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             mondaySlackReportTemplate: parsed.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
@@ -2575,11 +2744,118 @@ https://www.horaz.com/dm/`;
             return { targetGroup, finalVehicleText, schedText };
         }
 
+        async function processBatchVehicleDirectConfirm(batchId, vcView, vcTitle, vcLines, vcBox, vcForm) {
+            try {
+                const snap = await getDoc(dispatchDocRef);
+                if (!snap.exists()) return;
+                const docData = snap.data() || {};
+                const batchMap = (docData.vehicleBatchInquiries && typeof docData.vehicleBatchInquiries === "object")
+                    ? docData.vehicleBatchInquiries
+                    : {};
+                const batchObj = batchMap[batchId];
+                if (!batchObj || !Array.isArray(batchObj.items) || batchObj.items.length === 0) {
+                    if (vcBox && vcTitle && vcLines) {
+                        vcBox.className = "rounded-2xl border border-amber-300 bg-amber-50 p-5 space-y-2";
+                        vcTitle.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i><span>找不到對應的批次派車單</span>`;
+                        vcLines.innerHTML = `<div>此批次派車單可能已異動或撤銷，請直接聯繫負責團控確認。</div>`;
+                    }
+                    return;
+                }
+
+                const groups = Array.isArray(docData.groups) ? docData.groups : [];
+                const itemSummariesHtml = batchObj.items.map((it, idx) => {
+                    const g = groups.find(grp => String(grp.groupCode || "").trim().toUpperCase() === String(it.groupCode || "").trim().toUpperCase());
+                    const dateRange = g ? (buildGroupDateRangeText(g) || g.departureDate || "-") : (it.departureDate || "-");
+                    const tName = g?.tourName || it.tourName || "-";
+                    const slotNum = (Number(it.slotIdx) || 0) + 1;
+                    const alreadyConf = g && Array.isArray(g.vehicles) && String(g.vehicles[it.slotIdx] || "").trim();
+                    const statusTag = alreadyConf
+                        ? `<span class="ml-1.5 px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">已確認</span>`
+                        : "";
+                    return `<div class="py-1 border-b border-slate-100 last:border-b-0">
+                        <span class="font-black text-slate-900">${idx + 1}.</span>
+                        <span class="font-mono font-bold text-slate-800">${escapeHtml(dateRange)}</span>｜
+                        <span class="font-mono text-slate-600">${escapeHtml(it.groupCode)}</span>｜
+                        <span class="font-bold text-slate-900">${escapeHtml(tName)}（第 ${slotNum} 車）</span>${statusTag}
+                    </div>`;
+                }).join("");
+
+                const allAlreadyConfirmed = batchObj.confirmedLocked || batchObj.items.every(it => {
+                    const g = groups.find(grp => String(grp.groupCode || "").trim().toUpperCase() === String(it.groupCode || "").trim().toUpperCase());
+                    return g && Array.isArray(g.vehicles) && String(g.vehicles[it.slotIdx] || "").trim().length > 0;
+                });
+
+                if (allAlreadyConfirmed) {
+                    if (vcBox && vcTitle && vcLines) {
+                        vcBox.className = "rounded-2xl border-2 border-slate-300 bg-slate-100 p-5 space-y-2.5";
+                        vcTitle.innerHTML = `<i class="fa-solid fa-lock text-slate-700 text-lg"></i><span>此批次派車單（共 ${batchObj.items.length} 團）已完成確認並鎖定</span>`;
+                        vcLines.innerHTML = `
+                            <div><strong>確認車行與規格：</strong><span class="font-black text-emerald-800">${escapeHtml(batchObj.displayText || batchObj.companyName || "-")}</span></div>
+                            <div><strong>每日行程：</strong>${escapeHtml(batchObj.dailySchedule || "依操作書安排")}</div>
+                            <div><strong>負責團控：</strong>${escapeHtml(batchObj.controller || "-")}</div>
+                            ${batchObj.note ? `<div><strong>備註說明：</strong>${escapeHtml(batchObj.note)}</div>` : ""}
+                            <div class="pt-1"><strong>包含梯次明細（共 ${batchObj.items.length} 團）：</strong></div>
+                            <div class="bg-white rounded-xl border border-slate-200 p-2.5 text-xs">${itemSummariesHtml}</div>
+                            <div class="pt-1 text-slate-600 font-bold">🔒 此連結為單次有效，系統已鎖定狀態，不會因重複點擊而異動；如需調整請直接聯繫負責團控。</div>
+                        `;
+                    }
+                    return;
+                }
+
+                const expectedPin = resolveExpectedVehiclePin(docData, { companyName: batchObj.companyName, verifyCode: batchObj.verifyCode }, batchObj.companyName, "");
+                if (expectedPin) {
+                    pendingVehicleConfirmCtx = {
+                        isBatch: true,
+                        batchId,
+                        expectedPin
+                    };
+                    if (vcBox && vcTitle && vcLines) {
+                        vcBox.className = "rounded-2xl border border-amber-300 bg-white p-5 space-y-2.5";
+                        vcTitle.innerHTML = `<i class="fa-solid fa-bus text-amber-600 text-lg"></i><span>批次派車需求明細（共 ${batchObj.items.length} 團・待驗證一次全確認）</span>`;
+                        vcLines.innerHTML = `
+                            <div><strong>徵詢車輛：</strong><span class="font-black text-amber-950">${escapeHtml(batchObj.displayText || batchObj.companyName || "-")}</span></div>
+                            <div><strong>每日行程：</strong>${escapeHtml(batchObj.dailySchedule || "依操作書安排")}</div>
+                            <div><strong>負責團控：</strong>${escapeHtml(batchObj.controller || "-")}</div>
+                            ${batchObj.note ? `<div><strong>備註說明：</strong>${escapeHtml(batchObj.note)}</div>` : ""}
+                            <div class="pt-1"><strong>本次批次派車包含以下 ${batchObj.items.length} 團（驗證通過後將一次全部確認）：</strong></div>
+                            <div class="bg-amber-50/50 rounded-xl border border-amber-200 p-2.5 text-xs">${itemSummariesHtml}</div>
+                        `;
+                    }
+                    vcForm?.classList.remove("hidden");
+                    setTimeout(() => document.getElementById("vcInputCode")?.focus(), 80);
+                }
+            } catch (err) {
+                console.error("Batch vehicle confirm load error:", err);
+                if (vcBox && vcTitle && vcLines) {
+                    vcBox.className = "rounded-2xl border border-rose-300 bg-rose-50 p-5 space-y-2";
+                    vcTitle.innerHTML = `<i class="fa-solid fa-circle-xmark text-rose-600"></i><span>讀取批次派車單時發生網路異常</span>`;
+                    vcLines.innerHTML = `<div>請稍後重新整理此頁面，或直接聯繫負責團控確認。</div>`;
+                }
+            }
+        }
+
         async function processVehicleDirectConfirmIfPresent() {
             if (hasProcessedVehicleDirectConfirm) return;
             const params = new URLSearchParams(window.location.search);
+            const batchId = (params.get("acceptBatchVehicle") || "").trim();
             const acceptCode = (params.get("acceptVehicle") || "").trim().toUpperCase();
-            if (!acceptCode || !isCloudConnected || !dispatchDocRef) return;
+            if ((!acceptCode && !batchId) || !isCloudConnected || !dispatchDocRef) return;
+
+            hasProcessedVehicleDirectConfirm = true;
+            document.getElementById("authGateOverlay")?.classList.add("hidden");
+            document.querySelector("header")?.classList.add("hidden");
+            document.querySelector("main")?.classList.add("hidden");
+            const vcView = document.getElementById("vehicleConfirmStandaloneView");
+            const vcTitle = document.getElementById("vcStatusTitle");
+            const vcLines = document.getElementById("vcDetailLines");
+            const vcBox = document.getElementById("vcStatusBox");
+            const vcForm = document.getElementById("vcVerifyForm");
+            if (vcView) vcView.classList.remove("hidden");
+
+            if (batchId) {
+                await processBatchVehicleDirectConfirm(batchId, vcView, vcTitle, vcLines, vcBox, vcForm);
+                return;
+            }
 
             hasProcessedVehicleDirectConfirm = true;
             document.getElementById("authGateOverlay")?.classList.add("hidden");
@@ -2712,6 +2988,91 @@ https://www.horaz.com/dm/`;
                 if (!snap.exists()) return;
                 const docData = snap.data() || {};
                 const groups = Array.isArray(docData.groups) ? [...docData.groups] : [];
+
+                if (pendingVehicleConfirmCtx.isBatch) {
+                    const batchMap = (docData.vehicleBatchInquiries && typeof docData.vehicleBatchInquiries === "object")
+                        ? { ...docData.vehicleBatchInquiries }
+                        : {};
+                    const batchObj = batchMap[pendingVehicleConfirmCtx.batchId];
+                    const vcBox = document.getElementById("vcStatusBox");
+                    const vcTitle = document.getElementById("vcStatusTitle");
+                    const vcLines = document.getElementById("vcDetailLines");
+                    const vcForm = document.getElementById("vcVerifyForm");
+
+                    if (!batchObj || !Array.isArray(batchObj.items)) {
+                        vcForm?.classList.add("hidden");
+                        return;
+                    }
+
+                    const nowStr = formatNowStr();
+                    const finalVehicleText = batchObj.displayText || batchObj.companyName || "已確認車行";
+                    const confirmedListHtml = [];
+
+                    batchObj.items.forEach((it, idx) => {
+                        const targetCode = String(it.groupCode || "").trim().toUpperCase();
+                        const slotIdx = Math.max(0, Number(it.slotIdx) || 0);
+                        const gIdx = groups.findIndex(g => String(g.groupCode || "").trim().toUpperCase() === targetCode);
+                        if (gIdx < 0) return;
+
+                        const grp = { ...groups[gIdx] };
+                        const vConfArr = Array.isArray(grp.vehicles) ? [...grp.vehicles] : [];
+                        const vInqArr = Array.isArray(grp.vehicleInquiries) ? [...grp.vehicleInquiries] : [];
+                        while (vConfArr.length <= slotIdx) vConfArr.push("");
+
+                        if (!String(vConfArr[slotIdx] || "").trim()) {
+                            vConfArr[slotIdx] = finalVehicleText;
+                            if (vInqArr[slotIdx]) {
+                                vInqArr[slotIdx] = {
+                                    ...vInqArr[slotIdx],
+                                    confirmedLocked: true,
+                                    confirmedAt: nowStr
+                                };
+                            }
+                            const logs = Array.isArray(grp.memoLogs) ? [...grp.memoLogs] : [];
+                            logs.push({
+                                id: "LOG_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 5),
+                                category: "車輛調度",
+                                content: `✅ 車行【${finalVehicleText}】透過批次派車連結完成驗證並確認派車（第 ${slotIdx + 1} 車）`,
+                                operator: `${finalVehicleText}（批次線上確認）`,
+                                createdAt: nowStr
+                            });
+                            grp.vehicles = vConfArr;
+                            grp.vehicleInquiries = vInqArr;
+                            grp.memoLogs = logs;
+                            groups[gIdx] = grp;
+                        }
+
+                        const dRange = buildGroupDateRangeText(grp) || grp.departureDate || "-";
+                        confirmedListHtml.push(`<div class="py-1 border-b border-emerald-100 last:border-b-0">✅ <span class="font-mono font-bold">${escapeHtml(dRange)}</span>｜<span class="font-mono">${escapeHtml(grp.groupCode)}</span>｜${escapeHtml(grp.tourName)}（第 ${slotIdx + 1} 車）</div>`);
+                    });
+
+                    batchMap[pendingVehicleConfirmCtx.batchId] = {
+                        ...batchObj,
+                        confirmedLocked: true,
+                        confirmedAt: nowStr
+                    };
+
+                    await setDoc(dispatchDocRef, {
+                        ...docData,
+                        groups,
+                        vehicleBatchInquiries: batchMap,
+                        updatedAt: new Date().toISOString()
+                    });
+
+                    vcForm?.classList.add("hidden");
+                    if (vcBox && vcTitle && vcLines) {
+                        vcBox.className = "rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 space-y-2.5";
+                        vcTitle.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i><span>驗證通過！已一次完成全部 ${batchObj.items.length} 團派車確認</span>`;
+                        vcLines.innerHTML = `
+                            <div><strong>確認車輛與規格：</strong><span class="font-black text-emerald-900">${escapeHtml(finalVehicleText)}</span></div>
+                            <div><strong>每日行程：</strong>${escapeHtml(batchObj.dailySchedule || "依操作書安排")}</div>
+                            <div class="bg-white rounded-xl border border-emerald-200 p-2.5 text-xs space-y-0.5">${confirmedListHtml.join("")}</div>
+                            <div class="pt-1 text-emerald-800 font-bold">✓ 已即時回寫至產品部調度後台並單次鎖定完成。</div>
+                        `;
+                    }
+                    return;
+                }
+
                 const gIdx = groups.findIndex(g => String(g.groupCode || "").trim().toUpperCase() === pendingVehicleConfirmCtx.acceptCode);
                 if (gIdx < 0) return;
 
@@ -2976,6 +3337,7 @@ await buildCoreUsers();
                             leaderMaster: Array.isArray(d.leaderMaster) ? d.leaderMaster : [],
                             leaderUnavailableDates: (d.leaderUnavailableDates && typeof d.leaderUnavailableDates === 'object') ? d.leaderUnavailableDates : {},
                             leaderForeignTourDates: (d.leaderForeignTourDates && typeof d.leaderForeignTourDates === 'object') ? d.leaderForeignTourDates : {},
+                            vehicleBatchInquiries: (d.vehicleBatchInquiries && typeof d.vehicleBatchInquiries === 'object') ? d.vehicleBatchInquiries : {},
                             lineInquiryTemplate: d.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             surveyTemplate: d.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             mondaySlackReportTemplate: d.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
@@ -6452,6 +6814,312 @@ await buildCoreUsers();
             if (pin) params.set("vcode", pin);
             return `${baseUrl}?${params.toString()}`;
         }
+
+        let bvdSelectedGroupCodes = new Set();
+
+        window.openBatchVehicleDispatchModal = function() {
+            if (isOpUser()) {
+                showToast("🔒 OP 為唯讀檢視權限，無法執行批次派車！");
+                return;
+            }
+            bvdSelectedGroupCodes.clear();
+            const monthInp = document.getElementById("bvdFilterMonth");
+            if (monthInp && !monthInp.value) {
+                monthInp.value = formatTodayYmd().slice(0, 7);
+            }
+            const ctrlSel = document.getElementById("bvdFilterController");
+            if (ctrlSel) {
+                ctrlSel.innerHTML = `<option value="ALL">全部團控</option>` +
+                    activeControllersList.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+            }
+            const compSel = document.getElementById("bvdCompanySelect");
+            if (compSel) {
+                const vList = dispatchState.vehicleMaster || [];
+                compSel.innerHTML = `<option value="">-- 請選擇車行 --</option>` +
+                    vList.map(vm => `<option value="${escapeHtml(vm.companyName)}">🚌 ${escapeHtml(vm.companyName)}</option>`).join("");
+            }
+            if (document.getElementById("bvdFilterKeyword")) document.getElementById("bvdFilterKeyword").value = "";
+            if (document.getElementById("bvdDisplayTextInput")) document.getElementById("bvdDisplayTextInput").value = "";
+            if (document.getElementById("bvdScheduleInput")) document.getElementById("bvdScheduleInput").value = "";
+            if (document.getElementById("bvdNoteInput")) document.getElementById("bvdNoteInput").value = "";
+
+            renderBatchVehicleGroupCandidates();
+            document.getElementById("batchVehicleDispatchModal").classList.remove("hidden");
+        };
+
+        window.closeBatchVehicleDispatchModal = function() {
+            document.getElementById("batchVehicleDispatchModal").classList.add("hidden");
+        };
+
+        window.onBatchVehiclePresetChange = function() {
+            const company = document.getElementById("bvdCompanySelect")?.value || "";
+            const year = document.getElementById("bvdYearSelect")?.value || "十年內";
+            const seat = document.getElementById("bvdSeatSelect")?.value || "三排椅";
+            const inp = document.getElementById("bvdDisplayTextInput");
+            if (!inp) return;
+            if (company) {
+                inp.value = `${company}（${year}・${seat}）`;
+            }
+        };
+
+        function getFilteredBatchVehicleCandidates() {
+            const monthVal = (document.getElementById("bvdFilterMonth")?.value || "").trim();
+            const ctrlVal = document.getElementById("bvdFilterController")?.value || "ALL";
+            const catVal = document.getElementById("bvdFilterCategory")?.value || "ALL";
+            const kwVal = (document.getElementById("bvdFilterKeyword")?.value || "").trim().toLowerCase();
+
+            return (dispatchState.groups || []).filter(g => {
+                if (!g || g.isCancelled) return false;
+                const f = evaluateGroupFormation(g);
+                if (monthVal && !String(g.departureDate || "").startsWith(monthVal)) return false;
+                if (ctrlVal !== "ALL" && f.controller !== ctrlVal) return false;
+                if (catVal !== "ALL" && resolveThemeCategoryForGroup(g) !== catVal) return false;
+                if (kwVal) {
+                    const hay = `${g.groupCode || ""} ${g.tourName || ""} ${g.tourType || ""} ${g.staffNote || ""}`.toLowerCase();
+                    if (!hay.includes(kwVal)) return false;
+                }
+                return true;
+            });
+        }
+
+        function updateBatchVehicleSelectedBadge() {
+            const badge = document.getElementById("bvdSelectedCountBadge");
+            if (badge) badge.textContent = `已勾選 ${bvdSelectedGroupCodes.size} 團`;
+        }
+
+        window.toggleBatchVehicleGroupItem = function(groupCode, checked) {
+            const code = String(groupCode || "").trim().toUpperCase();
+            if (!code) return;
+            if (checked) bvdSelectedGroupCodes.add(code);
+            else bvdSelectedGroupCodes.delete(code);
+            updateBatchVehicleSelectedBadge();
+        };
+
+        window.toggleSelectAllBatchVehicleGroups = function(selectAll) {
+            const candidates = getFilteredBatchVehicleCandidates();
+            if (selectAll) {
+                candidates.forEach(g => bvdSelectedGroupCodes.add(String(g.groupCode || "").trim().toUpperCase()));
+            } else {
+                candidates.forEach(g => bvdSelectedGroupCodes.delete(String(g.groupCode || "").trim().toUpperCase()));
+            }
+            renderBatchVehicleGroupCandidates();
+        };
+
+        window.renderBatchVehicleGroupCandidates = function() {
+            const box = document.getElementById("bvdCandidateListBox");
+            if (!box) return;
+            const list = getFilteredBatchVehicleCandidates();
+            updateBatchVehicleSelectedBadge();
+
+            if (list.length === 0) {
+                box.innerHTML = `<div class="py-8 text-center text-slate-400">目前篩選條件下沒有符合的進行中團體，請調整月份、團控或關鍵字。</div>`;
+                return;
+            }
+
+            box.innerHTML = list.map(g => {
+                const code = String(g.groupCode || "").trim().toUpperCase();
+                const f = evaluateGroupFormation(g);
+                const checked = bvdSelectedGroupCodes.has(code);
+                const vArr = Array.isArray(g.vehicles) ? g.vehicles : [];
+                const vInqArr = Array.isArray(g.vehicleInquiries) ? g.vehicleInquiries : [];
+                const vStatus = vArr[0]
+                    ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">🚌 已派：${escapeHtml(vArr[0])}</span>`
+                    : vInqArr[0]?.companyName
+                        ? `<span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 font-bold text-[10px]">⏳ 徵詢：${escapeHtml(vInqArr[0].companyName)}</span>`
+                        : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px]">待派車</span>`;
+                const formTag = f.isFormed
+                    ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">成團</span>`
+                    : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">${escapeHtml(f.reasonLabel)}</span>`;
+
+                return `
+                <label class="flex items-center justify-between gap-2 px-3 py-2 hover:bg-orange-50/50 cursor-pointer transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <input type="checkbox" ${checked ? "checked" : ""}
+                               onchange="toggleBatchVehicleGroupItem('${escapeHtml(code)}', this.checked)"
+                               class="rounded text-orange-600 focus:ring-orange-500 shrink-0">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-mono font-black text-slate-900">${escapeHtml(g.departureDate || "-")}</span>
+                                <span class="font-mono font-bold text-indigo-900">${escapeHtml(code)}</span>
+                                <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(f.controller)}</span>
+                                ${formTag}
+                            </div>
+                            <div class="font-bold text-slate-800 truncate">${escapeHtml(g.tourName || "")}</div>
+                        </div>
+                    </div>
+                    <div class="shrink-0">${vStatus}</div>
+                </label>`;
+            }).join("");
+        };
+
+        window.submitBatchVehicleDispatch = async function() {
+            if (isOpUser()) return;
+            const selectedCodes = Array.from(bvdSelectedGroupCodes);
+            if (selectedCodes.length === 0) {
+                showToast("⚠️ 請至少勾選一團要派車的團體！");
+                return;
+            }
+            const displayVal = (document.getElementById("bvdDisplayTextInput")?.value || "").trim();
+            if (!displayVal) {
+                showToast("⚠️ 請先選擇車行與車輛規格！");
+                document.getElementById("bvdCompanySelect")?.focus();
+                return;
+            }
+
+            const slotIdx = Math.max(0, parseInt(document.getElementById("bvdSlotIndex")?.value || "0", 10) || 0);
+            const mode = document.querySelector('input[name="bvdDispatchMode"]:checked')?.value || "INQUIRY";
+            const schedVal = (document.getElementById("bvdScheduleInput")?.value || "").trim();
+            const noteText = (document.getElementById("bvdNoteInput")?.value || "").trim();
+            const cleanCompany = displayVal.replace(/[（(].*$/, "").trim() || displayVal;
+            const specMatch = displayVal.match(/[（(]([^）)]+)[）)]/);
+            const vehicleSpec = specMatch ? specMatch[1] : displayVal;
+
+            const matchedVmForPin = (dispatchState.vehicleMaster || []).find(v => String(v?.companyName || "").trim() === cleanCompany);
+            const batchVerifyCode = matchedVmForPin?.verifyCode
+                ? String(matchedVmForPin.verifyCode).trim()
+                : String(Math.floor(1000 + Math.random() * 9000));
+
+            const operatorName = currentUser ? currentUser.name.replace(/（.*）/, "") : "產品部";
+            const nowStr = formatNowStr();
+            const batchId = "VBATCH_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6).toUpperCase();
+
+            const batchItems = [];
+            let skippedLockedCount = 0;
+
+            selectedCodes.sort((a, b) => {
+                const ga = (dispatchState.groups || []).find(g => g.groupCode.toUpperCase() === a);
+                const gb = (dispatchState.groups || []).find(g => g.groupCode.toUpperCase() === b);
+                return String(ga?.departureDate || "").localeCompare(String(gb?.departureDate || ""));
+            });
+
+            selectedCodes.forEach(code => {
+                const group = (dispatchState.groups || []).find(g => String(g.groupCode || "").trim().toUpperCase() === code);
+                if (!group) return;
+
+                if (!Array.isArray(group.vehicles)) group.vehicles = [];
+                if (!Array.isArray(group.vehicleInquiries)) group.vehicleInquiries = [];
+                if (!Array.isArray(group.vehicleSchedules)) group.vehicleSchedules = [];
+                if (!Array.isArray(group.memoLogs)) group.memoLogs = [];
+                while (group.vehicles.length <= slotIdx) group.vehicles.push("");
+                while (group.vehicleInquiries.length <= slotIdx) group.vehicleInquiries.push(null);
+                while (group.vehicleSchedules.length <= slotIdx) group.vehicleSchedules.push("");
+
+                if (String(group.vehicles[slotIdx] || "").trim()) {
+                    skippedLockedCount++;
+                    return;
+                }
+
+                group.vehicleSchedules[slotIdx] = schedVal;
+
+                if (mode === "INQUIRY") {
+                    group.vehicles[slotIdx] = "";
+                    group.vehicleInquiries[slotIdx] = {
+                        companyName: cleanCompany,
+                        displayText: displayVal,
+                        dailySchedule: schedVal,
+                        verifyCode: batchVerifyCode,
+                        batchId,
+                        note: noteText,
+                        inquiredBy: operatorName,
+                        inquiredAt: nowStr
+                    };
+                    group.memoLogs.push({
+                        id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                        category: "車輛調度",
+                        content: `⚡ 批次派車徵詢中（第${slotIdx + 1}車）：${displayVal}${schedVal ? `（行程：${schedVal}）` : ""}${noteText ? `｜${noteText}` : ""}`,
+                        operator: operatorName,
+                        createdAt: nowStr
+                    });
+                } else {
+                    group.vehicles[slotIdx] = displayVal;
+                    group.vehicleInquiries[slotIdx] = null;
+                    group.memoLogs.push({
+                        id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                        category: "車輛調度",
+                        content: `⚡ 批次派車已確認派定（第${slotIdx + 1}車）：${displayVal}${schedVal ? `（行程：${schedVal}）` : ""}${noteText ? `｜${noteText}` : ""}`,
+                        operator: operatorName,
+                        createdAt: nowStr
+                    });
+                }
+
+                batchItems.push({
+                    groupCode: group.groupCode,
+                    departureDate: group.departureDate || "",
+                    dateRange: buildGroupDateRangeText(group) || group.departureDate || "",
+                    tourName: group.tourName || "",
+                    slotIdx
+                });
+            });
+
+            if (batchItems.length === 0) {
+                showToast("⚠️ 所選團體該車次皆已確認派車，未異動任何資料。");
+                return;
+            }
+
+            if (mode === "INQUIRY") {
+                if (!dispatchState.vehicleBatchInquiries || typeof dispatchState.vehicleBatchInquiries !== "object") {
+                    dispatchState.vehicleBatchInquiries = {};
+                }
+                dispatchState.vehicleBatchInquiries[batchId] = {
+                    batchId,
+                    companyName: cleanCompany,
+                    displayText: displayVal,
+                    vehicleSpec,
+                    dailySchedule: schedVal || "依操作書安排",
+                    controller: operatorName,
+                    note: noteText,
+                    verifyCode: batchVerifyCode,
+                    confirmedLocked: false,
+                    createdAt: nowStr,
+                    items: batchItems
+                };
+            }
+
+            closeBatchVehicleDispatchModal();
+            renderAll();
+            persistDispatchState();
+
+            if (mode === "INQUIRY") {
+                const batchUrl = `https://gavin0936042112-jpg.github.io/horaz-tracker/dispatch.html?acceptBatchVehicle=${encodeURIComponent(batchId)}`;
+                const groupLines = batchItems.map((it, idx) =>
+                    `${idx + 1}. ${it.dateRange}｜${it.groupCode}｜${it.tourName}（第 ${it.slotIdx + 1} 車）`
+                ).join("
+");
+                const noteBlock = noteText ? `
+• 備註說明：${noteText}` : "";
+                const batchMsg = `【何時旅遊・批次派車需求徵詢（共 ${batchItems.length} 團）】
+` +
+                    `${cleanCompany}您好！
+` +
+                    `目前有以下 ${batchItems.length} 團同規格行程需要派車協助：
+
+` +
+                    `${groupLines}
+
+` +
+                    `• 車輛規格：${vehicleSpec}
+` +
+                    `• 每日行程：${schedVal || "依操作書安排"}
+` +
+                    `• 負責團控：${operatorName}${noteBlock}
+
+` +
+                    `👉 請直接點擊下方專屬連結即可一次完成全部 ${batchItems.length} 團派車確認：
+` +
+                    `${batchUrl}
+
+` +
+                    `如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認派車」；若不同意派團，請訊息回覆線控。`;
+
+                copyTextToClipboardSafe(batchMsg);
+                const box = document.getElementById("lineCopyPreviewBox");
+                if (box) box.value = batchMsg;
+                document.getElementById("lineCopyResultModal").classList.remove("hidden");
+                showToast(`✅ 已完成 ${batchItems.length} 團批次派車徵詢並產生單一確認連結！${skippedLockedCount > 0 ? `（略過 ${skippedLockedCount} 團已派車）` : ""}`);
+            } else {
+                showToast(`✅ 已批次確認派定 ${batchItems.length} 團車輛！${skippedLockedCount > 0 ? `（略過 ${skippedLockedCount} 團已派車）` : ""}`);
+            }
+        };
 
         window.copyVehicleInquiryLineText = function(groupCode, slotIdx = 0, showModalAfter = true) {
             const group = (dispatchState.groups || []).find(g => g.groupCode === groupCode);
