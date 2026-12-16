@@ -8507,16 +8507,23 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
 
             listEl.innerHTML = targetList.map(n => {
                 const isOverdue = n.type === "OVERDUE_FOLLOWUP";
+                const isVehicleNotif = String(n.type || "").startsWith("VEHICLE") ||
+                    String(n.id || "").startsWith("OVERDUE_V_") ||
+                    String(n.title || "").includes("車行");
                 const myReadRec = (n.readByUsers && currentUser) ? n.readByUsers[currentUser.id] : null;
                 const isReadByMe = isNotificationReadByCurrentUser(n);
                 const cardCls = isReadByMe
                     ? "bg-slate-50 border-slate-200 opacity-80"
                     : isOverdue
-                        ? "bg-rose-50/70 border-rose-300"
-                        : "bg-emerald-50/60 border-emerald-300";
+                        ? (isVehicleNotif ? "bg-amber-50/80 border-rose-400" : "bg-purple-50/80 border-rose-400")
+                        : isVehicleNotif
+                            ? "bg-amber-50/75 border-amber-300"
+                            : "bg-purple-50/75 border-purple-300";
                 const badgeHtml = isOverdue
                     ? `<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">⏰ 滿4天未回覆追蹤</span>`
-                    : `<span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">✅ 對方已點連結確認</span>`;
+                    : isVehicleNotif
+                        ? `<span class="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-black">🚌 車行已點連結確認</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-purple-600 text-white text-[10px] font-black">🚩 領隊已點連結確認</span>`;
                 const ctrlTag = n.targetController
                     ? `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-bold">負責團控：${escapeHtml(n.targetController)}</span>`
                     : "";
