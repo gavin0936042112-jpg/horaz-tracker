@@ -181,6 +181,12 @@
                     <span>業務銷售行事曆</span>
                 </a>
 
+                <button type="button" id="dispatchNotifNavBtn" onclick="openDispatchNotifModal()"
+                        class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 transition shadow-xs">
+                    <span>🔔 確認與追蹤通知</span>
+                    <span id="dispatchNotifUnreadBadge" class="px-1.5 py-0.2 rounded-full bg-slate-950 text-amber-300 text-[10px] font-black">0</span>
+                </button>
+
                 <button type="button" id="pendingSurveyNavBtn" onclick="openPendingSurveyModal()"
                         class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white transition shadow-xs">
                     <span>📋 待發意調</span>
@@ -260,6 +266,20 @@
                 </div>
                 <button type="button" onclick="openPendingSurveyModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow-2xs transition">
                     立即處理待發意調
+                </button>
+            </div>
+
+            <!-- 🔔 派車／領隊確認回覆 & 超過4天未回覆追蹤提醒橫幅（未打勾已讀前持續保留） -->
+            <div id="dispatchNotifReminderBanner" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shrink-0">🔔</span>
+                    <div>
+                        <div class="font-black text-amber-950" id="dispatchNotifBannerTitle">您有 0 則待檢視通知（含確認回覆與超過 4 天未回覆追蹤）</div>
+                        <div class="text-[11px] text-amber-800" id="dispatchNotifBannerSub">請開啟通知訊息中心逐筆確認並打勾「已讀」，未打勾前將持續保留提醒</div>
+                    </div>
+                </div>
+                <button type="button" onclick="openDispatchNotifModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-black shadow-2xs transition">
+                    開啟訊息中心打勾已讀
                 </button>
             </div>
 
@@ -2139,6 +2159,7 @@ https://www.horaz.com/dm/`;
             leaderUnavailableDates: {},
             leaderForeignTourDates: {},
             vehicleBatchInquiries: {},
+            dispatchNotifications: [],
             lineInquiryTemplate: DEFAULT_LINE_INQUIRY_TEMPLATE,
             vehicleInquiryTemplate: DEFAULT_VEHICLE_INQUIRY_TEMPLATE,
             surveyTemplate: DEFAULT_SURVEY_TEMPLATE,
@@ -2324,6 +2345,11 @@ https://www.horaz.com/dm/`;
                     if (isManagerUser()) resetBtn.classList.remove("hidden");
                     else resetBtn.classList.add("hidden");
                 }
+                const notifNavBtn = document.getElementById("dispatchNotifNavBtn");
+                if (notifNavBtn) {
+                    if (!isOpUser()) notifNavBtn.classList.remove("hidden");
+                    else notifNavBtn.classList.add("hidden");
+                }
                 if (surveyBtn) {
                     if (isManagerUser()) surveyBtn.classList.remove("hidden");
                     else surveyBtn.classList.add("hidden");
@@ -2349,6 +2375,8 @@ https://www.horaz.com/dm/`;
                 gate?.classList.remove("hidden");
                 if (label) label.textContent = "未登入";
                 resetBtn?.classList.add("hidden");
+                document.getElementById("dispatchNotifNavBtn")?.classList.add("hidden");
+                document.getElementById("dispatchNotifReminderBanner")?.classList.add("hidden");
                 document.getElementById("pendingSurveyNavBtn")?.classList.add("hidden");
                 document.getElementById("pendingSurveyReminderBanner")?.classList.add("hidden");
                 backBtn?.classList.remove("hidden");
@@ -2640,6 +2668,7 @@ https://www.horaz.com/dm/`;
                             leaderUnavailableDates: (parsed.leaderUnavailableDates && typeof parsed.leaderUnavailableDates === 'object') ? parsed.leaderUnavailableDates : {},
                             leaderForeignTourDates: (parsed.leaderForeignTourDates && typeof parsed.leaderForeignTourDates === 'object') ? parsed.leaderForeignTourDates : {},
                             vehicleBatchInquiries: (parsed.vehicleBatchInquiries && typeof parsed.vehicleBatchInquiries === 'object') ? parsed.vehicleBatchInquiries : {},
+                            dispatchNotifications: Array.isArray(parsed.dispatchNotifications) ? parsed.dispatchNotifications : [],
                             lineInquiryTemplate: parsed.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             surveyTemplate: parsed.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             mondaySlackReportTemplate: parsed.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
@@ -2735,9 +2764,24 @@ https://www.horaz.com/dm/`;
             targetGroup.memoLogs = logs;
             groups[gIdx] = targetGroup;
 
+            const existingNotifs = Array.isArray(docData.dispatchNotifications) ? [...docData.dispatchNotifications] : [];
+            const notifId = `VCONF_${targetGroup.groupCode}_${slotIdx}_${Date.now()}`;
+            const gCtrlName = resolveControllerByTourTypeAndGantt(targetGroup);
+            existingNotifs.unshift({
+                id: notifId,
+                type: "VEHICLE_CONFIRMED",
+                title: `🚌 車行已確認接車｜${finalVehicleText}`,
+                detail: `${targetGroup.departureDate || "-"}｜${targetGroup.groupCode}｜${targetGroup.tourName || "-"}（第 ${slotIdx + 1} 車）`,
+                groupCode: targetGroup.groupCode,
+                targetController: gCtrlName,
+                createdAt: nowStr,
+                readByUsers: {}
+            });
+
             await setDoc(dispatchDocRef, {
                 ...docData,
                 groups,
+                dispatchNotifications: existingNotifs,
                 updatedAt: new Date().toISOString()
             });
 
@@ -3041,10 +3085,28 @@ https://www.horaz.com/dm/`;
                         confirmedAt: nowStr
                     };
 
+                    const existingNotifs = Array.isArray(docData.dispatchNotifications) ? [...docData.dispatchNotifications] : [];
+                    const batchSummaryDates = batchObj.items.map(it => `${it.departureDate || "-"} ${it.groupCode}`).join("、");
+                    const batchControllers = Array.from(new Set(batchObj.items.map(it => {
+                        const matchedG = groups.find(g => String(g.groupCode || "").trim().toUpperCase() === String(it.groupCode || "").trim().toUpperCase());
+                        return matchedG ? resolveControllerByTourTypeAndGantt(matchedG) : "";
+                    }).filter(Boolean)));
+                    existingNotifs.unshift({
+                        id: `VBATCHCONF_${pendingVehicleConfirmCtx.batchId}_${Date.now()}`,
+                        type: "VEHICLE_BATCH_CONFIRMED",
+                        title: `🚌 車行已完成批次派車確認（共 ${batchObj.items.length} 團）｜${finalVehicleText}`,
+                        detail: `包含梯次：${batchSummaryDates}`,
+                        groupCode: batchObj.items[0]?.groupCode || "",
+                        targetControllers: batchControllers,
+                        createdAt: nowStr,
+                        readByUsers: {}
+                    });
+
                     await setDoc(dispatchDocRef, {
                         ...docData,
                         groups,
                         vehicleBatchInquiries: batchMap,
+                        dispatchNotifications: existingNotifs,
                         updatedAt: new Date().toISOString()
                     });
 
@@ -3338,6 +3400,7 @@ await buildCoreUsers();
                             leaderUnavailableDates: (d.leaderUnavailableDates && typeof d.leaderUnavailableDates === 'object') ? d.leaderUnavailableDates : {},
                             leaderForeignTourDates: (d.leaderForeignTourDates && typeof d.leaderForeignTourDates === 'object') ? d.leaderForeignTourDates : {},
                             vehicleBatchInquiries: (d.vehicleBatchInquiries && typeof d.vehicleBatchInquiries === 'object') ? d.vehicleBatchInquiries : {},
+                            dispatchNotifications: Array.isArray(d.dispatchNotifications) ? d.dispatchNotifications : [],
                             lineInquiryTemplate: d.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE,
                             surveyTemplate: d.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             mondaySlackReportTemplate: d.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
@@ -8129,6 +8192,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     : "尚未匯入報表";
             }
 
+            renderDispatchNotificationsReminder();
             renderPendingSurveyReminder();
             if (activeTab === "CONTROL_BOARD") renderControlBoard();
             else if (activeTab === "PRODUCT_DATA") renderProductDataPage();
@@ -8197,6 +8261,326 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             persistDispatchState();
         };
 
+
+        // ==========================================
+        // 🔔 網頁通知訊息中心（確認回覆通知 ＋ 發出超過 4 天未回覆追蹤通知，需打勾已讀才消除）
+        // ==========================================
+        function parseFlexibleDateTimeMs(rawStr) {
+            const s = String(rawStr || "").trim();
+            if (!s) return null;
+            const m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?/);
+            if (!m) return null;
+            return new Date(
+                Number(m[1]),
+                Number(m[2]) - 1,
+                Number(m[3]),
+                m[4] ? Number(m[4]) : 0,
+                m[5] ? Number(m[5]) : 0
+            ).getTime();
+        }
+
+        function isNotificationVisibleToCurrentUser(notif) {
+            if (!currentUser || isOpUser()) return false;
+            if (isManagerUser()) return true;
+            const myCleanName = String(currentUser.name || "").replace(/[\s\u3000]/g, "");
+            if (!myCleanName) return false;
+
+            const multiCtrls = Array.isArray(notif.targetControllers) ? notif.targetControllers : [];
+            if (multiCtrls.length > 0) {
+                return multiCtrls.some(c => String(c || "").replace(/[\s\u3000]/g, "") === myCleanName);
+            }
+            if (notif.targetController) {
+                return String(notif.targetController).replace(/[\s\u3000]/g, "") === myCleanName;
+            }
+            const gCode = String(notif.groupCode || "").trim().toUpperCase();
+            if (gCode) {
+                const grp = (dispatchState.groups || []).find(g => String(g.groupCode || "").trim().toUpperCase() === gCode);
+                if (grp) {
+                    const resolvedCtrl = resolveControllerByTourTypeAndGantt(grp);
+                    return String(resolvedCtrl || "").replace(/[\s\u3000]/g, "") === myCleanName;
+                }
+            }
+            return true;
+        }
+
+        function isNotificationReadByCurrentUser(notif) {
+            if (!currentUser) return false;
+            const uid = currentUser.id;
+            if (notif.readByUsers && typeof notif.readByUsers === "object") {
+                return Boolean(notif.readByUsers[uid]);
+            }
+            // 相容舊資料：僅當為主管且舊資料已標記 readDone 時才視為已讀，否則讓每位使用者重新確認
+            return Boolean(notif.readDone && isManagerUser());
+        }
+
+        function getAllActiveDispatchNotifications() {
+            const nowMs = Date.now();
+            const fourDaysMs = 4 * 24 * 60 * 60 * 1000;
+            const storedList = Array.isArray(dispatchState.dispatchNotifications) ? [...dispatchState.dispatchNotifications] : [];
+            const storedMap = new Map(storedList.map(n => [n.id, n]));
+            let mutated = false;
+
+            (dispatchState.groups || []).forEach(g => {
+                if (!g || g.isCancelled) return;
+                const ctrlName = resolveControllerByTourTypeAndGantt(g);
+                const logs = Array.isArray(g.memoLogs) ? g.memoLogs : [];
+                logs.forEach(l => {
+                    const content = String(l.content || "");
+                    if ((l.category === "領隊調度" && content.includes("同意接團")) ||
+                        (l.category === "車輛調度" && content.includes("確認派車"))) {
+                        const autoId = `AUTO_LOG_${g.groupCode}_${l.id || (l.createdAt + "_" + content.slice(0, 12))}`;
+                        if (!storedMap.has(autoId)) {
+                            const isLeader = l.category === "領隊調度";
+                            const item = {
+                                id: autoId,
+                                type: isLeader ? "LEADER_CONFIRMED" : "VEHICLE_CONFIRMED",
+                                title: isLeader ? `🚩 領隊已確認同意接團｜${g.groupCode}` : `🚌 車行已確認接車｜${g.groupCode}`,
+                                detail: `${g.departureDate || "-"}｜${g.tourName || "-"}｜${content}`,
+                                groupCode: g.groupCode,
+                                targetController: ctrlName,
+                                createdAt: l.createdAt || formatNowStr(),
+                                readByUsers: {}
+                            };
+                            storedList.unshift(item);
+                            storedMap.set(autoId, item);
+                            mutated = true;
+                        }
+                    }
+                });
+
+                if (!isGroupExpired(g)) {
+                    const vInqArr = Array.isArray(g.vehicleInquiries) ? g.vehicleInquiries : [];
+                    const vConfArr = Array.isArray(g.vehicles) ? g.vehicles : [];
+                    vInqArr.forEach((vInq, idx) => {
+                        if (!vInq || !(vInq.companyName || vInq.displayText)) return;
+                        if (String(vConfArr[idx] || "").trim()) return;
+                        const sentMs = parseFlexibleDateTimeMs(vInq.inquiredAt);
+                        if (sentMs && (nowMs - sentMs) >= fourDaysMs) {
+                            const daysPassed = Math.floor((nowMs - sentMs) / (24 * 60 * 60 * 1000));
+                            const overId = `OVERDUE_V_${g.groupCode}_${idx}_${String(vInq.inquiredAt || "").replace(/\W+/g, "")}`;
+                            if (!storedMap.has(overId)) {
+                                const item = {
+                                    id: overId,
+                                    type: "OVERDUE_FOLLOWUP",
+                                    title: `⏰ 車行派車連結已發出 ${daysPassed} 天未回覆（請追蹤）`,
+                                    detail: `${g.departureDate || "-"}｜${g.groupCode}｜${g.tourName || "-"}（第 ${idx + 1} 車：${vInq.displayText || vInq.companyName}｜發出時間：${vInq.inquiredAt}）`,
+                                    groupCode: g.groupCode,
+                                    targetController: ctrlName,
+                                    createdAt: formatNowStr(),
+                                    readByUsers: {}
+                                };
+                                storedList.unshift(item);
+                                storedMap.set(overId, item);
+                                mutated = true;
+                            }
+                        }
+                    });
+
+                    const lInqArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries : [];
+                    const lConfArr = Array.isArray(g.leaders) ? g.leaders : [];
+                    lInqArr.forEach((lInq, idx) => {
+                        if (!lInq || !(lInq.leaderName || lInq.displayText)) return;
+                        if (String(lConfArr[idx] || "").trim()) return;
+                        const sentMs = parseFlexibleDateTimeMs(lInq.inquiredAt);
+                        if (sentMs && (nowMs - sentMs) >= fourDaysMs) {
+                            const daysPassed = Math.floor((nowMs - sentMs) / (24 * 60 * 60 * 1000));
+                            const overId = `OVERDUE_L_${g.groupCode}_${idx}_${String(lInq.inquiredAt || "").replace(/\W+/g, "")}`;
+                            if (!storedMap.has(overId)) {
+                                const item = {
+                                    id: overId,
+                                    type: "OVERDUE_FOLLOWUP",
+                                    title: `⏰ 領隊派團連結已發出 ${daysPassed} 天未回覆（請追蹤）`,
+                                    detail: `${g.departureDate || "-"}｜${g.groupCode}｜${g.tourName || "-"}（第 ${idx + 1} 位：${lInq.leaderName || lInq.displayText}｜發出時間：${lInq.inquiredAt}）`,
+                                    groupCode: g.groupCode,
+                                    targetController: ctrlName,
+                                    createdAt: formatNowStr(),
+                                    readByUsers: {}
+                                };
+                                storedList.unshift(item);
+                                storedMap.set(overId, item);
+                                mutated = true;
+                            }
+                        }
+                    });
+                }
+            });
+
+            if (mutated) {
+                dispatchState.dispatchNotifications = storedList.slice(0, 200);
+                saveLocalCache();
+                if (isCloudConnected && dispatchDocRef && !isOpUser()) {
+                    persistDispatchState();
+                }
+            }
+
+            return (dispatchState.dispatchNotifications || []).filter(isNotificationVisibleToCurrentUser);
+        }
+
+        function renderDispatchNotificationsReminder() {
+            const navBtn = document.getElementById("dispatchNotifNavBtn");
+            const badge = document.getElementById("dispatchNotifUnreadBadge");
+            const banner = document.getElementById("dispatchNotifReminderBanner");
+            const bannerTitle = document.getElementById("dispatchNotifBannerTitle");
+            const bannerSub = document.getElementById("dispatchNotifBannerSub");
+            if (!navBtn || !badge || !banner) return;
+
+            if (!currentUser || isOpUser()) {
+                navBtn.classList.add("hidden");
+                banner.classList.add("hidden");
+                return;
+            }
+
+            navBtn.classList.remove("hidden");
+            const myNotifs = getAllActiveDispatchNotifications();
+            const unreadList = myNotifs.filter(n => !isNotificationReadByCurrentUser(n));
+            badge.textContent = String(unreadList.length);
+
+            const shortUserName = currentUser.name.replace(/（.*）/, "");
+            if (unreadList.length > 0) {
+                const confirmedCnt = unreadList.filter(n => n.type !== "OVERDUE_FOLLOWUP").length;
+                const overdueCnt = unreadList.filter(n => n.type === "OVERDUE_FOLLOWUP").length;
+                const parts = [];
+                if (confirmedCnt > 0) parts.push(`${confirmedCnt} 則已點連結確認回覆`);
+                if (overdueCnt > 0) parts.push(`${overdueCnt} 則發出滿 4 天未回覆待追蹤`);
+                if (bannerTitle) bannerTitle.textContent = `🔔 【${shortUserName}】您個人有 ${unreadList.length} 則未讀通知（${parts.join("、")}）`;
+                if (bannerSub) bannerSub.textContent = `最新一則：${unreadList[0].title} — ${unreadList[0].detail}`;
+                banner.classList.remove("hidden");
+            } else {
+                banner.classList.add("hidden");
+            }
+        }
+
+        let currentNotifModalTab = "UNREAD";
+
+        window.openDispatchNotifModal = function(tab = "UNREAD") {
+            if (!currentUser || isOpUser()) return;
+            currentNotifModalTab = tab;
+            renderDispatchNotifModalList();
+            document.getElementById("dispatchNotifModal")?.classList.remove("hidden");
+        };
+
+        window.closeDispatchNotifModal = function() {
+            document.getElementById("dispatchNotifModal")?.classList.add("hidden");
+        };
+
+        window.switchDispatchNotifModalTab = function(tab) {
+            currentNotifModalTab = tab;
+            renderDispatchNotifModalList();
+        };
+
+        function renderDispatchNotifModalList() {
+            const listEl = document.getElementById("dispatchNotifModalList");
+            const tabUnreadBtn = document.getElementById("dnTabUnreadBtn");
+            const tabReadBtn = document.getElementById("dnTabReadBtn");
+            const scopeHintEl = document.getElementById("dnUserScopeHint");
+            if (!listEl) return;
+
+            const myNotifs = getAllActiveDispatchNotifications();
+            const unreadList = myNotifs.filter(n => !isNotificationReadByCurrentUser(n));
+            const readList = myNotifs.filter(n => isNotificationReadByCurrentUser(n));
+            const shortUserName = currentUser ? currentUser.name.replace(/（.*）/, "") : "";
+
+            if (scopeHintEl) {
+                scopeHintEl.textContent = isManagerUser()
+                    ? `目前檢視：【${shortUserName}（全體總覽）】・個人獨立打勾，不受團控操作影響`
+                    : `目前檢視：【${shortUserName}（負責團體）】・個人獨立打勾`;
+            }
+
+            if (tabUnreadBtn) {
+                tabUnreadBtn.textContent = `我的待確認／未讀 (${unreadList.length})`;
+                tabUnreadBtn.className = currentNotifModalTab === "UNREAD"
+                    ? "px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs"
+                    : "px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200";
+            }
+            if (tabReadBtn) {
+                tabReadBtn.textContent = `我已打勾已讀 (${readList.length})`;
+                tabReadBtn.className = currentNotifModalTab === "READ"
+                    ? "px-3 py-1.5 rounded-xl bg-slate-900 text-white font-black text-xs"
+                    : "px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200";
+            }
+
+            const targetList = currentNotifModalTab === "UNREAD" ? unreadList : readList;
+            if (targetList.length === 0) {
+                listEl.innerHTML = `<div class="py-12 text-center text-slate-400">${currentNotifModalTab === "UNREAD" ? "目前沒有您的未讀通知，全部都已打勾確認！" : "尚無您個人已打勾已讀的歷史通知。"}</div>`;
+                return;
+            }
+
+            listEl.innerHTML = targetList.map(n => {
+                const isOverdue = n.type === "OVERDUE_FOLLOWUP";
+                const myReadRec = (n.readByUsers && currentUser) ? n.readByUsers[currentUser.id] : null;
+                const isReadByMe = isNotificationReadByCurrentUser(n);
+                const cardCls = isReadByMe
+                    ? "bg-slate-50 border-slate-200 opacity-80"
+                    : isOverdue
+                        ? "bg-rose-50/70 border-rose-300"
+                        : "bg-emerald-50/60 border-emerald-300";
+                const badgeHtml = isOverdue
+                    ? `<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">⏰ 滿4天未回覆追蹤</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">✅ 對方已點連結確認</span>`;
+                const ctrlTag = n.targetController
+                    ? `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-bold">負責團控：${escapeHtml(n.targetController)}</span>`
+                    : "";
+
+                // 主管檢視時可一併看到哪些人員已各自打勾已讀
+                let readersSummaryHtml = "";
+                if (isManagerUser() && n.readByUsers && typeof n.readByUsers === "object") {
+                    const entries = Object.values(n.readByUsers).filter(v => v && v.by);
+                    if (entries.length > 0) {
+                        readersSummaryHtml = `<div class="text-[11px] font-bold text-indigo-700">👁️ 已勾選人員：${entries.map(e => `${escapeHtml(e.by)} (${escapeHtml(e.at)})`).join("、")}</div>`;
+                    }
+                } else if (myReadRec && myReadRec.at) {
+                    readersSummaryHtml = `<div class="text-[11px] font-bold text-emerald-700">✓ 您已於 ${escapeHtml(myReadRec.at)} 打勾已讀</div>`;
+                }
+
+                return `
+                <div class="p-3.5 rounded-2xl border ${cardCls} flex items-start justify-between gap-3 transition">
+                    <div class="space-y-1 min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${badgeHtml}
+                            ${ctrlTag}
+                            <span class="font-mono text-[11px] text-slate-500">${escapeHtml(n.createdAt || "")}</span>
+                        </div>
+                        <div class="font-black text-sm text-slate-900">${escapeHtml(n.title || "")}</div>
+                        <div class="text-xs text-slate-700 leading-relaxed break-words">${escapeHtml(n.detail || "")}</div>
+                        ${readersSummaryHtml}
+                    </div>
+                    <label class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border cursor-pointer select-none transition ${isReadByMe ? "bg-white border-slate-300 text-slate-600 font-bold" : "bg-slate-900 hover:bg-slate-800 border-slate-900 text-amber-300 font-black shadow-2xs"}">
+                        <input type="checkbox" ${isReadByMe ? "checked" : ""}
+                               onchange="toggleDispatchNotificationRead('${escapeHtml(n.id)}', this.checked)"
+                               class="rounded text-emerald-500 focus:ring-emerald-500">
+                        <span>${isReadByMe ? "我已讀" : "打勾已讀"}</span>
+                    </label>
+                </div>`;
+            }).join("");
+        }
+
+        window.toggleDispatchNotificationRead = function(notifId, checked) {
+            if (!currentUser || isOpUser()) return;
+            const list = Array.isArray(dispatchState.dispatchNotifications) ? dispatchState.dispatchNotifications : [];
+            const target = list.find(n => n.id === notifId);
+            if (!target) return;
+
+            if (!target.readByUsers || typeof target.readByUsers !== "object") {
+                target.readByUsers = {};
+            }
+            const uid = currentUser.id;
+            const operatorName = currentUser.name.replace(/（.*）/, "");
+
+            if (checked) {
+                target.readByUsers[uid] = {
+                    by: operatorName,
+                    at: formatNowStr()
+                };
+            } else {
+                delete target.readByUsers[uid];
+                if (isManagerUser()) target.readDone = false;
+            }
+
+            renderDispatchNotifModalList();
+            renderDispatchNotificationsReminder();
+            showToast(checked ? `✅ 已為【${operatorName}】打勾標記已讀（不影響其他人）！` : "↩ 已取消您的已讀標記");
+            persistDispatchState();
+        };
 
         function getLocalSentSurveyMap() {
             try {
@@ -8349,6 +8733,34 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 </button>
             </div>
             <div id="pendingSurveyModalList" class="p-4 overflow-y-auto divide-y divide-slate-200 bg-white flex-1"></div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         🔔 確認回覆與滿 4 天未回覆追蹤通知訊息中心 Modal（需打勾已讀）
+    =========================================== -->
+    <div id="dispatchNotifModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[86vh] flex flex-col shadow-2xl border border-amber-300 overflow-hidden text-xs">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black text-base">🔔</span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black text-white">派團確認回覆 & 滿 4 天未回覆追蹤通知</h3>
+                        <p class="text-[11px] text-amber-200">車行／領隊點連結確認，或發出連結滿 4 天未回覆皆會列出，請逐筆「打勾已讀」</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDispatchNotifModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="dnTabUnreadBtn" onclick="switchDispatchNotifModalTab('UNREAD')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">我的待確認／未讀 (0)</button>
+                    <button type="button" id="dnTabReadBtn" onclick="switchDispatchNotifModalTab('READ')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">我已打勾已讀 (0)</button>
+                </div>
+                <span id="dnUserScopeHint" class="text-[11px] font-bold text-indigo-800">個人獨立打勾，互不影響</span>
+            </div>
+            <div id="dispatchNotifModalList" class="p-4 overflow-y-auto space-y-2.5 bg-white flex-1"></div>
         </div>
     </div>
 
