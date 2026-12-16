@@ -3319,8 +3319,19 @@ await buildCoreUsers();
                                 if (normCode) pendingLocalMinPaxByCode.delete(normCode);
                             }
                         });
+                        const incomingGroups = Array.isArray(d.groups) ? d.groups : [];
+                        const localSentMap = getLocalSentSurveyMap();
+                        let needHealSurveyFlag = false;
+                        incomingGroups.forEach(grp => {
+                            const nc = String(grp?.groupCode || "").trim().toUpperCase();
+                            if (nc && localSentMap[nc] && !grp.surveySentDone) {
+                                grp.surveySentDone = true;
+                                grp.surveySentAt = localSentMap[nc];
+                                needHealSurveyFlag = true;
+                            }
+                        });
                         dispatchState = {
-                            groups: Array.isArray(d.groups) ? d.groups : [],
+                            groups: incomingGroups,
                             productData: incomingPd,
                             vehicleMaster: Array.isArray(d.vehicleMaster) ? d.vehicleMaster : [],
                             leaderMaster: Array.isArray(d.leaderMaster) ? d.leaderMaster : [],
@@ -3339,6 +3350,9 @@ await buildCoreUsers();
                         saveLocalCache();
                         if (!dispatchState.skipAutoGanttSeed) {
                             mergeGanttProductsIntoProductData(false);
+                        }
+                        if (needHealSurveyFlag) {
+                            persistDispatchState();
                         }
                         if (!isEditingProductDataInput) {
                             renderAll();
@@ -3630,7 +3644,9 @@ await buildCoreUsers();
                         manualGuaranteedAt: prev?.manualGuaranteedAt || "",
                         guaranteedDone: Boolean(prev?.guaranteedDone),
                         guaranteedDoneBy: prev?.guaranteedDoneBy || "",
-                        guaranteedDoneAt: prev?.guaranteedDoneAt || ""
+                        guaranteedDoneAt: prev?.guaranteedDoneAt || "",
+                        surveySentDone: Boolean(prev?.surveySentDone),
+                        surveySentAt: prev?.surveySentAt || ""
                     };
                     if (prev) updatedCount++;
                     else addedCount++;
@@ -8182,12 +8198,34 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
         };
 
 
+        function getLocalSentSurveyMap() {
+            try {
+                const raw = localStorage.getItem("horaz_sent_surveys_v1");
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === "object") ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function markLocalSentSurveyCode(groupCode, sentAt) {
+            const code = String(groupCode || "").trim().toUpperCase();
+            if (!code) return;
+            try {
+                const map = getLocalSentSurveyMap();
+                map[code] = sentAt || formatNowStr();
+                localStorage.setItem("horaz_sent_surveys_v1", JSON.stringify(map));
+            } catch (e) {}
+        }
+
         function getPendingSurveyGroups() {
             const todayStr = formatTodayYmd();
+            const localSentMap = getLocalSentSurveyMap();
             return (dispatchState.groups || [])
                 .filter(g => {
                     if (!g || g.isCancelled) return false;
-                    if (g.surveySentDone) return false;
+                    const normCode = String(g.groupCode || "").trim().toUpperCase();
+                    if (g.surveySentDone || (normCode && localSentMap[normCode])) return false;
                     const depStr = normalizeYmdStr(g.departureDate);
                     if (!depStr) return false;
                     const days = parseTourDaysFromGroup(g);
@@ -8274,8 +8312,10 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const surveyUrl = `https://gavin0936042112-jpg.github.io/horaz-tracker/s.html?g=${codeEnc}`;
             copyFeedbackSurveyMessage(g.groupCode);
 
+            const sentNow = formatNowStr();
             g.surveySentDone = true;
-            g.surveySentAt = formatNowStr();
+            g.surveySentAt = sentNow;
+            markLocalSentSurveyCode(g.groupCode, sentNow);
 
             renderPendingSurveyModalList();
             renderPendingSurveyReminder();
