@@ -396,6 +396,12 @@
                         <span>🚩 領隊調度</span>
                     </button>
 
+                    <button type="button" onclick="openCancellationCalcModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 transition shadow-2xs">
+                        <i class="fa-solid fa-calculator text-rose-600"></i>
+                        <span>🧮 取消費計算</span>
+                    </button>
+
                     <!-- 公版設定下拉選單 -->
                     <div class="relative" id="templateSettingsDropdownWrapper">
                         <button type="button" onclick="toggleTemplateSettingsDropdown(event)"
@@ -8842,6 +8848,261 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             initFirebaseSync();
         }
 
+
+        // ==========================================
+        // 🧮 取消費計算試算器（僅限主管與團控，OP 不可見）
+        // ==========================================
+        const CANCELLATION_TIERS = [
+            {
+                id: 1,
+                label: "一、旅遊開始前第四十一日以前解除契約者，賠償旅遊費用百分之五。",
+                shortName: "第一級（出發前第 41 日以前通知）",
+                rate: 0.05,
+                ratePct: "5%",
+                match: (days) => days >= 41
+            },
+            {
+                id: 2,
+                label: "二、旅遊開始前第三十一日至第四十日以內解除契約者，賠償旅遊費用百分之十。",
+                shortName: "第二級（出發前第 31 日至第 40 日以內通知）",
+                rate: 0.10,
+                ratePct: "10%",
+                match: (days) => days >= 31 && days <= 40
+            },
+            {
+                id: 3,
+                label: "三、旅遊開始前第二十一日至第三十日以內解除契約者，賠償旅遊費用百分之二十。",
+                shortName: "第三級（出發前第 21 日至第 30 日以內通知）",
+                rate: 0.20,
+                ratePct: "20%",
+                match: (days) => days >= 21 && days <= 30
+            },
+            {
+                id: 4,
+                label: "四、通知於出發日前第二日至第二十日以內到達者，賠償旅遊費用百分之三十。",
+                shortName: "第四級（出發日前第 2 日至第 20 日以內通知）",
+                rate: 0.30,
+                ratePct: "30%",
+                match: (days) => days >= 2 && days <= 20
+            },
+            {
+                id: 5,
+                label: "五、旅遊開始前一日解除契約者，賠償旅遊費用百分之五十。",
+                shortName: "第五級（出發前 1 日通知）",
+                rate: 0.50,
+                ratePct: "50%",
+                match: (days) => days === 1
+            },
+            {
+                id: 6,
+                label: "六、旅遊開始日或開始後解除契約或未通知不參加者，賠償旅遊費用百分之一百。",
+                shortName: "第六級（出發當日或開始後通知／未通知）",
+                rate: 1.00,
+                ratePct: "100%",
+                match: (days) => days <= 0
+            }
+        ];
+
+        let lastCancellationCalcSnapshot = null;
+
+        window.openCancellationCalcModal = function(presetGroupCode = "") {
+            if (isOpUser()) {
+                showToast("🔒 OP 權限不開放取消費計算功能！");
+                return;
+            }
+            const baseInp = document.getElementById("ccBaseDateInput");
+            const depInp = document.getElementById("ccDepartureDateInput");
+            const priceInp = document.getElementById("ccUnitPriceInput");
+            const paxInp = document.getElementById("ccPaxInput");
+            const searchInp = document.getElementById("ccGroupSearchInput");
+
+            if (baseInp) baseInp.value = formatTodayYmd();
+            if (searchInp) searchInp.value = "";
+            if (paxInp && !(Number(paxInp.value) >= 1)) paxInp.value = "1";
+
+            filterCancellationGroupDropdown(presetGroupCode);
+            if (presetGroupCode) {
+                onSelectCancellationGroup();
+            } else {
+                if (depInp && !depInp.value) depInp.value = "";
+                if (priceInp && !priceInp.value) priceInp.value = "0";
+                recalcCancellationFee();
+            }
+            document.getElementById("cancellationCalcModal")?.classList.remove("hidden");
+        };
+
+        window.closeCancellationCalcModal = function() {
+            document.getElementById("cancellationCalcModal")?.classList.add("hidden");
+        };
+
+        window.resetCancellationCalcModal = function() {
+            const baseInp = document.getElementById("ccBaseDateInput");
+            if (baseInp) baseInp.value = formatTodayYmd();
+            recalcCancellationFee();
+            showToast("已將通知基準日重設為今日");
+        };
+
+        window.filterCancellationGroupDropdown = function(forceSelectCode = "") {
+            const sel = document.getElementById("ccGroupSelect");
+            if (!sel) return;
+            const prevVal = forceSelectCode || sel.value || "";
+            const kw = (document.getElementById("ccGroupSearchInput")?.value || "").trim().toLowerCase();
+
+            const candidates = (dispatchState.groups || [])
+                .filter(g => g && !g.isCancelled)
+                .filter(g => {
+                    if (!kw) return true;
+                    const hay = `${g.groupCode || ""} ${g.tourName || ""} ${g.departureDate || ""}`.toLowerCase();
+                    return hay.includes(kw);
+                })
+                .sort((a, b) => String(a.departureDate || "9999-12-31").localeCompare(String(b.departureDate || "9999-12-31")));
+
+            sel.innerHTML = `<option value="">-- 請選擇團體（共 ${candidates.length} 團，或下方手動輸入） --</option>` +
+                candidates.map(g => {
+                    const dp = Number(g.directPrice || 0);
+                    const priceLabel = dp > 0 ? `直售價 $${dp.toLocaleString()}` : "未填直售價";
+                    return `<option value="${escapeHtml(g.groupCode)}">${escapeHtml(g.departureDate || "-")}｜${escapeHtml(g.groupCode)}｜${escapeHtml(g.tourName || "")}（${priceLabel}）</option>`;
+                }).join("");
+
+            if (prevVal && candidates.some(g => g.groupCode === prevVal)) {
+                sel.value = prevVal;
+            }
+        };
+
+        window.onSelectCancellationGroup = function() {
+            const code = (document.getElementById("ccGroupSelect")?.value || "").trim().toUpperCase();
+            const depInp = document.getElementById("ccDepartureDateInput");
+            const priceInp = document.getElementById("ccUnitPriceInput");
+            const metaEl = document.getElementById("ccSelectedGroupMeta");
+
+            if (!code) {
+                if (metaEl) metaEl.textContent = "";
+                recalcCancellationFee();
+                return;
+            }
+
+            const g = (dispatchState.groups || []).find(item => String(item.groupCode || "").trim().toUpperCase() === code);
+            if (!g) return;
+
+            const directPrice = Math.max(0, Math.round(Number(g.directPrice) || 0));
+            const agentPrice = Math.max(0, Math.round(Number(g.agentPrice) || 0));
+            if (depInp) depInp.value = normalizeYmdStr(g.departureDate || "");
+            if (priceInp) priceInp.value = String(directPrice);
+
+            if (metaEl) {
+                metaEl.innerHTML = `<span class="text-emerald-800 font-bold">✓ 已帶入【${escapeHtml(g.groupCode)}】${escapeHtml(g.tourName || "")}（系統直客價：$${directPrice.toLocaleString()}／同業價：$${agentPrice.toLocaleString()}）</span>`;
+            }
+            recalcCancellationFee();
+        };
+
+        window.recalcCancellationFee = function() {
+            const baseStr = (document.getElementById("ccBaseDateInput")?.value || "").trim();
+            const depStr = (document.getElementById("ccDepartureDateInput")?.value || "").trim();
+            const unitPrice = Math.max(0, Number(document.getElementById("ccUnitPriceInput")?.value) || 0);
+            const pax = Math.max(1, Math.floor(Number(document.getElementById("ccPaxInput")?.value) || 1));
+
+            const daysBadge = document.getElementById("ccDaysDiffBadge");
+            const rateBadge = document.getElementById("ccRateBadge");
+            const ruleTitleEl = document.getElementById("ccRuleTitleText");
+            const totalTourEl = document.getElementById("ccTotalTourPriceText");
+            const perPaxFeeEl = document.getElementById("ccPerPersonFeeText");
+            const totalFeeEl = document.getElementById("ccTotalFeeText");
+            const tierBox = document.getElementById("ccTierTableBox");
+
+            const totalTourPrice = Math.round(unitPrice * pax);
+            if (totalTourEl) totalTourEl.textContent = `$${totalTourPrice.toLocaleString()}`;
+
+            const baseDate = parseYmdToDate(baseStr);
+            const depDate = parseYmdToDate(depStr);
+
+            let matchedTier = null;
+            let daysDiff = null;
+
+            if (baseDate && depDate) {
+                daysDiff = Math.round((depDate - baseDate) / (1000 * 60 * 60 * 24));
+                matchedTier = CANCELLATION_TIERS.find(t => t.match(daysDiff)) || CANCELLATION_TIERS[5];
+            }
+
+            if (tierBox) {
+                tierBox.innerHTML = CANCELLATION_TIERS.map(t => {
+                    const isHit = matchedTier && matchedTier.id === t.id;
+                    return `
+                    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 ${isHit ? "bg-rose-100 text-rose-950 font-black" : "text-slate-600"}">
+                        <span>${escapeHtml(t.label)}</span>
+                        <span class="shrink-0 px-2 py-0.5 rounded font-mono font-black ${isHit ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-700"}">${t.ratePct}</span>
+                    </div>`;
+                }).join("");
+            }
+
+            if (!matchedTier) {
+                if (daysBadge) daysBadge.textContent = "請先選擇團體或輸入出發日";
+                if (rateBadge) rateBadge.textContent = "賠償比例：-";
+                if (ruleTitleEl) ruleTitleEl.textContent = "請選擇團體或填寫出發日以自動計算適用級距";
+                if (perPaxFeeEl) perPaxFeeEl.textContent = "$0";
+                if (totalFeeEl) totalFeeEl.textContent = "$0";
+                lastCancellationCalcSnapshot = null;
+                return;
+            }
+
+            const perPersonFee = Math.round(unitPrice * matchedTier.rate);
+            const totalFee = perPersonFee * pax;
+
+            const daysText = daysDiff > 0
+                ? `距離出發前 ${daysDiff} 天`
+                : daysDiff === 0
+                    ? "旅遊開始當日（前 0 天）"
+                    : `已超過出發日 ${Math.abs(daysDiff)} 天`;
+
+            if (daysBadge) daysBadge.textContent = `基準日 ${baseStr} → 出發日 ${depStr}（${daysText}）`;
+            if (rateBadge) rateBadge.textContent = `賠償比例：${matchedTier.ratePct}`;
+            if (ruleTitleEl) ruleTitleEl.textContent = matchedTier.label;
+            if (perPaxFeeEl) perPaxFeeEl.textContent = `$${perPersonFee.toLocaleString()}`;
+            if (totalFeeEl) totalFeeEl.textContent = `$${totalFee.toLocaleString()}`;
+
+            const selCode = (document.getElementById("ccGroupSelect")?.value || "").trim().toUpperCase();
+            const selGroup = (dispatchState.groups || []).find(g => String(g.groupCode || "").trim().toUpperCase() === selCode);
+
+            lastCancellationCalcSnapshot = {
+                groupCode: selGroup?.groupCode || "",
+                tourName: selGroup?.tourName || "",
+                departureDate: depStr,
+                baseDate: baseStr,
+                daysText,
+                tierShortName: matchedTier.shortName,
+                ratePct: matchedTier.ratePct,
+                unitPrice,
+                pax,
+                totalTourPrice,
+                perPersonFee,
+                totalFee
+            };
+        };
+
+        window.copyCancellationCalcSummary = function() {
+            if (!lastCancellationCalcSnapshot) {
+                showToast("⚠️ 請先選擇團體或輸入出發日完成試算！");
+                return;
+            }
+            const s = lastCancellationCalcSnapshot;
+            const lines = [
+                "【何時旅遊・國內旅遊取消費試算明細】",
+                `・出發日期：${s.departureDate}`
+            ];
+            if (s.groupCode) lines.push(`・團體代碼：${s.groupCode}`);
+            if (s.tourName) lines.push(`・行程名稱：${s.tourName}`);
+            lines.push(
+                `・通知基準日：${s.baseDate}（${s.daysText}）`,
+                `・適用契約級距：${s.tierShortName}，賠償 ${s.ratePct}`,
+                `・單人直售價：$${s.unitPrice.toLocaleString()} × ${s.pax} 人 ＝ 總團費 $${s.totalTourPrice.toLocaleString()}`,
+                `・應收取消費：$${s.totalFee.toLocaleString()}（單人 $${s.perPersonFee.toLocaleString()} × ${s.pax} 人）`,
+                "",
+                "💡 取消費已掛帳到科威系統，請務必上系統確認。"
+            );
+            copyTextToClipboardSafe(lines.join("
+"));
+            showToast("📋 已複製取消費試算明細！");
+        };
+
         bootstrap();
     </script>
 
@@ -8889,6 +9150,119 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 <span id="dnUserScopeHint" class="text-[11px] font-bold text-indigo-800">個人獨立打勾，互不影響</span>
             </div>
             <div id="dispatchNotifModalList" class="p-4 overflow-y-auto space-y-2.5 bg-white flex-1"></div>
+        </div>
+    </div>
+
+
+    <!-- ==========================================
+         🧮 取消費計算試算 Modal（僅限主管與團控操作，OP 隱藏）
+    =========================================== -->
+    <div id="cancellationCalcModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-rose-300 overflow-hidden text-xs">
+            <div class="px-6 py-4 bg-gradient-to-r from-rose-950 to-slate-900 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center font-black">
+                        <i class="fa-solid fa-calculator"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black text-white">🧮 國內旅遊取消費試算（定型化契約六大級距）</h3>
+                        <p class="text-[11px] text-rose-200">選擇團體自動帶入出發日與直售價，亦可手動調整金額、人數與通知基準日</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCancellationCalcModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                <!-- 1. 選擇團體 -->
+                <div class="space-y-2">
+                    <label class="block font-black text-slate-800">1. 選擇團體（自動帶入出發日與直客價／直售價，亦可留空手動輸入）</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <div class="sm:col-span-4">
+                            <input type="text" id="ccGroupSearchInput" oninput="filterCancellationGroupDropdown()"
+                                   placeholder="搜尋團號或團名關鍵字..."
+                                   class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-800">
+                        </div>
+                        <div class="sm:col-span-8">
+                            <select id="ccGroupSelect" onchange="onSelectCancellationGroup()"
+                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                                <option value="">-- 請選擇團體（或手動填寫下方出發日與直售價） --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="ccSelectedGroupMeta" class="text-[11px] text-slate-500"></div>
+                </div>
+
+                <!-- 2. 基準日、出發日、單人直售價、人數 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">通知基準日（預設今日）</label>
+                        <input type="date" id="ccBaseDateInput" onchange="recalcCancellationFee()"
+                               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-slate-900">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">團體出發日</label>
+                        <input type="date" id="ccDepartureDateInput" onchange="recalcCancellationFee()"
+                               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-slate-900">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-rose-900 mb-1">單人直售價（可手動調整）</label>
+                        <input type="number" id="ccUnitPriceInput" min="0" step="1" value="0" oninput="recalcCancellationFee()"
+                               class="w-full bg-white border border-rose-300 rounded-xl px-3 py-2 font-mono font-black text-rose-950">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">取消人數</label>
+                        <input type="number" id="ccPaxInput" min="1" max="200" step="1" value="1" oninput="recalcCancellationFee()"
+                               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-black text-slate-900">
+                    </div>
+                </div>
+
+                <!-- 3. 試算結果卡片 -->
+                <div id="ccResultSummaryCard" class="rounded-2xl border-2 border-rose-300 bg-rose-50/70 p-4 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="ccDaysDiffBadge" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono font-black text-xs">請先選擇團體或輸入出發日</span>
+                        <span id="ccRateBadge" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-black text-xs">賠償比例：-</span>
+                    </div>
+                    <div id="ccRuleTitleText" class="font-bold text-slate-800 text-xs">尚未計算</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                        <div class="bg-white rounded-xl border border-slate-200 p-3">
+                            <div class="text-[11px] font-bold text-slate-500">總團費（直售價 × 人數）</div>
+                            <div id="ccTotalTourPriceText" class="text-base font-mono font-black text-slate-900 mt-0.5">$0</div>
+                        </div>
+                        <div class="bg-white rounded-xl border border-rose-200 p-3">
+                            <div class="text-[11px] font-bold text-rose-700">單人取消費</div>
+                            <div id="ccPerPersonFeeText" class="text-base font-mono font-black text-rose-700 mt-0.5">$0</div>
+                        </div>
+                        <div class="bg-rose-600 text-white rounded-xl p-3 shadow-xs">
+                            <div class="text-[11px] font-bold text-rose-100">客人應付總取消費</div>
+                            <div id="ccTotalFeeText" class="text-lg font-mono font-black mt-0.5">$0</div>
+                        </div>
+                    </div>
+                    <div class="rounded-xl bg-amber-100 border border-amber-400 px-3.5 py-2.5 flex items-center gap-2 text-amber-950 font-black text-xs">
+                        <span class="text-base leading-none">💡</span>
+                        <span>取消費已掛帳到科威系統，請務必上系統確認。</span>
+                    </div>
+                </div>
+
+                <!-- 4. 六大級距對照表（自動亮燈命中級距） -->
+                <div class="space-y-1.5">
+                    <div class="font-black text-slate-700">國內旅遊定型化契約六大賠償標準對照：</div>
+                    <div id="ccTierTableBox" class="rounded-xl border border-slate-200 divide-y divide-slate-200 overflow-hidden bg-white text-[11px]"></div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="resetCancellationCalcModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold">
+                    重設基準日為今日
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="copyCancellationCalcSummary()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-2xs transition">
+                        <i class="fa-regular fa-copy mr-1"></i>複製試算明細
+                    </button>
+                    <button type="button" onclick="closeCancellationCalcModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">關閉</button>
+                </div>
+            </div>
         </div>
     </div>
 
