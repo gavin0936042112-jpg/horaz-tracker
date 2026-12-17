@@ -811,29 +811,25 @@
                         </div>
                         <p class="text-[11px] text-slate-500">以身分證字號驗證領隊系統登入與權限開關，支援批次匯入領隊基本資料、綽號、出團穩定度與考核指定明細。</p>
                     </div>
-                    <div id="lmTopToolButtons" class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="downloadLeaderImportTemplateCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition">
+                    <div id="lmTopToolButtons" class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" onclick="downloadLeaderImportTemplateCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold whitespace-nowrap transition">
                             <i class="fa-solid fa-file-csv text-emerald-600"></i>
                             <span>下載領隊匯入範本</span>
                         </button>
-                        <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black cursor-pointer shadow-2xs transition">
+                        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black cursor-pointer shadow-2xs whitespace-nowrap transition">
                             <i class="fa-solid fa-file-import"></i>
-                            <span>匯入領隊資料（Excel / CSV）</span>
+                            <span>匯入領隊資料</span>
                             <input type="file" accept=".xlsx,.xls,.csv" onchange="handleImportLeaderMasterFile(event)" class="hidden">
                         </label>
-                        <button type="button" onclick="copyNewLeaderRegisterLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black shadow-2xs transition">
+                        <button type="button" onclick="copyNewLeaderRegisterLink()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black shadow-2xs whitespace-nowrap transition">
                             <i class="fa-solid fa-user-plus"></i>
                             <span>複製新領隊填寫連結</span>
                         </button>
-                        <button type="button" onclick="openLineTemplateModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black shadow-2xs transition">
-                            <i class="fa-brands fa-line text-sm"></i>
-                            <span>編輯 LINE 派團徵詢公版</span>
-                        </button>
-                        <button type="button" onclick="openLeaderAnnouncementAdminModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black shadow-2xs transition">
+                        <button type="button" onclick="openLeaderAnnouncementAdminModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black shadow-2xs whitespace-nowrap transition">
                             <i class="fa-solid fa-bullhorn"></i>
-                            <span>編輯領隊登入公告（多則公版）</span>
+                            <span>領隊登入公告</span>
                         </button>
-                        <a href="https://gavin0936042112-jpg.github.io/horaz-guide-2027/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-2xs transition">
+                        <a href="https://gavin0936042112-jpg.github.io/horaz-guide-2027/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-2xs whitespace-nowrap transition">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                             <span>前往領隊後台</span>
                         </a>
@@ -6349,7 +6345,7 @@ await buildCoreUsers();
                         <tr class="group hover:bg-purple-50/40 align-middle transition">
                             ${actionTdHtml}
                             <td class="py-3 px-3 w-[112px] min-w-[112px] max-w-[112px] sticky left-[184px] z-10 bg-white group-hover:bg-purple-50/40 border-r border-slate-200 font-black text-slate-900 whitespace-nowrap">🚩 ${escapeHtml(lm.name)}</td>
-                            <td class="py-3 px-3 w-[112px] min-w-[112px] max-w-[112px] sticky left-[296px] z-10 bg-purple-50/90 group-hover:bg-purple-100/80 border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] font-bold text-purple-900 whitespace-nowrap">${lm.nickname ? `<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900">${escapeHtml(lm.nickname)}</span>` : `<span class="text-slate-400">-</span>`}</td>
+                            <td class="py-3 px-3 w-[112px] min-w-[112px] max-w-[112px] sticky left-[296px] z-10 bg-white group-hover:bg-purple-50/40 border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] font-bold text-slate-900 whitespace-nowrap">${lm.nickname ? escapeHtml(lm.nickname) : `<span class="text-slate-400">-</span>`}</td>
                             <td class="py-3 px-3 font-mono font-bold text-slate-500 whitespace-nowrap">${String(idx + 1).padStart(3, "0")}</td>
                             <td class="py-3 px-3 text-center whitespace-nowrap">${accessBtnHtml}</td>
                             <td class="py-3 px-3 text-center whitespace-nowrap">
