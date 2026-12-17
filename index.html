@@ -2193,7 +2193,19 @@
                         if (data && Array.isArray(data.products)) {
                             const realToday = formatYMD(new Date());
                             appState.simDate = isUserManualSimDate ? (data.simDate || realToday) : realToday;
-                            appState.products = data.products.map(normalizeProduct);
+                            const localDismissedSet = getLocalDismissedHalfwaySet();
+                            const nowTsDismiss = Date.now();
+                            appState.products = data.products.map(rawP => {
+                                const normP = normalizeProduct(rawP);
+                                const pend = pendingDismissedHalfwayMap.get(normP.id);
+                                const isPend = pend && pend.expiresAt > nowTsDismiss;
+                                if ((localDismissedSet.has(normP.id) || isPend) && normP.halfAlertStatus !== "DISMISSED" && normP.halfAlertStatus !== "EXTRA_CREATED") {
+                                    normP.halfAlertStatus = "DISMISSED";
+                                } else if (normP.halfAlertStatus === "DISMISSED" && pend && pend.expiresAt <= nowTsDismiss) {
+                                    pendingDismissedHalfwayMap.delete(normP.id);
+                                }
+                                return normP;
+                            });
                             appState.slackConfig = { ...DEFAULT_SLACK_CONFIG, ...(data.slackConfig || {}) };
                             appState.weeklyReportLog = data.weeklyReportLog || appState.weeklyReportLog || {};
                             appState.customSalesUsers = Array.isArray(data.customSalesUsers) ? data.customSalesUsers : [];
@@ -2504,7 +2516,7 @@
             const totalDepartures = launchedItems.reduce((sum, p) => sum + (p.departureDates?.length || 0), 0);
 
             const halfwayTriggeredItems = launchedItems.filter(p => {
-                if (p.halfAlertStatus === "DISMISSED" || p.halfAlertStatus === "EXTRA_CREATED") return false;
+                if (isHalfwayDismissedForProduct(p)) return false;
                 const info = getHalfwayInfo(p);
                 return info && info.isReached;
             });
@@ -4678,6 +4690,37 @@
             return await sendMessageViaSlackApi(cfg, msgLines.join("\n"));
         }
 
+        const pendingDismissedHalfwayMap = new Map();
+
+        function getLocalDismissedHalfwaySet() {
+            try {
+                const raw = localStorage.getItem("horaz_dismissed_halfway_v1");
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function addLocalDismissedHalfwayId(productId) {
+            if (!productId) return;
+            try {
+                const s = getLocalDismissedHalfwaySet();
+                s.add(productId);
+                localStorage.setItem("horaz_dismissed_halfway_v1", JSON.stringify(Array.from(s)));
+            } catch (e) {}
+        }
+
+        function isHalfwayDismissedForProduct(prod) {
+            if (!prod) return false;
+            if (prod.halfAlertStatus === "DISMISSED" || prod.halfAlertStatus === "EXTRA_CREATED") return true;
+            const localSet = getLocalDismissedHalfwaySet();
+            if (localSet.has(prod.id)) return true;
+            const pend = pendingDismissedHalfwayMap.get(prod.id);
+            if (pend && pend.expiresAt > Date.now()) return true;
+            return false;
+        }
+
         window.dismissHalfwayAlert = function(productId) {
             if (!isManager()) {
                 showToast("僅主管卡卡可核定「已評估不加開」！");
@@ -4686,6 +4729,8 @@
             const prod = appState.products.find(p => p.id === productId);
             if (!prod) return;
             prod.halfAlertStatus = "DISMISSED";
+            addLocalDismissedHalfwayId(productId);
+            pendingDismissedHalfwayMap.set(productId, { expiresAt: Date.now() + 10000 });
             persistState();
             renderAll();
             showToast(`已核定【${prod.tourName}】本輪不加開。`);
