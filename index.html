@@ -735,6 +735,7 @@
                             <span class="text-[11px] text-slate-500">直批差自動計算為「直客價 − 同業價」</span>
                             <select id="pqTipInclusion" class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-1.5 text-xs font-bold text-amber-950 focus:outline-none">
                                 <option value="此報價不包含領隊小費100元/天" selected>此報價不包含領隊小費100元/天</option>
+                                <option value="此報價不包含領隊小費150元/天">此報價不包含領隊小費150元/天</option>
                                 <option value="此報價包含領隊小費">此報價包含領隊小費</option>
                             </select>
                         </div>
@@ -833,7 +834,7 @@
                     <!-- 平日檔次報價（系列團檔次報價） -->
                     <div class="bg-white border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-black text-indigo-950 text-xs">📊 平日檔次報價（系列團檔次報價）</span>
+                            <span class="font-black text-indigo-950 text-xs">📊 檔次報價（依系列團價格增減）</span>
                             <button type="button" onclick="copyTierPricingFromEditor()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-2xs transition">
                                 📋 一鍵複製檔次報價
                             </button>
@@ -5928,8 +5929,7 @@
                                         <option value="一泊三食" ${mealType === "一泊三食" ? "selected" : ""}>一泊三食</option>
                                         <option value="一泊四食" ${mealType === "一泊四食" ? "selected" : ""}>一泊四食</option>
                                     </select>
-                                    ${hasExtraMeals ? `
-                                    <input type="text" value="${escapeHtml(h[row.secondMealKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.secondMealKey}', this.value)" placeholder="自助早餐＋自助晚餐＋下午茶" class="w-52 bg-white border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] text-slate-800 focus:outline-none">` : ""}
+                                    ${hasExtraMeals ? `<input type="text" value="${escapeHtml(h[row.secondMealKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.secondMealKey}', this.value)" placeholder="餐食內容（如：自助早餐＋自助晚餐＋下午茶）" class="w-56 bg-white border border-amber-400 rounded-lg px-2.5 py-1 text-[11px] text-slate-900 focus:outline-none">` : ""}
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -6291,15 +6291,16 @@
                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-amber-950">
                         <strong>團體備註、加價說明（針對假日出發可能有的額外加價）：</strong>${escapeHtml(info.holidaySurchargeNote)}
                     </div>` : ""}
+                    ${Array.isArray(info.tierPricing) && info.tierPricing.some(t => String(t.amount || "").trim() !== "") ? `
                     <div class="bg-white border border-indigo-200 rounded-lg p-3 space-y-1.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-black text-indigo-950 text-xs">📊 平日檔次報價（系列團檔次報價）</span>
+                            <span class="font-black text-indigo-950 text-xs">📊 檔次報價（依系列團價格增減）</span>
                             <button type="button" onclick="copyTierPricingByProductId('${prod.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">
                                 📋 一鍵複製
                             </button>
                         </div>
                         <pre class="text-xs font-sans text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(formatTierPricingText(info.tierPricing, info.tierPricingNote))}</pre>
-                    </div>
+                    </div>` : ""}
                 </div>
 
                 <div class="space-y-2.5">
