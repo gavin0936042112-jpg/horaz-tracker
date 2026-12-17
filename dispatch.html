@@ -833,6 +833,10 @@
                             <i class="fa-solid fa-bullhorn"></i>
                             <span>編輯領隊登入公告（多則公版）</span>
                         </button>
+                        <a href="https://gavin0936042112-jpg.github.io/horaz-guide-2027/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-2xs transition">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>前往領隊後台</span>
+                        </a>
                     </div>
                 </div>
 
@@ -973,9 +977,10 @@
                         <table class="w-full text-left border-collapse min-w-[2180px] text-xs">
                             <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                                 <tr>
+                                    <th id="lmActionColHeader" class="py-3 px-3 w-[184px] min-w-[184px] max-w-[184px] sticky left-0 z-20 bg-slate-100 border-r border-slate-200 text-left">操作／發送確認連結</th>
+                                    <th class="py-3 px-3 w-[112px] min-w-[112px] max-w-[112px] sticky left-[184px] z-20 bg-slate-100 border-r border-slate-200">領隊姓名</th>
+                                    <th class="py-3 px-3 w-[112px] min-w-[112px] max-w-[112px] sticky left-[296px] z-20 bg-purple-50 border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] text-purple-900">領隊綽號</th>
                                     <th class="py-3 px-3 w-16">編號</th>
-                                    <th class="py-3 px-3 w-28">領隊姓名</th>
-                                    <th class="py-3 px-3 w-28 text-purple-900 bg-purple-50/70">領隊綽號</th>
                                     <th class="py-3 px-3 w-28 text-center">領隊系統權限</th>
                                     <th class="py-3 px-3 w-20 text-center">職級</th>
                                     <th class="py-3 px-3 w-36">出團穩定度</th>
@@ -992,7 +997,6 @@
                                     <th class="py-3 px-3 w-28">身分證</th>
                                     <th class="py-3 px-3 w-56 bg-emerald-50/70 text-emerald-950">領隊帳戶資訊（銀行／分行／戶名／帳號）</th>
                                     <th class="py-3 px-3 w-40">備註</th>
-                                    <th id="lmActionColHeader" class="py-3 px-3 w-44 text-right">操作／發送確認連結</th>
                                 </tr>
                             </thead>
                             <tbody id="leaderMasterTbody" class="divide-y divide-slate-200"></tbody>
@@ -6326,11 +6330,27 @@ await buildCoreUsers();
                                    ${isEnabled ? "✅ 啟用中" : "⛔ 已停用"}
                                </button>`;
 
+                        const actionTdHtml = readOnlyOp
+                            ? `<td class="py-3 px-3 w-[184px] min-w-[184px] max-w-[184px] sticky left-0 z-10 bg-white group-hover:bg-purple-50/40 border-r border-slate-200 text-slate-400 text-[11px] whitespace-nowrap">唯讀</td>`
+                            : `<td class="py-3 px-3 w-[184px] min-w-[184px] max-w-[184px] sticky left-0 z-10 bg-white group-hover:bg-purple-50/40 border-r border-slate-200 text-left space-x-1 whitespace-nowrap">
+                                <button type="button" onclick="openEditLeaderMasterModal('${lm.id}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-300 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-pen-to-square"></i> 編輯
+                                </button>
+                                <button type="button" onclick="copyExistingLeaderVerifyLink('${lm.id}')" title="複製舊領隊資料確認與補齊專屬連結（貼給領隊核對補齊）"
+                                        class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black transition">
+                                    <i class="fa-regular fa-copy"></i> 確認連結
+                                </button>
+                                <button type="button" onclick="deleteLeaderMaster('${lm.id}')" class="text-rose-500 hover:text-rose-700" title="刪除">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </td>`;
+
                         return `
-                        <tr class="hover:bg-purple-50/40 align-middle transition">
+                        <tr class="group hover:bg-purple-50/40 align-middle transition">
+                            ${actionTdHtml}
+                            <td class="py-3 px-3 w-[112px] min-w-[112px] max-w-[112px] sticky left-[184px] z-10 bg-white group-hover:bg-purple-50/40 border-r border-slate-200 font-black text-slate-900 whitespace-nowrap">🚩 ${escapeHtml(lm.name)}</td>
+                            <td class="py-3 px-3 w-[112px] min-w-[112px] max-w-[112px] sticky left-[296px] z-10 bg-purple-50/90 group-hover:bg-purple-100/80 border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] font-bold text-purple-900 whitespace-nowrap">${lm.nickname ? `<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900">${escapeHtml(lm.nickname)}</span>` : `<span class="text-slate-400">-</span>`}</td>
                             <td class="py-3 px-3 font-mono font-bold text-slate-500 whitespace-nowrap">${String(idx + 1).padStart(3, "0")}</td>
-                            <td class="py-3 px-3 font-black text-slate-900 whitespace-nowrap">🚩 ${escapeHtml(lm.name)}</td>
-                            <td class="py-3 px-3 font-bold text-purple-900 bg-purple-50/30 whitespace-nowrap">${lm.nickname ? `<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900">${escapeHtml(lm.nickname)}</span>` : `<span class="text-slate-400">-</span>`}</td>
                             <td class="py-3 px-3 text-center whitespace-nowrap">${accessBtnHtml}</td>
                             <td class="py-3 px-3 text-center whitespace-nowrap">
                                 <div class="space-y-1">
@@ -6360,19 +6380,6 @@ await buildCoreUsers();
                                     : `<span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black">⚠️ 待補帳戶資料</span>`}
                             </td>
                             <td class="py-3 px-3 text-slate-500 max-w-[160px] truncate" title="${escapeHtml(lm.note || "")}">${escapeHtml(lm.note || "-")}</td>
-                            ${readOnlyOp ? "" : `
-                            <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
-                                <button type="button" onclick="copyExistingLeaderVerifyLink('${lm.id}')" title="複製舊領隊資料確認與補齊專屬連結（貼給領隊核對補齊）"
-                                        class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black transition">
-                                    <i class="fa-regular fa-copy"></i> 確認連結
-                                </button>
-                                <button type="button" onclick="openEditLeaderMasterModal('${lm.id}')" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-300 text-[11px] font-bold transition">
-                                    <i class="fa-solid fa-pen-to-square"></i> 編輯
-                                </button>
-                                <button type="button" onclick="deleteLeaderMaster('${lm.id}')" class="text-rose-500 hover:text-rose-700" title="刪除">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </td>`}
                         </tr>`;
                     }).join("");
                 }
