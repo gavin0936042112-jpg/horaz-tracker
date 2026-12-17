@@ -411,6 +411,14 @@
                 </div>
             </div>
 
+            <!-- 數字意義說明列 -->
+            <div class="px-5 sm:px-7 py-2.5 bg-amber-50/60 border-b border-slate-200 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1.5 text-[11px] sm:text-xs text-slate-700">
+                <span class="font-black text-slate-900">數字說明：</span>
+                <span><strong class="text-emerald-700">確認</strong> = 已完成付訂人數</span>
+                <span><strong class="text-sky-700">預訂</strong> = 報名未付款人數</span>
+                <span><strong class="text-rose-700">逾期</strong> = 報名未付款期限最後一天人數</span>
+            </div>
+
             <!-- 依月份分組之賣況清單（由近到遠自動排序） -->
             <div id="statusShareListContainer" class="p-4 sm:p-6 space-y-5 bg-white">
                 <div class="py-12 text-center text-xs text-slate-400">正在同步最新賣況資料，請稍候...</div>
@@ -5851,21 +5859,42 @@
                 return;
             }
 
+            function getDepartureHeadcounts(prod, ymd) {
+                const dMap = prod?.confirmedDates || prod?.groupStatuses || prod?.departureStatuses || prod?.dispatchStatuses || {};
+                const dispatchRecords = appState.dispatchRecords || appState.confirmedGroups || {};
+                const key1 = `${(prod?.motherCode || "").toUpperCase()}_${ymd}`;
+                const key2 = `${prod?.id}_${ymd}`;
+                const rec = (dMap && typeof dMap === "object" ? dMap[ymd] : null) || dispatchRecords[key1] || dispatchRecords[key2] || null;
+                if (rec && typeof rec === "object") {
+                    return {
+                        confirmedNum: rec.confirmedCount ?? rec.paidCount ?? rec.depositCount ?? rec.confirmed ?? 0,
+                        bookedNum: rec.bookedCount ?? rec.reservedCount ?? rec.unpaidCount ?? rec.pending ?? 0,
+                        overdueNum: rec.overdueCount ?? rec.dueCount ?? rec.lastDayCount ?? rec.overdue ?? 0
+                    };
+                }
+                return { confirmedNum: 0, bookedNum: 0, overdueNum: 0 };
+            }
+
             const sectionsHtml = [];
             monthGroups.forEach((items, monthTitle) => {
                 const rowsHtml = items.map(item => {
                     const dObj = parseYMD(item.ymd);
                     const wk = weekNames[dObj.getDay()];
                     const dateDisplay = `${item.ymd.slice(5).replace("-", "/")}（${wk}）`;
+                    const counts = getDepartureHeadcounts(matchedProd, item.ymd);
                     const badgeHtml = item.confirmed
                         ? `<span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black shadow-2xs">成團</span>`
                         : `<span class="inline-flex items-center px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold">開放收客中</span>`;
                     const rowBg = item.confirmed ? "bg-emerald-50/40" : "bg-white";
                     return `
-                    <div class="px-4 py-3 flex items-center justify-between gap-3 ${rowBg}">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <span class="text-sm sm:text-base font-black text-slate-900 font-mono">${escapeHtml(dateDisplay)}</span>
-                            <span class="hidden sm:inline-block text-[11px] font-mono text-slate-400">${escapeHtml(item.ymd)}</span>
+                    <div class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 ${rowBg}">
+                        <div class="flex items-center gap-3 sm:gap-6 min-w-0">
+                            <span class="text-sm sm:text-base font-black text-slate-900 font-mono whitespace-nowrap">${escapeHtml(dateDisplay)}</span>
+                            <div class="flex items-center gap-2 sm:gap-3 text-xs font-mono">
+                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">確認 <strong class="font-black">${escapeHtml(String(counts.confirmedNum))}</strong></span>
+                                <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap">預訂 <strong class="font-black">${escapeHtml(String(counts.bookedNum))}</strong></span>
+                                <span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap">逾期 <strong class="font-black">${escapeHtml(String(counts.overdueNum))}</strong></span>
+                            </div>
                         </div>
                         <div class="shrink-0">${badgeHtml}</div>
                     </div>`;
