@@ -5331,15 +5331,20 @@
                     </div>
                 </div>
 
-                <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
-                    ${webUrl ? `
-                        <a href="${webUrl}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold transition">
-                            <i class="fa-solid fa-globe mr-1"></i>前往官網行程頁
-                        </a>
-                        <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(p.tourName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition">
-                            <i class="fa-regular fa-copy mr-1"></i>一鍵複製官網推廣連結
-                        </button>
-                    ` : `<span class="text-slate-400">行程尚在籌備上架階段，上架後將自動產生官網連結</span>`}
+                <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="openPricingViewModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold transition">
+                        💰 報價資訊
+                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${webUrl ? `
+                            <a href="${webUrl}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold transition">
+                                <i class="fa-solid fa-globe mr-1"></i>前往官網行程頁
+                            </a>
+                            <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(p.tourName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition">
+                                <i class="fa-regular fa-copy mr-1"></i>一鍵複製官網推廣連結
+                            </button>
+                        ` : `<span class="text-slate-400">行程尚在籌備上架階段，上架後將自動產生官網連結</span>`}
+                    </div>
                 </div>
             `;
 
