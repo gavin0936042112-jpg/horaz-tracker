@@ -1367,6 +1367,10 @@
                         <input type="text" id="editLmAccountNumber" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-mono font-bold">
                     </div>
                 </div>
+                <div class="bg-indigo-50/50 border border-indigo-200 rounded-xl p-3 space-y-1.5">
+                    <div class="font-black text-indigo-950 text-[11px]">📅 職級升級／生效時程歷程</div>
+                    <div id="editLmLevelHistoryList" class="space-y-1 text-[11px] text-slate-700"></div>
+                </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">備註</label>
                     <input type="text" id="editLmNote" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2">
@@ -6328,7 +6332,15 @@ await buildCoreUsers();
                             <td class="py-3 px-3 font-black text-slate-900 whitespace-nowrap">🚩 ${escapeHtml(lm.name)}</td>
                             <td class="py-3 px-3 font-bold text-purple-900 bg-purple-50/30 whitespace-nowrap">${lm.nickname ? `<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900">${escapeHtml(lm.nickname)}</span>` : `<span class="text-slate-400">-</span>`}</td>
                             <td class="py-3 px-3 text-center whitespace-nowrap">${accessBtnHtml}</td>
-                            <td class="py-3 px-3 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded border font-black text-[11px] ${levelBadgeCls}">${escapeHtml(level)} 級</span></td>
+                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                                <div class="space-y-1">
+                                    <span class="px-2 py-0.5 rounded border font-black text-[11px] ${levelBadgeCls}">${escapeHtml(level)} 級</span>
+                                    ${Array.isArray(lm.levelHistory) && lm.levelHistory.length > 0 ? `
+                                    <div class="text-[10px] text-indigo-800 font-mono leading-tight" title="${escapeHtml(lm.levelHistory.map(h => `${h.level}級:${(!h.effectiveDate || h.effectiveDate === '1900-01-01') ? '初始' : h.effectiveDate}`).join(' -> '))}">
+                                        ${lm.levelHistory.filter(h => h.effectiveDate && h.effectiveDate !== "1900-01-01").slice(-2).map(h => `<div>${escapeHtml(h.effectiveDate)}→${escapeHtml(h.level)}級</div>`).join("")}
+                                    </div>` : ""}
+                                </div>
+                            </td>
                             <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${escapeHtml(lm.stability || "出團穩定無重大疏失")}</td>
                             <td class="py-3 px-3 text-center font-mono font-black text-sky-800 whitespace-nowrap">${themeCount} 種</td>
                             <td class="py-3 px-3 text-center font-mono font-black text-amber-800 whitespace-nowrap">${designatedCount} 團</td>
@@ -6623,6 +6635,22 @@ await buildCoreUsers();
             if (document.getElementById("editLmAccountName")) document.getElementById("editLmAccountName").value = lm.accountName || "";
             if (document.getElementById("editLmAccountNumber")) document.getElementById("editLmAccountNumber").value = lm.accountNumber || "";
             document.getElementById("editLmNote").value = lm.note || lm.statusNote || "";
+            const histBox = document.getElementById("editLmLevelHistoryList");
+            if (histBox) {
+                const histArr = Array.isArray(lm.levelHistory) ? lm.levelHistory : [];
+                if (histArr.length === 0) {
+                    const effTxt = lm.levelEffectiveDate ? `（生效日：${lm.levelEffectiveDate}）` : "（尚無歷史異動紀錄，沿用目前職級）";
+                    histBox.innerHTML = `<div class="text-slate-600">• 目前：<strong>${escapeHtml(curLv)} 級</strong> ${escapeHtml(effTxt)}</div>`;
+                } else {
+                    histBox.innerHTML = histArr.map(h => {
+                        const effStr = (!h.effectiveDate || h.effectiveDate === "1900-01-01") ? "初始建檔" : `${h.effectiveDate} 起生效`;
+                        return `<div class="flex items-center justify-between bg-white px-2.5 py-1 rounded-lg border border-indigo-100">
+                            <span><strong>${escapeHtml(String(h.level || "").toUpperCase())} 級</strong>（$${getLeaderDailyRateByLevel(h.level).toLocaleString()}/日）</span>
+                            <span class="font-mono text-indigo-800 font-bold">${escapeHtml(effStr)}</span>
+                        </div>`;
+                    }).join("");
+                }
+            }
             document.getElementById("editLeaderMasterModal").classList.remove("hidden");
         };
 
