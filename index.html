@@ -5805,6 +5805,7 @@
             const shareUrlObj = new URL(window.location.href);
             shareUrlObj.search = `?view=status&code=${encodeURIComponent(cleanCode)}`;
             const shareUrl = shareUrlObj.toString();
+            window.open(shareUrl, "_blank", "noopener,noreferrer");
 
             const copyText = `您好，為了讓雙方能即時掌握團體的銷售進度與房況需求，我們整理了專屬的即時查詢頁面提供給您：
 
