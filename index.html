@@ -376,7 +376,53 @@
         </section>
     </main>
 
+
     <!-- ==========================================
+         免登入公開賣況分享頁（?view=status&code=母團團號）
+         連動 Firebase 即時同步（與卡團８後台／產品順產中台共用同一資料庫）
+         僅顯示單一母團：無飯店名稱、無成本、無內部備註
+    =========================================== -->
+    <main id="statusShareMain" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+        <section class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 sm:px-7 py-5 bg-gradient-to-r from-slate-900 via-slate-800 to-sky-900 text-white space-y-2">
+                <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold text-sky-200">
+                    <span class="px-2 py-0.5 rounded-full bg-white/15 border border-white/20">即時賣況表</span>
+                    <span id="statusShareSyncText">雲端同步中...</span>
+                </div>
+                <h1 id="statusShareTitle" class="text-lg sm:text-2xl font-black tracking-tight leading-snug">
+                    賣況更新｜載入中...
+                </h1>
+                <p id="statusShareUpdatedAt" class="text-xs text-slate-300">更新時間：—</p>
+            </div>
+
+            <!-- 頂部 3 個核心數字摘要 -->
+            <div class="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/70">
+                <div class="py-3.5 px-3 text-center">
+                    <div class="text-[11px] font-bold text-slate-500">總梯次數</div>
+                    <div id="statusShareStatTotal" class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">0</div>
+                </div>
+                <div class="py-3.5 px-3 text-center">
+                    <div class="text-[11px] font-bold text-emerald-700">成團</div>
+                    <div id="statusShareStatConfirmed" class="text-xl sm:text-2xl font-black text-emerald-600 mt-0.5">0</div>
+                </div>
+                <div class="py-3.5 px-3 text-center">
+                    <div class="text-[11px] font-bold text-sky-700">開放收客中</div>
+                    <div id="statusShareStatOpen" class="text-xl sm:text-2xl font-black text-sky-600 mt-0.5">0</div>
+                </div>
+            </div>
+
+            <!-- 依月份分組之賣況清單（由近到遠自動排序） -->
+            <div id="statusShareListContainer" class="p-4 sm:p-6 space-y-5 bg-white">
+                <div class="py-12 text-center text-xs text-slate-400">正在同步最新賣況資料，請稍候...</div>
+            </div>
+        </section>
+
+        <div class="text-center text-[11px] text-slate-400">
+            本頁面僅顯示該團型公開梯次狀態（成團／開放收客中），資料即時同步雲端
+        </div>
+    </main>
+
+        <!-- ==========================================
          產品部內部主內容區
     =========================================== -->
     <main id="internalMainContent" class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
@@ -1429,7 +1475,10 @@
         let INITIAL_CORE_USERS_HASHED = [];
         let hashedUserDirectory = [];
         let rosterRoleFilterTab = "ALL";
-        const isSalesUrlMode = new URLSearchParams(window.location.search).get("view") === "sales";
+        const urlParamsGlobal = new URLSearchParams(window.location.search);
+        const isSalesUrlMode = urlParamsGlobal.get("view") === "sales";
+        const isStatusShareMode = urlParamsGlobal.get("view") === "status";
+        const statusShareMotherCode = (urlParamsGlobal.get("code") || "").trim().toUpperCase();
         let salesViewYear = new Date().getFullYear();
         let salesViewMonth = new Date().getMonth() + 1;
         let salesSelectedMobileDate = formatYMD(new Date());
@@ -2199,6 +2248,18 @@
 
         function applyLoggedInUserUI() {
             const gate = document.getElementById("authGateOverlay");
+            const statusMain = document.getElementById("statusShareMain");
+            const headerEl = document.querySelector("header");
+            if (isStatusShareMode) {
+                if (gate) gate.classList.add("hidden");
+                if (headerEl) headerEl.classList.add("hidden");
+                document.getElementById("internalMainContent")?.classList.add("hidden");
+                document.getElementById("salesPortalMain")?.classList.add("hidden");
+                if (statusMain) statusMain.classList.remove("hidden");
+                return;
+            }
+            if (statusMain) statusMain.classList.add("hidden");
+            if (headerEl) headerEl.classList.remove("hidden");
             const label = document.getElementById("currentUserNameLabel");
             const batchBtn = document.getElementById("batchImportNavBtn");
             const scheduleBtn = document.getElementById("launchScheduleNavBtn");
@@ -3124,6 +3185,9 @@
                             <button type="button" onclick="openPricingViewModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold transition">
                                 <span>💰 報價資訊</span>
                             </button>
+                            ${p.motherCode ? `<button type="button" onclick="copyHotelStatusShareUrl('${escapeHtml(p.motherCode)}', '${escapeHtml(p.tourName)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-300 text-[11px] font-bold transition" title="一鍵複製給飯店的專屬免登入賣況連結">
+                                <span>🔗 賣況連結</span>
+                            </button>` : ""}
                             <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
                                 <i class="fa-solid fa-plus"></i>加開梯次
                             </button>
@@ -4632,6 +4696,10 @@
         // 全域總渲染入口
         // ==========================================
         window.renderAll = function() {
+            if (isStatusShareMode) {
+                renderStatusSharePage();
+                return;
+            }
             if (isSalesViewActive()) {
                 renderSalesPortal();
                 return;
@@ -5647,6 +5715,175 @@
             closeBatchImportModal();
             renderAll();
             showToast(`批次匯入完成！新增 ${addedCount} 筆、合併更新 ${updatedCount} 筆架上行程並已同步雲端。`);
+        };
+
+
+        // ==========================================
+        // 免登入專屬賣況連結（?view=status&code=母團團號）
+        // 連動 Firebase（與卡團８後台／產品順產中台共用同一資料來源）
+        // ==========================================
+        window.copyHotelStatusShareUrl = function(motherCode, tourName) {
+            const cleanCode = (motherCode || "").trim().toUpperCase();
+            if (!cleanCode) {
+                showToast("⚠️ 此行程尚未填寫母團團號，無法產生賣況連結");
+                return;
+            }
+            const shareUrlObj = new URL(window.location.href);
+            shareUrlObj.search = `?view=status&code=${encodeURIComponent(cleanCode)}`;
+            const shareUrl = shareUrlObj.toString();
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
+                }).catch(() => {
+                    const ta = document.createElement("textarea");
+                    ta.value = shareUrl;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(ta);
+                    showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
+                });
+            } else {
+                const ta = document.createElement("textarea");
+                ta.value = shareUrl;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                document.body.removeChild(ta);
+                showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
+            }
+        };
+
+        function isDepartureConfirmed(prod, ymd) {
+            // 支援多種與卡團８後台 (dispatch.html) 相容之成團狀態欄位
+            const dMap = prod?.confirmedDates || prod?.groupStatuses || prod?.departureStatuses || prod?.dispatchStatuses || {};
+            if (dMap && typeof dMap === "object") {
+                const rawVal = dMap[ymd];
+                if (rawVal === true) return true;
+                if (typeof rawVal === "string" && (rawVal.includes("成團") || rawVal.toUpperCase() === "CONFIRMED" || rawVal.toUpperCase() === "FORMED")) {
+                    return true;
+                }
+                if (rawVal && typeof rawVal === "object") {
+                    const statusTxt = String(rawVal.status || rawVal.groupStatus || rawVal.state || "");
+                    if (rawVal.confirmed === true || rawVal.isConfirmed === true || statusTxt.includes("成團")) {
+                        return true;
+                    }
+                }
+            }
+            // 若 Firebase 全域狀態中有記錄對應母團+日期之成團狀態
+            const dispatchRecords = appState.dispatchRecords || appState.confirmedGroups || {};
+            const groupKey1 = `${(prod?.motherCode || "").toUpperCase()}_${ymd}`;
+            const groupKey2 = `${prod?.id}_${ymd}`;
+            const rec = dispatchRecords[groupKey1] || dispatchRecords[groupKey2];
+            if (rec) {
+                const txt = typeof rec === "string" ? rec : String(rec.status || rec.groupStatus || "");
+                if (rec === true || txt.includes("成團")) return true;
+            }
+            return false;
+        }
+
+        window.renderStatusSharePage = function() {
+            const titleEl = document.getElementById("statusShareTitle");
+            const updatedEl = document.getElementById("statusShareUpdatedAt");
+            const syncTextEl = document.getElementById("statusShareSyncText");
+            const statTotalEl = document.getElementById("statusShareStatTotal");
+            const statConfirmedEl = document.getElementById("statusShareStatConfirmed");
+            const statOpenEl = document.getElementById("statusShareStatOpen");
+            const listContainer = document.getElementById("statusShareListContainer");
+            if (!listContainer) return;
+
+            if (syncTextEl) {
+                syncTextEl.textContent = isCloudConnected ? "☁️ 已即時同步雲端" : "同步連線中...";
+            }
+
+            const nowStr = formatYMD(new Date()).replace(/-/g, "/");
+            if (updatedEl) {
+                updatedEl.textContent = `更新時間：${nowStr}`;
+            }
+
+            if (!statusShareMotherCode) {
+                if (titleEl) titleEl.textContent = "賣況更新｜未指定母團團號";
+                listContainer.innerHTML = `<div class="py-12 text-center text-sm font-bold text-slate-500">網址缺少團號參數（例如：?view=status&code=STWILN2F）</div>`;
+                return;
+            }
+
+            const matchedProd = (appState.products || []).find(
+                p => (p.motherCode || "").trim().toUpperCase() === statusShareMotherCode
+            );
+
+            if (!matchedProd) {
+                if (titleEl) titleEl.textContent = `賣況更新｜（${statusShareMotherCode}）`;
+                listContainer.innerHTML = `<div class="py-12 text-center text-sm font-bold text-slate-500">查無此團號（${escapeHtml(statusShareMotherCode)}）的公開賣況資料，請確認網址是否正確。</div>`;
+                return;
+            }
+
+            // 標題嚴格依格式：賣況更新｜{行程團名}（{母團團號}）
+            if (titleEl) {
+                titleEl.textContent = `賣況更新｜${matchedProd.tourName}（${matchedProd.motherCode}）`;
+            }
+            document.title = `賣況更新｜${matchedProd.tourName}（${matchedProd.motherCode}）`;
+
+            // 依出發日期由近到遠排序（自動修正跨年排序）
+            const allDates = [...(matchedProd.departureDates || [])].filter(Boolean).sort();
+            const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
+
+            let confirmedCount = 0;
+            let openCount = 0;
+
+            const monthGroups = new Map();
+            allDates.forEach(ymd => {
+                const confirmed = isDepartureConfirmed(matchedProd, ymd);
+                if (confirmed) confirmedCount++;
+                else openCount++;
+
+                const ym = ymd.slice(0, 7).replace("-", " 年 ") + " 月";
+                if (!monthGroups.has(ym)) monthGroups.set(ym, []);
+                monthGroups.get(ym).push({ ymd, confirmed });
+            });
+
+            if (statTotalEl) statTotalEl.textContent = String(allDates.length);
+            if (statConfirmedEl) statConfirmedEl.textContent = String(confirmedCount);
+            if (statOpenEl) statOpenEl.textContent = String(openCount);
+
+            if (allDates.length === 0) {
+                listContainer.innerHTML = `<div class="py-12 text-center text-sm font-bold text-slate-400">目前尚未排定未來出發日期</div>`;
+                return;
+            }
+
+            const sectionsHtml = [];
+            monthGroups.forEach((items, monthTitle) => {
+                const rowsHtml = items.map(item => {
+                    const dObj = parseYMD(item.ymd);
+                    const wk = weekNames[dObj.getDay()];
+                    const dateDisplay = `${item.ymd.slice(5).replace("-", "/")}（${wk}）`;
+                    const badgeHtml = item.confirmed
+                        ? `<span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black shadow-2xs">成團</span>`
+                        : `<span class="inline-flex items-center px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold">開放收客中</span>`;
+                    const rowBg = item.confirmed ? "bg-emerald-50/40" : "bg-white";
+                    return `
+                    <div class="px-4 py-3 flex items-center justify-between gap-3 ${rowBg}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="text-sm sm:text-base font-black text-slate-900 font-mono">${escapeHtml(dateDisplay)}</span>
+                            <span class="hidden sm:inline-block text-[11px] font-mono text-slate-400">${escapeHtml(item.ymd)}</span>
+                        </div>
+                        <div class="shrink-0">${badgeHtml}</div>
+                    </div>`;
+                }).join("");
+
+                sectionsHtml.push(`
+                <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+                    <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-black text-slate-800">${escapeHtml(monthTitle)}</span>
+                        <span class="text-[11px] font-bold text-slate-500">共 ${items.length} 團</span>
+                    </div>
+                    <div class="divide-y divide-slate-200">
+                        ${rowsHtml}
+                    </div>
+                </div>`);
+            });
+
+            listContainer.innerHTML = sectionsHtml.join("");
         };
 
         async function bootstrap() {
