@@ -417,6 +417,7 @@
                 <span><strong class="text-emerald-700">確認</strong> = 已完成付訂人數</span>
                 <span><strong class="text-sky-700">預訂</strong> = 報名未付款人數</span>
                 <span><strong class="text-rose-700">逾期</strong> = 報名未付款期限最後一天人數</span>
+                <span><strong class="text-slate-900">加總</strong> = 確認 + 預訂 + 逾期</span>
             </div>
 
             <!-- 依月份分組之賣況清單（由近到遠自動排序） -->
@@ -5886,14 +5887,19 @@
                         ? `<span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black shadow-2xs">成團</span>`
                         : `<span class="inline-flex items-center px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold">開放收客中</span>`;
                     const rowBg = item.confirmed ? "bg-emerald-50/40" : "bg-white";
+                    const cNum = Number(counts.confirmedNum) || 0;
+                    const bNum = Number(counts.bookedNum) || 0;
+                    const oNum = Number(counts.overdueNum) || 0;
+                    const totalNum = cNum + bNum + oNum;
                     return `
                     <div class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 ${rowBg}">
                         <div class="flex items-center gap-3 sm:gap-6 min-w-0">
                             <span class="text-sm sm:text-base font-black text-slate-900 font-mono whitespace-nowrap">${escapeHtml(dateDisplay)}</span>
-                            <div class="flex items-center gap-2 sm:gap-3 text-xs font-mono">
-                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">確認 <strong class="font-black">${escapeHtml(String(counts.confirmedNum))}</strong></span>
-                                <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap">預訂 <strong class="font-black">${escapeHtml(String(counts.bookedNum))}</strong></span>
-                                <span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap">逾期 <strong class="font-black">${escapeHtml(String(counts.overdueNum))}</strong></span>
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 text-xs font-mono">
+                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">確認 <strong class="font-black">${cNum}</strong></span>
+                                <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap">預訂 <strong class="font-black">${bNum}</strong></span>
+                                <span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap">逾期 <strong class="font-black">${oNum}</strong></span>
+                                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white border border-slate-900 whitespace-nowrap">加總 <strong class="font-black">${totalNum}</strong></span>
                             </div>
                         </div>
                         <div class="shrink-0">${badgeHtml}</div>
