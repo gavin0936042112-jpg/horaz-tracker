@@ -6440,8 +6440,7 @@ await buildCoreUsers();
         function parseDelimitedList(rawStr) {
             if (Array.isArray(rawStr)) return rawStr.map(s => String(s || "").trim()).filter(Boolean);
             return String(rawStr || "")
-                .split(/[、,，;；
-]+/)
+                .split(/[、,，;；\n]+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
@@ -6449,8 +6448,7 @@ await buildCoreUsers();
         function parseDesignatedDetailsList(rawStr) {
             if (Array.isArray(rawStr)) return rawStr.map(s => String(s || "").trim()).filter(Boolean);
             return String(rawStr || "")
-                .split(/[;；
-]+/)
+                .split(/[;；\n]+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
@@ -6552,8 +6550,7 @@ await buildCoreUsers();
             document.getElementById("editLmPassedDate").value = lm.passedDate || "";
             document.getElementById("editLmNextAssessment").value = lm.nextAssessmentDate || "";
             document.getElementById("editLmThemeTags").value = Array.isArray(lm.themeTags) ? lm.themeTags.join("、") : (lm.themeTags || "");
-            document.getElementById("editLmDesignatedDetails").value = Array.isArray(lm.designatedDetails) ? lm.designatedDetails.join("
-") : (lm.designatedDetails || "");
+            document.getElementById("editLmDesignatedDetails").value = Array.isArray(lm.designatedDetails) ? lm.designatedDetails.join("\n") : (lm.designatedDetails || "");
             if (document.getElementById("editLmBankName")) document.getElementById("editLmBankName").value = lm.bankName || "";
             if (document.getElementById("editLmBankBranch")) document.getElementById("editLmBankBranch").value = lm.bankBranch || "";
             if (document.getElementById("editLmAccountName")) document.getElementById("editLmAccountName").value = lm.accountName || "";
@@ -6634,8 +6631,7 @@ await buildCoreUsers();
                 "A", "啟用", "出團穩定無重大疏失", "3", "3",
                 "2026-11-10", "2027-05-10", "寵物旅遊、緩慢時光、親子企劃", "2026/10/15 苗栗寵物團(業務張小姐指定); 2026/11/02 花東三日(全團指定)", "山岳與寵物線主力"
             ];
-            const csvContent = "﻿" + [headers.join(","), sampleRow.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")].join("
-");
+            const csvContent = "﻿" + [headers.join(","), sampleRow.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")].join("\n");
             const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -7181,8 +7177,7 @@ ${url}`;
                 const batchUrl = `https://gavin0936042112-jpg.github.io/horaz-tracker/dispatch.html?acceptBatchVehicle=${encodeURIComponent(batchId)}`;
                 const groupLines = batchItems.map((it, idx) =>
                     `${idx + 1}. ${it.dateRange}｜${it.groupCode}｜${it.tourName}（第 ${it.slotIdx + 1} 車）`
-                ).join("
-");
+                ).join("\n");
                 const noteBlock = noteText ? `
 • 備註說明：${noteText}` : "";
                 const batchMsg = `【何時旅遊・批次派車需求徵詢（共 ${batchItems.length} 團）】
@@ -7419,8 +7414,7 @@ ${closingTip}`);
                     const tourTypeTag = p.tourType ? `【${p.tourType}】` : "";
                     const ctrlTag = p.controller ? `（團控：${String(p.controller).replace(/[\s\u3000]/g, "")}）` : "";
                     return `• ${fmtMd(p.launchDate)} 預計上架｜${tourTypeTag}${p.tourName || "未命名行程"}${ctrlTag}`;
-                }).join("
-")
+                }).join("\n")
                 : "• （本週暫無排定預計上架新行程）";
 
             const upcomingExtraLines = upcomingExtraLaunches.length > 0
@@ -7428,8 +7422,7 @@ ${closingTip}`);
                     const tourTypeTag = p.tourType ? `【${p.tourType}】` : "";
                     const ctrlTag = p.controller ? `（團控：${String(p.controller).replace(/[\s\u3000]/g, "")}）` : "";
                     return `• ${fmtMd(p.launchDate)} 預計加開｜${tourTypeTag}${p.tourName || "未命名行程"}${ctrlTag}`;
-                }).join("
-")
+                }).join("\n")
                 : "• （本週暫無排定預計加開行程）";
 
 
@@ -7517,8 +7510,7 @@ ${entryLines.join("
             });
 
             const nearFormedLines = nearFormedBlocks.length > 0
-                ? nearFormedBlocks.join("
-")
+                ? nearFormedBlocks.join("\n")
                 : "• （目前尚無差 10 席以內即將成團的 S 系列團）";
 
             // 依相同團名合併分組，並標記所屬 12 大主題分類
@@ -7569,8 +7561,7 @@ ${entryLines.join("
             });
 
             const formedListText = formedBlocks.length > 0
-                ? formedBlocks.join("
-")
+                ? formedBlocks.join("\n")
                 : "• （目前尚無已成團或手動保出之 S 系列團）";
 
             const tpl = customTemplate !== null
@@ -7579,16 +7570,10 @@ ${entryLines.join("
 
             let cleanTpl = String(tpl).replace(/\*/g, "");
             if (!cleanTpl.includes("{本週預計加開清單}") && cleanTpl.includes("{本週預計上架清單}")) {
-                cleanTpl = cleanTpl.replace("{本週預計上架清單}", "{本週預計上架清單}
-
-🚀 本週預計加開產品預告：
-{本週預計加開清單}");
+                cleanTpl = cleanTpl.replace("{本週預計上架清單}", "{本週預計上架清單}\n\n🚀 本週預計加開產品預告：\n{本週預計加開清單}");
             }
             if (!cleanTpl.includes("{即將成團清單}") && cleanTpl.includes("{成團清單}")) {
-                cleanTpl = cleanTpl.replace("{成團清單}", "{成團清單}
-
-🔥 即將成團的團體（差 10 席以內）：
-{即將成團清單}");
+                cleanTpl = cleanTpl.replace("{成團清單}", "{成團清單}\n\n🔥 即將成團的團體（差 10 席以內）：\n{即將成團清單}");
             }
             const rendered = cleanTpl
                 .replace(/\{週區間\}/g, weekRangeLabel)
@@ -9145,8 +9130,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 "",
                 "💡 取消費已掛帳到科威系統，請務必上系統確認。"
             );
-            copyTextToClipboardSafe(lines.join("
-"));
+            copyTextToClipboardSafe(lines.join("\n"));
             showToast("📋 已複製取消費試算明細！");
         };
 
