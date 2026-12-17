@@ -5806,26 +5806,35 @@
             shareUrlObj.search = `?view=status&code=${encodeURIComponent(cleanCode)}`;
             const shareUrl = shareUrlObj.toString();
 
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(shareUrl).then(() => {
-                    showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
-                }).catch(() => {
-                    const ta = document.createElement("textarea");
-                    ta.value = shareUrl;
-                    document.body.appendChild(ta);
-                    ta.select();
-                    document.execCommand("copy");
-                    document.body.removeChild(ta);
-                    showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
-                });
-            } else {
+            const copyText = `您好，為了讓雙方能即時掌握團體的銷售進度與房況需求，我們整理了專屬的即時查詢頁面提供給您：
+
+團體銷售狀態即時查詢
+${tourName || cleanCode}
+${shareUrl}
+
+點開連結後，您可以直接在頁面上看到與操作以下內容：
+• 即時報名與銷售狀況：方便查閱團體的最新收客進度與成團狀態。
+• 前往官網行程頁：頁面附有官網連結，點選即可直接跳轉至官網查看該團的完整行程。
+• 後續作業對焦：系統資料會隨銷售進度自動更新，隨時點開都能確認，便於協助安排團體作業。
+
+如有任何問題，或需要進一步確認房型與保留期限，隨時跟我們說。`;
+
+            const fallbackCopy = () => {
                 const ta = document.createElement("textarea");
-                ta.value = shareUrl;
+                ta.value = copyText;
                 document.body.appendChild(ta);
                 ta.select();
                 document.execCommand("copy");
                 document.body.removeChild(ta);
-                showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
+                showToast(`🔗 已複製【${tourName}】賣況說明與專屬連結！`);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(copyText).then(() => {
+                    showToast(`🔗 已複製【${tourName}】賣況說明與專屬連結！`);
+                }).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
             }
         };
 
