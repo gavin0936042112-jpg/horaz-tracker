@@ -6440,7 +6440,7 @@ await buildCoreUsers();
         function parseDelimitedList(rawStr) {
             if (Array.isArray(rawStr)) return rawStr.map(s => String(s || "").trim()).filter(Boolean);
             return String(rawStr || "")
-                .split(/[、,，;；\n]+/)
+                .split(/[、,，;；\r\n]+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
@@ -6448,7 +6448,7 @@ await buildCoreUsers();
         function parseDesignatedDetailsList(rawStr) {
             if (Array.isArray(rawStr)) return rawStr.map(s => String(s || "").trim()).filter(Boolean);
             return String(rawStr || "")
-                .split(/[;；\n]+/)
+                .split(/[;；\r\n]+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
@@ -6773,9 +6773,7 @@ await buildCoreUsers();
         // ==========================================
         window.copyNewLeaderRegisterLink = function() {
             const url = "https://gavin0936042112-jpg.github.io/horaz-guide-2027/?registerLeader=1";
-            const msg = `【何時旅遊・新領隊資料建檔通知】
-歡迎加入何時旅遊領隊團隊！請點擊下方專屬連結填寫您的基本資料與撥款帳戶資訊（每一欄皆為必填）：
-${url}`;
+            const msg = `【何時旅遊・新領隊資料建檔通知】\n歡迎加入何時旅遊領隊團隊！請點擊下方專屬連結填寫您的基本資料與撥款帳戶資訊（每一欄皆為必填）：\n${url}`;
             copyTextToClipboardSafe(msg);
             showToast("📋 已複製「新領隊填寫連結」與通知文案，可直接貼給新領隊！");
         };
@@ -6789,9 +6787,7 @@ ${url}`;
             if (lm.name) params.set("leader", lm.name);
             const url = `https://gavin0936042112-jpg.github.io/horaz-guide-2027/?${params.toString()}`;
             const callName = lm.nickname ? `${lm.name}（${lm.nickname}）` : lm.name;
-            const msg = `【何時旅遊・領隊基本與帳戶資料確認通知】
-${callName}您好！請點擊下方專屬連結核對您的個人資料與撥款帳戶資訊是否正確，若有缺少的欄位請協助一併補齊送出：
-${url}`;
+            const msg = `【何時旅遊・領隊基本與帳戶資料確認通知】\n${callName}您好！請點擊下方專屬連結核對您的個人資料與撥款帳戶資訊是否正確，若有缺少的欄位請協助一併補齊送出：\n${url}`;
             copyTextToClipboardSafe(msg);
             showToast(`📋 已複製【${lm.name}】的資料確認與補齊連結！`);
         };
@@ -7178,30 +7174,16 @@ ${url}`;
                 const groupLines = batchItems.map((it, idx) =>
                     `${idx + 1}. ${it.dateRange}｜${it.groupCode}｜${it.tourName}（第 ${it.slotIdx + 1} 車）`
                 ).join("\n");
-                const noteBlock = noteText ? `
-• 備註說明：${noteText}` : "";
-                const batchMsg = `【何時旅遊・批次派車需求徵詢（共 ${batchItems.length} 團）】
-` +
-                    `${cleanCompany}您好！
-` +
-                    `目前有以下 ${batchItems.length} 團同規格行程需要派車協助：
-
-` +
-                    `${groupLines}
-
-` +
-                    `• 車輛規格：${vehicleSpec}
-` +
-                    `• 每日行程：${schedVal || "依操作書安排"}
-` +
-                    `• 負責團控：${operatorName}${noteBlock}
-
-` +
-                    `👉 請直接點擊下方專屬連結即可一次完成全部 ${batchItems.length} 團派車確認：
-` +
-                    `${batchUrl}
-
-` +
+                const noteBlock = noteText ? `\n• 備註說明：${noteText}` : "";
+                const batchMsg = `【何時旅遊・批次派車需求徵詢（共 ${batchItems.length} 團）】\n` +
+                    `${cleanCompany}您好！\n` +
+                    `目前有以下 ${batchItems.length} 團同規格行程需要派車協助：\n\n` +
+                    `${groupLines}\n\n` +
+                    `• 車輛規格：${vehicleSpec}\n` +
+                    `• 每日行程：${schedVal || "依操作書安排"}\n` +
+                    `• 負責團控：${operatorName}${noteBlock}\n\n` +
+                    `👉 請直接點擊下方專屬連結即可一次完成全部 ${batchItems.length} 團派車確認：\n` +
+                    `${batchUrl}\n\n` +
                     `如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認派車」；若不同意派團，請訊息回覆線控。`;
 
                 copyTextToClipboardSafe(batchMsg);
@@ -7228,17 +7210,14 @@ ${url}`;
             const specMatch = String(vInq.displayText || "").match(/[（(]([^）)]+)[）)]/);
             const vehicleSpec = specMatch ? specMatch[1] : (vInq.displayText || "遊覽車");
             const dailySchedule = vInq.dailySchedule || (Array.isArray(group.vehicleSchedules) ? group.vehicleSchedules[slotIdx] : "") || "依操作書安排";
-            const noteLine = vInq.note ? `• 備註說明：${vInq.note}
-` : "";
+            const noteLine = vInq.note ? `• 備註說明：${vInq.note}\n` : "";
             const confirmUrl = buildVehicleConfirmDirectUrl(group.groupCode, slotIdx, vInq);
             const fullDateRange = buildGroupDateRangeText(group);
 
             let tpl = dispatchState.vehicleInquiryTemplate || DEFAULT_VEHICLE_INQUIRY_TEMPLATE;
             const vClosingTip = "如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認派車」；若不同意派團，請訊息回覆線控。";
             if (!tpl.includes("已成功確認派車") && tpl.includes("{確認連結}")) {
-                tpl = tpl.replace("{確認連結}", `{確認連結}
-
-${vClosingTip}`);
+                tpl = tpl.replace("{確認連結}", `{確認連結}\n\n${vClosingTip}`);
             }
 
             const renderedMsg = tpl
@@ -7288,16 +7267,13 @@ ${vClosingTip}`);
             const leaderNick = inq.leaderNickname || "";
             const leaderCall = leaderNick ? `${leaderName}（${leaderNick}）` : leaderName;
             const confirmUrl = buildGuideConfirmDirectUrl(group.groupCode, slotIdx, inq);
-            const noteLine = inq.note ? `• 備註說明：${inq.note}
-` : "";
+            const noteLine = inq.note ? `• 備註說明：${inq.note}\n` : "";
             const fullDateRange = buildGroupDateRangeText(group);
 
             let tpl = dispatchState.lineInquiryTemplate || DEFAULT_LINE_INQUIRY_TEMPLATE;
             const closingTip = "如果同意派團，幫我點連結，等5-10秒會跳出通知視窗「已成功確認同意接團」；若不同意派團，請訊息回覆線控。";
             if (!tpl.includes("已成功確認同意接團") && tpl.includes("{確認連結}")) {
-                tpl = tpl.replace("{確認連結}", `{確認連結}
-
-${closingTip}`);
+                tpl = tpl.replace("{確認連結}", `{確認連結}\n\n${closingTip}`);
             }
 
             const renderedMsg = tpl
@@ -7499,14 +7475,10 @@ ${closingTip}`);
                         const dep = item.group;
                         return `  - ${dep.departureDate || "-"}｜差 ${padTwoDigits(item.gap)} 席成團（確認 ${padTwoDigits(item.confirmedPax)} 席／門檻 ${padTwoDigits(item.minPax)} 席｜可售 ${padTwoDigits(dep.availableSeats)} 席）`;
                     });
-                    return `• ${titlePart}
-${subLines.join("
-")}`;
+                    return `• ${titlePart}\n${subLines.join("\n")}`;
                 });
 
-                nearFormedBlocks.push(`${themeItem.icon} ${themeItem.name}
-${entryLines.join("
-")}`);
+                nearFormedBlocks.push(`${themeItem.icon} ${themeItem.name}\n${entryLines.join("\n")}`);
             });
 
             const nearFormedLines = nearFormedBlocks.length > 0
@@ -7550,14 +7522,10 @@ ${entryLines.join("
                             : "";
                         return `  - ${dep.departureDate || "-"}｜可售 ${avail} 席｜預訂 ${resv} 席｜確認 ${conf} 席${manualTag}`;
                     });
-                    return `• ${linkedTitle}
-${subLines.join("
-")}`;
+                    return `• ${linkedTitle}\n${subLines.join("\n")}`;
                 });
 
-                formedBlocks.push(`${themeItem.icon} ${themeItem.name}
-${entryLines.join("
-")}`);
+                formedBlocks.push(`${themeItem.icon} ${themeItem.name}\n${entryLines.join("\n")}`);
             });
 
             const formedListText = formedBlocks.length > 0
@@ -8880,7 +8848,6 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             initFirebaseSync();
         }
 
-
         // ==========================================
         // 🧮 取消費計算試算器（僅限主管與團控，OP 不可見）
         // ==========================================
@@ -9133,6 +9100,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             copyTextToClipboardSafe(lines.join("\n"));
             showToast("📋 已複製取消費試算明細！");
         };
+
 
         bootstrap();
     </script>
