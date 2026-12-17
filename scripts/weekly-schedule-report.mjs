@@ -139,18 +139,17 @@ async function main() {
 
   const titleLine =
     mode === "NEXT_WEEK"
-      ? `📅 *【國內產品部・下週製作與預計上架排程預告】*（${rangeLabel}）`
-      : `📅 *【國內產品部・本週製作與預計上架排程提醒】*（${rangeLabel}）`;
+      ? `📅 【國內產品部・下週製作與預計上架排程預告】（${rangeLabel}）`
+      : `📅 【國內產品部・本週製作與預計上架排程提醒】（${rangeLabel}）`;
 
   const prepLines =
     prepList.length > 0
       ? prepList
           .map((p) => {
-            const icon = TOUR_TYPE_ICONS[p.tourType] || "🚌";
             const mention = formatControllerSlackMention(p.controller);
             const sopDone = Array.isArray(p.checklist) ? p.checklist.filter(Boolean).length : 0;
-            const launchHint = p.launchDate ? `，預計上架日：${formatMD(p.launchDate)}` : "";
-            return `• ${mention}｜${icon} ${p.tourType}｜*${p.tourName}*（製作期：${formatMD(p.prepStart)}～${formatMD(p.launchDate)}${launchHint}，SOP ${sopDone}/12）`;
+            const launchStr = p.launchDate ? formatMD(p.launchDate) : "待定";
+            return `• ${p.tourType}｜上架日：${launchStr}｜${p.tourName}｜${mention}（製作期：${formatMD(p.prepStart)}～${launchStr}，SOP ${sopDone}/12）`;
           })
           .join("\n")
       : "• （此週目前無排定製作中之行程）";
@@ -159,10 +158,10 @@ async function main() {
     launchList.length > 0
       ? launchList
           .map((p) => {
-            const icon = TOUR_TYPE_ICONS[p.tourType] || "🚌";
             const mention = formatControllerSlackMention(p.controller);
             const sopDone = Array.isArray(p.checklist) ? p.checklist.filter(Boolean).length : 0;
-            return `• 🚀 *${formatMD(p.launchDate)} 預計上架*｜${mention}｜${icon} ${p.tourType}｜*${p.tourName}*（SOP ${sopDone}/12）`;
+            const launchStr = p.launchDate ? formatMD(p.launchDate) : "待定";
+            return `• ${p.tourType}｜上架日：${launchStr}｜${p.tourName}｜${mention}（SOP ${sopDone}/12）`;
           })
           .join("\n")
       : "• （此週目前無預計上架之行程）";
@@ -170,10 +169,10 @@ async function main() {
   const fullMsg = [
     titleLine,
     "",
-    mode === "NEXT_WEEK" ? "*🛠️ 下週製作中產品清單：*" : "*🛠️ 本週製作中產品清單：*",
+    mode === "NEXT_WEEK" ? "🛠️ 下週製作中產品清單：" : "🛠️ 本週製作中產品清單：",
     prepLines,
     "",
-    mode === "NEXT_WEEK" ? "*🚀 下週預計上架日期與產品：*" : "*🚀 本週預計上架日期與產品：*",
+    mode === "NEXT_WEEK" ? "🚀 下週預計上架日期與產品：" : "🚀 本週預計上架日期與產品：",
     launchLines,
     "",
     "👉 請各位團控夥伴依排程推進 SOP 檢核，完成 12/12 項後送出卡卡審核上架！",
