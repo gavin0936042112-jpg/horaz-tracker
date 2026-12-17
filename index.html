@@ -6022,6 +6022,7 @@
         }
 
         window.copyTierPricingFromEditor = function() {
+            syncTierPricingFromDom();
             const noteVal = document.getElementById("pqTierPricingNote")?.value || "";
             const txt = formatTierPricingText(pricingTempTiers, noteVal);
             const ta = document.createElement("textarea");
@@ -6030,7 +6031,7 @@
             ta.select();
             document.execCommand("copy");
             document.body.removeChild(ta);
-            showToast("📋 已複製平日（系列團）檔次報價！");
+            showToast("📋 已複製檔次報價（依系列團價格增減）！");
         };
 
         window.copyTierPricingByProductId = function(productId) {
@@ -6044,7 +6045,7 @@
             ta.select();
             document.execCommand("copy");
             document.body.removeChild(ta);
-            showToast("📋 已複製平日（系列團）檔次報價！");
+            showToast("📋 已複製檔次報價（依系列團價格增減）！");
         };
 
         window.addHotelRowInPricingModal = function() {
