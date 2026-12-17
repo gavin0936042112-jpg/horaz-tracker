@@ -2693,6 +2693,35 @@ https://www.horaz.com/dm/`;
         let pendingCloudWriteUntil = 0;
         let cloudSaveDebounceTimer = null;
 
+        function buildGroupStatusSummaryMap() {
+            const summary = {};
+            const groups = Array.isArray(dispatchState.groups) ? dispatchState.groups : [];
+            groups.forEach(g => {
+                if (!g || !g.groupCode) return;
+                const code = String(g.groupCode).trim().toUpperCase();
+                const dep = normalizeYmdStr(g.departureDate || "");
+                const f = evaluateGroupFormation(g);
+                const entry = {
+                    groupCode: code,
+                    departureDate: dep,
+                    tourName: g.tourName || "",
+                    confirmedCount: Number(g.confirmedPax) || 0,
+                    bookedCount: Number(g.reservedPax) || 0,
+                    overdueCount: Number(g.overduePax) || 0,
+                    isFormed: Boolean(f.isFormed),
+                    isCancelled: Boolean(f.isCancelled)
+                };
+                summary[code] = entry;
+                if (dep) {
+                    const prefix = code.slice(0, 8);
+                    if (prefix) summary[`${prefix}_${dep}`] = entry;
+                    const tType = String(g.tourType || "").trim().toUpperCase();
+                    if (tType) summary[`${tType}_${dep}`] = entry;
+                }
+            });
+            return summary;
+        }
+
         function persistDispatchState() {
             saveLocalCache();
             pendingCloudWriteUntil = Date.now() + 2500;
@@ -2707,6 +2736,14 @@ https://www.horaz.com/dm/`;
                             ...dispatchState,
                             updatedAt: new Date().toISOString()
                         });
+                        if (mainBoardDocRef) {
+                            try {
+                                await setDoc(mainBoardDocRef, {
+                                    groupStatusSummary: buildGroupStatusSummaryMap(),
+                                    dispatchSyncedAt: new Date().toISOString()
+                                }, { merge: true });
+                            } catch (e) {}
+                        }
                         updateSyncBadge("online", "☁️ 雲端即時同步中");
                     } catch (err) {
                         console.error("Dispatch Firestore save error:", err);
@@ -9206,7 +9243,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-slate-900">
                     </div>
                     <div>
-                        <label class="block font-bold text-rose-900 mb-1">單人直售價（可手動調整）</label>
+                        <label class="block font-bold text-rose-900 mb-1">單人直售價（可調整）</label>
                         <input type="number" id="ccUnitPriceInput" min="0" step="1" value="0" oninput="recalcCancellationFee()"
                                class="w-full bg-white border border-rose-300 rounded-xl px-3 py-2 font-mono font-black text-rose-950">
                     </div>

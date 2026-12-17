@@ -376,62 +376,7 @@
         </section>
     </main>
 
-
     <!-- ==========================================
-         免登入公開賣況分享頁（?view=status&code=母團團號）
-         連動 Firebase 即時同步（與卡團８後台／產品順產中台共用同一資料庫）
-         僅顯示單一母團：無飯店名稱、無成本、無內部備註
-    =========================================== -->
-    <main id="statusShareMain" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
-        <section class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 sm:px-7 py-5 bg-gradient-to-r from-slate-900 via-slate-800 to-sky-900 text-white space-y-2">
-                <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold text-sky-200">
-                    <span class="px-2 py-0.5 rounded-full bg-white/15 border border-white/20">即時賣況表</span>
-                    <span id="statusShareSyncText">雲端同步中...</span>
-                </div>
-                <h1 id="statusShareTitle" class="text-lg sm:text-2xl font-black tracking-tight leading-snug">
-                    賣況更新｜載入中...
-                </h1>
-                <p id="statusShareUpdatedAt" class="text-xs text-slate-300">更新時間：—</p>
-            </div>
-
-            <!-- 頂部 3 個核心數字摘要 -->
-            <div class="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/70">
-                <div class="py-3.5 px-3 text-center">
-                    <div class="text-[11px] font-bold text-slate-500">總梯次數</div>
-                    <div id="statusShareStatTotal" class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">0</div>
-                </div>
-                <div class="py-3.5 px-3 text-center">
-                    <div class="text-[11px] font-bold text-emerald-700">成團</div>
-                    <div id="statusShareStatConfirmed" class="text-xl sm:text-2xl font-black text-emerald-600 mt-0.5">0</div>
-                </div>
-                <div class="py-3.5 px-3 text-center">
-                    <div class="text-[11px] font-bold text-sky-700">開放收客中</div>
-                    <div id="statusShareStatOpen" class="text-xl sm:text-2xl font-black text-sky-600 mt-0.5">0</div>
-                </div>
-            </div>
-
-            <!-- 數字意義說明列 -->
-            <div class="px-5 sm:px-7 py-2.5 bg-amber-50/60 border-b border-slate-200 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1.5 text-[11px] sm:text-xs text-slate-700">
-                <span class="font-black text-slate-900">數字說明：</span>
-                <span><strong class="text-emerald-700">確認</strong> = 已完成付訂人數</span>
-                <span><strong class="text-sky-700">預訂</strong> = 報名未付款人數</span>
-                <span><strong class="text-rose-700">逾期</strong> = 報名未付款期限最後一天人數</span>
-                <span><strong class="text-slate-900">加總</strong> = 確認 + 預訂 + 逾期</span>
-            </div>
-
-            <!-- 依月份分組之賣況清單（由近到遠自動排序） -->
-            <div id="statusShareListContainer" class="p-4 sm:p-6 space-y-5 bg-white">
-                <div class="py-12 text-center text-xs text-slate-400">正在同步最新賣況資料，請稍候...</div>
-            </div>
-        </section>
-
-        <div class="text-center text-[11px] text-slate-400">
-            本頁面僅顯示該團型公開梯次狀態（成團／開放收客中），資料即時同步雲端
-        </div>
-    </main>
-
-        <!-- ==========================================
          產品部內部主內容區
     =========================================== -->
     <main id="internalMainContent" class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
@@ -784,16 +729,9 @@
 
                 <!-- 區塊 A：基本團費報價區 -->
                 <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-3.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center justify-between">
                         <span class="text-sm font-black text-slate-900">一、基本團費報價區</span>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-[11px] text-slate-500">直批差自動計算為「直客價 − 同業價」</span>
-                            <select id="pqTipInclusion" class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-1.5 text-xs font-bold text-amber-950 focus:outline-none">
-                                <option value="此報價不包含領隊小費100元/天" selected>此報價不包含領隊小費100元/天</option>
-                                <option value="此報價不包含領隊小費150元/天">此報價不包含領隊小費150元/天</option>
-                                <option value="此報價包含領隊小費">此報價包含領隊小費</option>
-                            </select>
-                        </div>
+                        <span class="text-[11px] text-slate-500">直批差自動計算為「直客價 − 同業價」</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -884,21 +822,6 @@
                     <div>
                         <label class="block font-bold text-amber-900 mb-1">團體備註、加價說明（針對假日出發可能有的額外加價）</label>
                         <textarea id="pqHolidaySurchargeNote" rows="2" placeholder="例如：週五／週六出發每人加價 500 元，連續假日依飯店公告另計..." class="w-full bg-amber-50/50 border border-amber-200 rounded-xl px-3 py-2 text-xs"></textarea>
-                    </div>
-
-                    <!-- 平日檔次報價（系列團檔次報價） -->
-                    <div class="bg-white border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-black text-indigo-950 text-xs">📊 檔次報價（依系列團價格增減）</span>
-                            <button type="button" onclick="copyTierPricingFromEditor()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-2xs transition">
-                                📋 一鍵複製檔次報價
-                            </button>
-                        </div>
-                        <div id="pqTierPricingRows" class="space-y-1.5"></div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">檔次報價備註</label>
-                            <input type="text" id="pqTierPricingNote" placeholder="＊報價不含小費每人每天100元" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-                        </div>
                     </div>
                 </div>
 
@@ -1484,10 +1407,7 @@
         let INITIAL_CORE_USERS_HASHED = [];
         let hashedUserDirectory = [];
         let rosterRoleFilterTab = "ALL";
-        const urlParamsGlobal = new URLSearchParams(window.location.search);
-        const isSalesUrlMode = urlParamsGlobal.get("view") === "sales";
-        const isStatusShareMode = urlParamsGlobal.get("view") === "status";
-        const statusShareMotherCode = (urlParamsGlobal.get("code") || "").trim().toUpperCase();
+        const isSalesUrlMode = new URLSearchParams(window.location.search).get("view") === "sales";
         let salesViewYear = new Date().getFullYear();
         let salesViewMonth = new Date().getMonth() + 1;
         let salesSelectedMobileDate = formatYMD(new Date());
@@ -2257,18 +2177,6 @@
 
         function applyLoggedInUserUI() {
             const gate = document.getElementById("authGateOverlay");
-            const statusMain = document.getElementById("statusShareMain");
-            const headerEl = document.querySelector("header");
-            if (isStatusShareMode) {
-                if (gate) gate.classList.add("hidden");
-                if (headerEl) headerEl.classList.add("hidden");
-                document.getElementById("internalMainContent")?.classList.add("hidden");
-                document.getElementById("salesPortalMain")?.classList.add("hidden");
-                if (statusMain) statusMain.classList.remove("hidden");
-                return;
-            }
-            if (statusMain) statusMain.classList.add("hidden");
-            if (headerEl) headerEl.classList.remove("hidden");
             const label = document.getElementById("currentUserNameLabel");
             const batchBtn = document.getElementById("batchImportNavBtn");
             const scheduleBtn = document.getElementById("launchScheduleNavBtn");
@@ -3194,9 +3102,6 @@
                             <button type="button" onclick="openPricingViewModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold transition">
                                 <span>💰 報價資訊</span>
                             </button>
-                            ${p.motherCode ? `<button type="button" onclick="copyHotelStatusShareUrl('${escapeHtml(p.motherCode)}', '${escapeHtml(p.tourName)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-300 text-[11px] font-bold transition" title="一鍵複製給飯店的專屬免登入賣況連結">
-                                <span>🔗 賣況連結</span>
-                            </button>` : ""}
                             <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
                                 <i class="fa-solid fa-plus"></i>加開梯次
                             </button>
@@ -4705,10 +4610,6 @@
         // 全域總渲染入口
         // ==========================================
         window.renderAll = function() {
-            if (isStatusShareMode) {
-                renderStatusSharePage();
-                return;
-            }
             if (isSalesViewActive()) {
                 renderSalesPortal();
                 return;
@@ -5726,201 +5627,6 @@
             showToast(`批次匯入完成！新增 ${addedCount} 筆、合併更新 ${updatedCount} 筆架上行程並已同步雲端。`);
         };
 
-
-        // ==========================================
-        // 免登入專屬賣況連結（?view=status&code=母團團號）
-        // 連動 Firebase（與卡團８後台／產品順產中台共用同一資料來源）
-        // ==========================================
-        window.copyHotelStatusShareUrl = function(motherCode, tourName) {
-            const cleanCode = (motherCode || "").trim().toUpperCase();
-            if (!cleanCode) {
-                showToast("⚠️ 此行程尚未填寫母團團號，無法產生賣況連結");
-                return;
-            }
-            const shareUrlObj = new URL(window.location.href);
-            shareUrlObj.search = `?view=status&code=${encodeURIComponent(cleanCode)}`;
-            const shareUrl = shareUrlObj.toString();
-
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(shareUrl).then(() => {
-                    showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
-                }).catch(() => {
-                    const ta = document.createElement("textarea");
-                    ta.value = shareUrl;
-                    document.body.appendChild(ta);
-                    ta.select();
-                    document.execCommand("copy");
-                    document.body.removeChild(ta);
-                    showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
-                });
-            } else {
-                const ta = document.createElement("textarea");
-                ta.value = shareUrl;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand("copy");
-                document.body.removeChild(ta);
-                showToast(`🔗 已複製【${tourName}】專屬賣況連結！`);
-            }
-        };
-
-        function isDepartureConfirmed(prod, ymd) {
-            // 支援多種與卡團８後台 (dispatch.html) 相容之成團狀態欄位
-            const dMap = prod?.confirmedDates || prod?.groupStatuses || prod?.departureStatuses || prod?.dispatchStatuses || {};
-            if (dMap && typeof dMap === "object") {
-                const rawVal = dMap[ymd];
-                if (rawVal === true) return true;
-                if (typeof rawVal === "string" && (rawVal.includes("成團") || rawVal.toUpperCase() === "CONFIRMED" || rawVal.toUpperCase() === "FORMED")) {
-                    return true;
-                }
-                if (rawVal && typeof rawVal === "object") {
-                    const statusTxt = String(rawVal.status || rawVal.groupStatus || rawVal.state || "");
-                    if (rawVal.confirmed === true || rawVal.isConfirmed === true || statusTxt.includes("成團")) {
-                        return true;
-                    }
-                }
-            }
-            // 若 Firebase 全域狀態中有記錄對應母團+日期之成團狀態
-            const dispatchRecords = appState.dispatchRecords || appState.confirmedGroups || {};
-            const groupKey1 = `${(prod?.motherCode || "").toUpperCase()}_${ymd}`;
-            const groupKey2 = `${prod?.id}_${ymd}`;
-            const rec = dispatchRecords[groupKey1] || dispatchRecords[groupKey2];
-            if (rec) {
-                const txt = typeof rec === "string" ? rec : String(rec.status || rec.groupStatus || "");
-                if (rec === true || txt.includes("成團")) return true;
-            }
-            return false;
-        }
-
-        window.renderStatusSharePage = function() {
-            const titleEl = document.getElementById("statusShareTitle");
-            const updatedEl = document.getElementById("statusShareUpdatedAt");
-            const syncTextEl = document.getElementById("statusShareSyncText");
-            const statTotalEl = document.getElementById("statusShareStatTotal");
-            const statConfirmedEl = document.getElementById("statusShareStatConfirmed");
-            const statOpenEl = document.getElementById("statusShareStatOpen");
-            const listContainer = document.getElementById("statusShareListContainer");
-            if (!listContainer) return;
-
-            if (syncTextEl) {
-                syncTextEl.textContent = isCloudConnected ? "☁️ 已即時同步雲端" : "同步連線中...";
-            }
-
-            const nowStr = formatYMD(new Date()).replace(/-/g, "/");
-            if (updatedEl) {
-                updatedEl.textContent = `更新時間：${nowStr}`;
-            }
-
-            if (!statusShareMotherCode) {
-                if (titleEl) titleEl.textContent = "賣況更新｜未指定母團團號";
-                listContainer.innerHTML = `<div class="py-12 text-center text-sm font-bold text-slate-500">網址缺少團號參數（例如：?view=status&code=STWILN2F）</div>`;
-                return;
-            }
-
-            const matchedProd = (appState.products || []).find(
-                p => (p.motherCode || "").trim().toUpperCase() === statusShareMotherCode
-            );
-
-            if (!matchedProd) {
-                if (titleEl) titleEl.textContent = `賣況更新｜（${statusShareMotherCode}）`;
-                listContainer.innerHTML = `<div class="py-12 text-center text-sm font-bold text-slate-500">查無此團號（${escapeHtml(statusShareMotherCode)}）的公開賣況資料，請確認網址是否正確。</div>`;
-                return;
-            }
-
-            // 標題嚴格依格式：賣況更新｜{行程團名}（{母團團號}）
-            if (titleEl) {
-                titleEl.textContent = `賣況更新｜${matchedProd.tourName}（${matchedProd.motherCode}）`;
-            }
-            document.title = `賣況更新｜${matchedProd.tourName}（${matchedProd.motherCode}）`;
-
-            // 依出發日期由近到遠排序（自動修正跨年排序）
-            const allDates = [...(matchedProd.departureDates || [])].filter(Boolean).sort();
-            const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
-
-            let confirmedCount = 0;
-            let openCount = 0;
-
-            const monthGroups = new Map();
-            allDates.forEach(ymd => {
-                const confirmed = isDepartureConfirmed(matchedProd, ymd);
-                if (confirmed) confirmedCount++;
-                else openCount++;
-
-                const ym = ymd.slice(0, 7).replace("-", " 年 ") + " 月";
-                if (!monthGroups.has(ym)) monthGroups.set(ym, []);
-                monthGroups.get(ym).push({ ymd, confirmed });
-            });
-
-            if (statTotalEl) statTotalEl.textContent = String(allDates.length);
-            if (statConfirmedEl) statConfirmedEl.textContent = String(confirmedCount);
-            if (statOpenEl) statOpenEl.textContent = String(openCount);
-
-            if (allDates.length === 0) {
-                listContainer.innerHTML = `<div class="py-12 text-center text-sm font-bold text-slate-400">目前尚未排定未來出發日期</div>`;
-                return;
-            }
-
-            function getDepartureHeadcounts(prod, ymd) {
-                const dMap = prod?.confirmedDates || prod?.groupStatuses || prod?.departureStatuses || prod?.dispatchStatuses || {};
-                const dispatchRecords = appState.dispatchRecords || appState.confirmedGroups || {};
-                const key1 = `${(prod?.motherCode || "").toUpperCase()}_${ymd}`;
-                const key2 = `${prod?.id}_${ymd}`;
-                const rec = (dMap && typeof dMap === "object" ? dMap[ymd] : null) || dispatchRecords[key1] || dispatchRecords[key2] || null;
-                if (rec && typeof rec === "object") {
-                    return {
-                        confirmedNum: rec.confirmedCount ?? rec.paidCount ?? rec.depositCount ?? rec.confirmed ?? 0,
-                        bookedNum: rec.bookedCount ?? rec.reservedCount ?? rec.unpaidCount ?? rec.pending ?? 0,
-                        overdueNum: rec.overdueCount ?? rec.dueCount ?? rec.lastDayCount ?? rec.overdue ?? 0
-                    };
-                }
-                return { confirmedNum: 0, bookedNum: 0, overdueNum: 0 };
-            }
-
-            const sectionsHtml = [];
-            monthGroups.forEach((items, monthTitle) => {
-                const rowsHtml = items.map(item => {
-                    const dObj = parseYMD(item.ymd);
-                    const wk = weekNames[dObj.getDay()];
-                    const dateDisplay = `${item.ymd.slice(5).replace("-", "/")}（${wk}）`;
-                    const counts = getDepartureHeadcounts(matchedProd, item.ymd);
-                    const badgeHtml = item.confirmed
-                        ? `<span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black shadow-2xs">成團</span>`
-                        : `<span class="inline-flex items-center px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold">開放收客中</span>`;
-                    const rowBg = item.confirmed ? "bg-emerald-50/40" : "bg-white";
-                    const cNum = Number(counts.confirmedNum) || 0;
-                    const bNum = Number(counts.bookedNum) || 0;
-                    const oNum = Number(counts.overdueNum) || 0;
-                    const totalNum = cNum + bNum + oNum;
-                    return `
-                    <div class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 ${rowBg}">
-                        <div class="flex items-center gap-3 sm:gap-6 min-w-0">
-                            <span class="text-sm sm:text-base font-black text-slate-900 font-mono whitespace-nowrap">${escapeHtml(dateDisplay)}</span>
-                            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 text-xs font-mono">
-                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">確認 <strong class="font-black">${cNum}</strong></span>
-                                <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap">預訂 <strong class="font-black">${bNum}</strong></span>
-                                <span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap">逾期 <strong class="font-black">${oNum}</strong></span>
-                                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white border border-slate-900 whitespace-nowrap">加總 <strong class="font-black">${totalNum}</strong></span>
-                            </div>
-                        </div>
-                        <div class="shrink-0">${badgeHtml}</div>
-                    </div>`;
-                }).join("");
-
-                sectionsHtml.push(`
-                <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-                    <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-                        <span class="text-xs sm:text-sm font-black text-slate-800">${escapeHtml(monthTitle)}</span>
-                        <span class="text-[11px] font-bold text-slate-500">共 ${items.length} 團</span>
-                    </div>
-                    <div class="divide-y divide-slate-200">
-                        ${rowsHtml}
-                    </div>
-                </div>`);
-            });
-
-            listContainer.innerHTML = sectionsHtml.join("");
-        };
-
         async function bootstrap() {
             await buildHashedDirectory();
             restoreSessionUser();
@@ -5973,8 +5679,7 @@
                 costNoBed1: "",
                 costNoBed2AgeLabel: "",
                 costNoBed2: "",
-                holidaySurcharge: "",
-                costInternalNote: ""
+                holidaySurcharge: ""
             };
         }
 
@@ -6024,13 +5729,11 @@
                     floatWeekday: Boolean(h.floatWeekday),
                     floatFri: Boolean(h.floatFri),
                     floatSat: Boolean(h.floatSat),
-                    floatSun: Boolean(h.floatSun),
-                    costInternalNote: h.costInternalNote || ""
+                    floatSun: Boolean(h.floatSun)
                 }))
                 : [];
 
             return {
-                tipInclusion: p.tipInclusion || "此報價不包含領隊小費100元/天",
                 vehicleType: p.vehicleType || "三排椅",
                 doubleDirect: p.doubleDirect ?? "",
                 doubleAgent: p.doubleAgent ?? "",
@@ -6046,21 +5749,6 @@
                 child2Direct: p.child2Direct ?? "",
                 child2Agent: p.child2Agent ?? "",
                 holidaySurchargeNote: p.holidaySurchargeNote || "",
-                tierPricing: Array.isArray(p.tierPricing) && p.tierPricing.length > 0
-                    ? p.tierPricing.map(t => ({
-                        range: t.range ?? "",
-                        action: t.action ?? "",
-                        amount: t.amount ?? ""
-                    }))
-                    : [
-                        { range: "40人以上", action: "可扣", amount: "" },
-                        { range: "35人 至 39人", action: "可扣", amount: "" },
-                        { range: "30人 至 34人", action: "直客價", amount: "" },
-                        { range: "25人 至 29人", action: "加價", amount: "" },
-                        { range: "20人 至 24人", action: "加價", amount: "" },
-                        { range: "15人 至 19人", action: "加價", amount: "" }
-                    ],
-                tierPricingNote: p.tierPricingNote ?? "＊報價不含小費每人每天100元",
                 hotels
             };
         }
@@ -6109,8 +5797,6 @@
 
         function renderPricingHotelsEditor() {
             const container = document.getElementById("pricingHotelsListContainer");
-            const formScroller = document.getElementById("pricingInfoForm");
-            const prevScrollTop = formScroller ? formScroller.scrollTop : 0;
             if (!container) return;
             if (pricingTempHotels.length === 0) {
                 container.innerHTML = `<div class="bg-white border border-dashed border-emerald-300 rounded-xl p-4 text-center text-slate-500">尚未新增住宿飯店，點擊右上角「+ 新增飯店」即可建立（續住同飯店只需填一格並註明晚數）。</div>`;
@@ -6178,7 +5864,7 @@
                             { key: "sun",     label: "週日", dKey: "sunDouble",  tKey: "sunTriple",  qKey: "sunQuad",  oKey: "otherSun",     mealKey: "mealSun",     secondMealKey: "secondMealSun",     floatKey: "floatSun" }
                         ].map(row => {
                             const mealType = h[row.mealKey] || "一泊一食";
-                            const hasExtraMeals = mealType !== "一泊一食";
+                            const isTwoMeals = mealType === "一泊二食";
                             const isFloating = Boolean(h[row.floatKey]);
                             const dLabel = isFloating ? "參考二人房" : "二人房成本";
                             const tLabel = isFloating ? "參考三人房" : "三人房成本";
@@ -6194,14 +5880,13 @@
                                     </label>
                                     ${isFloating ? `<span class="text-[10px] font-black text-rose-700 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-md">浮動價格以實際報價為主</span>` : ""}
                                 </div>
-                                <div class="flex flex-wrap items-center gap-1.5" data-meal-row="${row.key}">
-                                    <select id="mealSel_${h.id}_${row.key}" onchange="handleMealTypeChange('${h.id}', '${row.key}', '${row.mealKey}', this.value)" class="bg-amber-50 border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] font-bold text-amber-950 focus:outline-none">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <select onchange="updateTempHotelField('${h.id}', '${row.mealKey}', this.value); renderPricingHotelsEditor();" class="bg-amber-50 border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] font-bold text-amber-950 focus:outline-none">
                                         <option value="一泊一食" ${mealType === "一泊一食" ? "selected" : ""}>一泊一食</option>
-                                        <option value="一泊二食" ${mealType === "一泊二食" ? "selected" : ""}>一泊二食</option>
-                                        <option value="一泊三食" ${mealType === "一泊三食" ? "selected" : ""}>一泊三食</option>
-                                        <option value="一泊四食" ${mealType === "一泊四食" ? "selected" : ""}>一泊四食</option>
+                                        <option value="一泊二食" ${isTwoMeals ? "selected" : ""}>一泊二食</option>
                                     </select>
-                                    <input id="mealDetail_${h.id}_${row.key}" type="text" value="${escapeHtml(h[row.secondMealKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.secondMealKey}', this.value)" placeholder="餐食內容（如：自助早餐＋自助晚餐＋下午茶）" class="${hasExtraMeals ? "inline-block" : "hidden"} w-56 bg-white border border-amber-400 rounded-lg px-2.5 py-1 text-[11px] text-slate-900 focus:outline-none">
+                                    ${isTwoMeals ? `
+                                    <input type="text" value="${escapeHtml(h[row.secondMealKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.secondMealKey}', this.value)" placeholder="第二食是什麼（如：晚餐／風味餐）" class="w-44 bg-white border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] text-slate-800 focus:outline-none">` : ""}
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -6224,101 +5909,10 @@
                             </div>
                         </div>`;
                         }).join("")}
-                        <div class="pt-1 border-t border-amber-200/70">
-                            <label class="block text-[10px] font-bold text-amber-950 mb-0.5">📝 成本內部備註（僅主管與團控可見，業務與 OP 隱藏）</label>
-                            <textarea rows="2" oninput="updateTempHotelField('${h.id}', 'costInternalNote', this.value)" placeholder="填寫內部成本計算備註、議價細節或保留房條件..." class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-[11px]">${escapeHtml(h.costInternalNote || '')}</textarea>
-                        </div>
-                    </div>
-                </div>
-            `).join("");
-            if (formScroller) formScroller.scrollTop = prevScrollTop;
-        }
-
-
-        let pricingTempTiers = [];
-
-        function syncTierPricingFromDom() {
-            const box = document.getElementById("pqTierPricingRows");
-            if (!box) return;
-            const rowEls = box.querySelectorAll("[data-tier-row]");
-            if (!rowEls.length) return;
-            const nextList = [];
-            rowEls.forEach((rowEl, idx) => {
-                const base = pricingTempTiers[idx] || { range: "", action: "可扣", amount: "" };
-                const rangeInput = rowEl.querySelector(".tier-range-input");
-                const actionSelect = rowEl.querySelector(".tier-action-select");
-                const amountInput = rowEl.querySelector(".tier-amount-input");
-                nextList.push({
-                    range: rangeInput ? rangeInput.value : (base.range || ""),
-                    action: actionSelect ? actionSelect.value : (base.action || "可扣"),
-                    amount: amountInput ? amountInput.value : (base.amount || "")
-                });
-            });
-            pricingTempTiers = nextList;
-        }
-
-        function renderTierPricingEditor() {
-            const box = document.getElementById("pqTierPricingRows");
-            if (!box) return;
-            box.innerHTML = pricingTempTiers.map((t, idx) => `
-                <div data-tier-row="${idx}" class="grid grid-cols-12 gap-2 items-center">
-                    <input type="text" value="${escapeHtml(t.range)}" oninput="pricingTempTiers[${idx}].range = this.value" onchange="pricingTempTiers[${idx}].range = this.value" placeholder="例如：40人以上" class="tier-range-input col-span-5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
-                    <select onchange="pricingTempTiers[${idx}].action = this.value" class="tier-action-select col-span-3 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
-                        <option value="可扣" ${t.action === "可扣" ? "selected" : ""}>可扣</option>
-                        <option value="直客價" ${t.action === "直客價" ? "selected" : ""}>直客價</option>
-                        <option value="加價" ${t.action === "加價" ? "selected" : ""}>加價</option>
-                    </select>
-                    <div class="col-span-4 flex items-center gap-1">
-                        <input type="text" value="${escapeHtml(t.amount)}" oninput="pricingTempTiers[${idx}].amount = this.value" onchange="pricingTempTiers[${idx}].amount = this.value" placeholder="金額（直客價可留空）" class="tier-amount-input w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
-                        <span class="text-[11px] text-slate-500 shrink-0">元</span>
                     </div>
                 </div>
             `).join("");
         }
-
-        function formatTierPricingText(tiers, noteText) {
-            const lines = ["系列團檔次報價(按照系列團價格增減)"];
-            (tiers || []).forEach(t => {
-                const rng = (t.range || "").trim();
-                const act = (t.action || "").trim();
-                const amt = (t.amount || "").trim();
-                if (!rng || !amt) return;
-                if (act === "直客價") {
-                    lines.push(`${rng} 直客價 ${amt}元`);
-                } else {
-                    lines.push(`${rng} ${act} ${amt}元`);
-                }
-            });
-            if ((noteText || "").trim()) lines.push(noteText.trim());
-            return lines.join("\n");
-        }
-
-        window.copyTierPricingFromEditor = function() {
-            syncTierPricingFromDom();
-            const noteVal = document.getElementById("pqTierPricingNote")?.value || "";
-            const txt = formatTierPricingText(pricingTempTiers, noteVal);
-            const ta = document.createElement("textarea");
-            ta.value = txt;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand("copy");
-            document.body.removeChild(ta);
-            showToast("📋 已複製檔次報價（依系列團價格增減）！");
-        };
-
-        window.copyTierPricingByProductId = function(productId) {
-            const prod = appState.products.find(p => p.id === productId);
-            if (!prod) return;
-            const info = normalizePricingInfo(prod.pricingInfo);
-            const txt = formatTierPricingText(info.tierPricing, info.tierPricingNote);
-            const ta = document.createElement("textarea");
-            ta.value = txt;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand("copy");
-            document.body.removeChild(ta);
-            showToast("📋 已複製檔次報價（依系列團價格增減）！");
-        };
 
         window.addHotelRowInPricingModal = function() {
             const nextNum = pricingTempHotels.length + 1;
@@ -6331,22 +5925,7 @@
             renderPricingHotelsEditor();
         };
 
-        
-        window.handleMealTypeChange = function(hotelId, rowKey, mealFieldKey, newMealVal) {
-            updateTempHotelField(hotelId, mealFieldKey, newMealVal);
-            const detailInput = document.getElementById(`mealDetail_${hotelId}_${rowKey}`);
-            if (detailInput) {
-                if (newMealVal !== "一泊一食") {
-                    detailInput.classList.remove("hidden");
-                    detailInput.classList.add("inline-block");
-                } else {
-                    detailInput.classList.add("hidden");
-                    detailInput.classList.remove("inline-block");
-                }
-            }
-        };
-
-window.updateTempHotelField = function(hotelId, fieldKey, val) {
+        window.updateTempHotelField = function(hotelId, fieldKey, val) {
             const target = pricingTempHotels.find(h => h.id === hotelId);
             if (target) target[fieldKey] = val;
         };
@@ -6368,8 +5947,6 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             document.getElementById("pricingModalTourSubtitle").textContent =
                 `${displayCode ? `[${displayCode}] ` : ""}${displayTourName}`;
 
-            const tipSel = document.getElementById("pqTipInclusion");
-            if (tipSel) tipSel.value = info.tipInclusion || "此報價不包含領隊小費100元/天";
             document.getElementById("pqVehicleType").value = info.vehicleType;
             document.getElementById("pqDoubleDirect").value = info.doubleDirect;
             document.getElementById("pqDoubleAgent").value = info.doubleAgent;
@@ -6391,20 +5968,9 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             document.getElementById("pqHolidaySurchargeNote").value = info.holidaySurchargeNote;
             recalcPricingDiff();
 
-            pricingTempTiers = JSON.parse(JSON.stringify(info.tierPricing));
-            renderTierPricingEditor();
-            const tierNoteEl = document.getElementById("pqTierPricingNote");
-            if (tierNoteEl) tierNoteEl.value = info.tierPricingNote;
-
             pricingTempHotels = info.hotels.length > 0 ? JSON.parse(JSON.stringify(info.hotels)) : [createEmptyHotelItem("第1晚")];
             renderPricingHotelsEditor();
-            const modalEl = document.getElementById("pricingInfoModal");
-            modalEl.classList.remove("hidden");
-            const formScroller = document.getElementById("pricingInfoForm");
-            if (formScroller) {
-                formScroller.scrollTop = 0;
-                requestAnimationFrame(() => { formScroller.scrollTop = 0; });
-            }
+            document.getElementById("pricingInfoModal").classList.remove("hidden");
         };
 
         window.closePricingInfoModal = function() {
@@ -6415,7 +5981,6 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             event.preventDefault();
             const productId = document.getElementById("pricingProductId").value;
             const payload = normalizePricingInfo({
-                tipInclusion: document.getElementById("pqTipInclusion")?.value || "此報價不包含領隊小費100元/天",
                 vehicleType: document.getElementById("pqVehicleType").value,
                 doubleDirect: document.getElementById("pqDoubleDirect").value,
                 doubleAgent: document.getElementById("pqDoubleAgent").value,
@@ -6431,8 +5996,6 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                 child2Direct: document.getElementById("pqChild2Direct").value,
                 child2Agent: document.getElementById("pqChild2Agent").value,
                 holidaySurchargeNote: (document.getElementById("pqHolidaySurchargeNote").value || "").trim(),
-                tierPricing: (syncTierPricingFromDom(), pricingTempTiers),
-                tierPricingNote: (document.getElementById("pqTierPricingNote")?.value || "").trim(),
                 hotels: pricingTempHotels
             });
 
@@ -6509,9 +6072,9 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                                 { label: "週五", d: h.friDouble,  t: h.friTriple,  q: h.friQuad,  o: h.otherFri,     m: h.mealFri || "一泊一食",     sm: h.secondMealFri || "",     fl: Boolean(h.floatFri) },
                                 { label: "週六", d: h.satDouble,  t: h.satTriple,  q: h.satQuad,  o: h.otherSat,     m: h.mealSat || "一泊一食",     sm: h.secondMealSat || "",     fl: Boolean(h.floatSat) },
                                 { label: "週日", d: h.sunDouble,  t: h.sunTriple,  q: h.sunQuad,  o: h.otherSun,     m: h.mealSun || "一泊一食",     sm: h.secondMealSun || "",     fl: Boolean(h.floatSun) }
-                            ].filter(r => [r.d, r.t, r.q, r.o].some(v => v !== "" && v !== null && v !== undefined)).map(r => {
-                                const mealText = r.m !== "一泊一食"
-                                    ? `${escapeHtml(r.m)}${r.sm ? `（${escapeHtml(r.sm)}）` : ""}`
+                            ].map(r => {
+                                const mealText = r.m === "一泊二食"
+                                    ? `一泊二食${r.sm ? `（第二食：${escapeHtml(r.sm)}）` : ""}`
                                     : "一泊一食";
                                 const dPrefix = r.fl ? "參考二人房" : "二人房成本";
                                 const tPrefix = r.fl ? "參考三人房" : "三人房成本";
@@ -6533,7 +6096,6 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                                 </div>
                             </div>`;
                             }).join("")}
-                            ${h.costInternalNote ? `<div class="bg-white/90 border border-amber-200 rounded-lg px-2.5 py-2 text-[11px] text-amber-950 whitespace-pre-wrap"><strong>成本內部備註：</strong>${escapeHtml(h.costInternalNote)}</div>` : ""}
                         </div>` : ""}
                     </div>
                 `).join("")
@@ -6549,10 +6111,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             body.innerHTML = `
                 ${salesDisclaimerHtml}
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="font-black text-slate-900 text-sm">基本團費報價</div>
-                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold">${escapeHtml(info.tipInclusion || "此報價不包含領隊小費100元/天")}</span>
-                    </div>
+                    <div class="font-black text-slate-900 text-sm">基本團費報價</div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div class="bg-white border border-slate-200 rounded-lg p-2.5">
                             <div class="text-[11px] text-slate-500">車型</div>
@@ -6599,16 +6158,6 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-amber-950">
                         <strong>團體備註、加價說明（針對假日出發可能有的額外加價）：</strong>${escapeHtml(info.holidaySurchargeNote)}
                     </div>` : ""}
-                    ${Array.isArray(info.tierPricing) && info.tierPricing.some(t => String(t.amount || "").trim() !== "") ? `
-                    <div class="bg-white border border-indigo-200 rounded-lg p-3 space-y-1.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-black text-indigo-950 text-xs">📊 檔次報價（依系列團價格增減）</span>
-                            <button type="button" onclick="copyTierPricingByProductId('${prod.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">
-                                📋 一鍵複製
-                            </button>
-                        </div>
-                        <pre class="text-xs font-sans text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(formatTierPricingText(info.tierPricing, info.tierPricingNote))}</pre>
-                    </div>` : ""}
                 </div>
 
                 <div class="space-y-2.5">
@@ -6618,10 +6167,6 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             `;
 
             document.getElementById("pricingViewModal").classList.remove("hidden");
-            if (body) {
-                body.scrollTop = 0;
-                requestAnimationFrame(() => { body.scrollTop = 0; });
-            }
         };
 
         window.closePricingViewModal = function() {
