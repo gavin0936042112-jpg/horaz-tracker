@@ -1974,10 +1974,10 @@
                                 renderMessageHistoryTimeline(activeMsgPid);
                             }
                             const schedModal = document.getElementById("launchScheduleModal");
-                            // 雲端同步就緒後，檢查是否為週一或週四自動推播時機（僅產品部內部成員登入時觸發）
-                            if (currentUser && !isSalesViewActive()) {
-                                checkAndRunAutoWeeklySlackReport();
-                            }
+                            // 已改由 GitHub Actions 每週一、週四 09:00 (台灣時間) 自動推播，停用前端觸發避免重複發送
+                            // if (currentUser && !isSalesViewActive()) {
+                            //     checkAndRunAutoWeeklySlackReport();
+                            // }
                             const salesAccessModal = document.getElementById("salesAccessModal");
                             if (salesAccessModal && !salesAccessModal.classList.contains("hidden")) {
                                 renderSalesRosterList();
