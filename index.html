@@ -5965,19 +5965,39 @@
 
         let pricingTempTiers = [];
 
+        function syncTierPricingFromDom() {
+            const box = document.getElementById("pqTierPricingRows");
+            if (!box) return;
+            const rowEls = box.querySelectorAll("[data-tier-row]");
+            if (!rowEls.length) return;
+            const nextList = [];
+            rowEls.forEach((rowEl, idx) => {
+                const base = pricingTempTiers[idx] || { range: "", action: "可扣", amount: "" };
+                const rangeInput = rowEl.querySelector(".tier-range-input");
+                const actionSelect = rowEl.querySelector(".tier-action-select");
+                const amountInput = rowEl.querySelector(".tier-amount-input");
+                nextList.push({
+                    range: rangeInput ? rangeInput.value : (base.range || ""),
+                    action: actionSelect ? actionSelect.value : (base.action || "可扣"),
+                    amount: amountInput ? amountInput.value : (base.amount || "")
+                });
+            });
+            pricingTempTiers = nextList;
+        }
+
         function renderTierPricingEditor() {
             const box = document.getElementById("pqTierPricingRows");
             if (!box) return;
             box.innerHTML = pricingTempTiers.map((t, idx) => `
-                <div class="grid grid-cols-12 gap-2 items-center">
-                    <input type="text" value="${escapeHtml(t.range)}" oninput="pricingTempTiers[${idx}].range = this.value" placeholder="例如：40人以上" class="col-span-5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
-                    <select onchange="pricingTempTiers[${idx}].action = this.value" class="col-span-3 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
+                <div data-tier-row="${idx}" class="grid grid-cols-12 gap-2 items-center">
+                    <input type="text" value="${escapeHtml(t.range)}" oninput="pricingTempTiers[${idx}].range = this.value" onchange="pricingTempTiers[${idx}].range = this.value" placeholder="例如：40人以上" class="tier-range-input col-span-5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                    <select onchange="pricingTempTiers[${idx}].action = this.value" class="tier-action-select col-span-3 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
                         <option value="可扣" ${t.action === "可扣" ? "selected" : ""}>可扣</option>
                         <option value="直客價" ${t.action === "直客價" ? "selected" : ""}>直客價</option>
                         <option value="加價" ${t.action === "加價" ? "selected" : ""}>加價</option>
                     </select>
                     <div class="col-span-4 flex items-center gap-1">
-                        <input type="text" value="${escapeHtml(t.amount)}" oninput="pricingTempTiers[${idx}].amount = this.value" placeholder="金額（直客價可留空）" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                        <input type="text" value="${escapeHtml(t.amount)}" oninput="pricingTempTiers[${idx}].amount = this.value" onchange="pricingTempTiers[${idx}].amount = this.value" placeholder="金額（直客價可留空）" class="tier-amount-input w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
                         <span class="text-[11px] text-slate-500 shrink-0">元</span>
                     </div>
                 </div>
@@ -6138,7 +6158,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                 child2Direct: document.getElementById("pqChild2Direct").value,
                 child2Agent: document.getElementById("pqChild2Agent").value,
                 holidaySurchargeNote: (document.getElementById("pqHolidaySurchargeNote").value || "").trim(),
-                tierPricing: pricingTempTiers,
+                tierPricing: (syncTierPricingFromDom(), pricingTempTiers),
                 tierPricingNote: (document.getElementById("pqTierPricingNote")?.value || "").trim(),
                 hotels: pricingTempHotels
             });
