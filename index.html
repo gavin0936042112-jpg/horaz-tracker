@@ -5704,7 +5704,32 @@
                     costNoBed1: h.costNoBed1 ?? (h.costNoBed ?? ""),
                     costNoBed2AgeLabel: h.costNoBed2AgeLabel || "",
                     costNoBed2: h.costNoBed2 ?? "",
-                    holidaySurcharge: h.holidaySurcharge ?? ""
+                    holidaySurcharge: h.holidaySurcharge ?? "",
+                    friDouble: h.friDouble ?? "",
+                    friTriple: h.friTriple ?? "",
+                    friQuad: h.friQuad ?? "",
+                    satDouble: h.satDouble ?? "",
+                    satTriple: h.satTriple ?? "",
+                    satQuad: h.satQuad ?? "",
+                    sunDouble: h.sunDouble ?? "",
+                    sunTriple: h.sunTriple ?? "",
+                    sunQuad: h.sunQuad ?? "",
+                    otherWeekday: h.otherWeekday ?? "",
+                    otherFri: h.otherFri ?? "",
+                    otherSat: h.otherSat ?? "",
+                    otherSun: h.otherSun ?? "",
+                    mealWeekday: h.mealWeekday || "一泊一食",
+                    mealFri: h.mealFri || "一泊一食",
+                    mealSat: h.mealSat || "一泊一食",
+                    mealSun: h.mealSun || "一泊一食",
+                    secondMealWeekday: h.secondMealWeekday || "",
+                    secondMealFri: h.secondMealFri || "",
+                    secondMealSat: h.secondMealSat || "",
+                    secondMealSun: h.secondMealSun || "",
+                    floatWeekday: Boolean(h.floatWeekday),
+                    floatFri: Boolean(h.floatFri),
+                    floatSat: Boolean(h.floatSat),
+                    floatSun: Boolean(h.floatSun)
                 }))
                 : [];
 
@@ -6061,7 +6086,7 @@
                                         <span class="font-black text-amber-900">${r.label}</span>
                                         <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">${mealText}</span>
                                     </div>
-                                    ${r.fl ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 font-black text-[10px]">浮動價格以實際報價為主</span>` : ""}
+                                    ${r.fl ? `<span class="inline-flex items-center gap-1"><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-black text-[10px]">浮動報價</span><span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 font-black text-[10px]">浮動價格以實際報價為主</span></span>` : ""}
                                 </div>
                                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono items-center">
                                     <div>${dPrefix}：<strong>${fmtVal(r.d)}</strong></div>
