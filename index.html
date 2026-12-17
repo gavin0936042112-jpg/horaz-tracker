@@ -729,9 +729,15 @@
 
                 <!-- 區塊 A：基本團費報價區 -->
                 <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-3.5">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-sm font-black text-slate-900">一、基本團費報價區</span>
-                        <span class="text-[11px] text-slate-500">直批差自動計算為「直客價 − 同業價」</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] text-slate-500">直批差自動計算為「直客價 − 同業價」</span>
+                            <select id="pqTipInclusion" class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-1.5 text-xs font-bold text-amber-950 focus:outline-none">
+                                <option value="此報價不包含領隊小費100元/天" selected>此報價不包含領隊小費100元/天</option>
+                                <option value="此報價包含領隊小費">此報價包含領隊小費</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -822,6 +828,21 @@
                     <div>
                         <label class="block font-bold text-amber-900 mb-1">團體備註、加價說明（針對假日出發可能有的額外加價）</label>
                         <textarea id="pqHolidaySurchargeNote" rows="2" placeholder="例如：週五／週六出發每人加價 500 元，連續假日依飯店公告另計..." class="w-full bg-amber-50/50 border border-amber-200 rounded-xl px-3 py-2 text-xs"></textarea>
+                    </div>
+
+                    <!-- 平日檔次報價（系列團檔次報價） -->
+                    <div class="bg-white border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-black text-indigo-950 text-xs">📊 平日檔次報價（系列團檔次報價）</span>
+                            <button type="button" onclick="copyTierPricingFromEditor()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-2xs transition">
+                                📋 一鍵複製檔次報價
+                            </button>
+                        </div>
+                        <div id="pqTierPricingRows" class="space-y-1.5"></div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">檔次報價備註</label>
+                            <input type="text" id="pqTierPricingNote" placeholder="＊報價不含小費每人每天100元" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        </div>
                     </div>
                 </div>
 
@@ -5679,7 +5700,8 @@
                 costNoBed1: "",
                 costNoBed2AgeLabel: "",
                 costNoBed2: "",
-                holidaySurcharge: ""
+                holidaySurcharge: "",
+                costInternalNote: ""
             };
         }
 
@@ -5729,11 +5751,13 @@
                     floatWeekday: Boolean(h.floatWeekday),
                     floatFri: Boolean(h.floatFri),
                     floatSat: Boolean(h.floatSat),
-                    floatSun: Boolean(h.floatSun)
+                    floatSun: Boolean(h.floatSun),
+                    costInternalNote: h.costInternalNote || ""
                 }))
                 : [];
 
             return {
+                tipInclusion: p.tipInclusion || "此報價不包含領隊小費100元/天",
                 vehicleType: p.vehicleType || "三排椅",
                 doubleDirect: p.doubleDirect ?? "",
                 doubleAgent: p.doubleAgent ?? "",
@@ -5749,6 +5773,21 @@
                 child2Direct: p.child2Direct ?? "",
                 child2Agent: p.child2Agent ?? "",
                 holidaySurchargeNote: p.holidaySurchargeNote || "",
+                tierPricing: Array.isArray(p.tierPricing) && p.tierPricing.length > 0
+                    ? p.tierPricing.map(t => ({
+                        range: t.range ?? "",
+                        action: t.action ?? "",
+                        amount: t.amount ?? ""
+                    }))
+                    : [
+                        { range: "40人以上", action: "可扣", amount: "" },
+                        { range: "35人 至 39人", action: "可扣", amount: "" },
+                        { range: "30人 至 34人", action: "直客價", amount: "" },
+                        { range: "25人 至 29人", action: "加價", amount: "" },
+                        { range: "20人 至 24人", action: "加價", amount: "" },
+                        { range: "15人 至 19人", action: "加價", amount: "" }
+                    ],
+                tierPricingNote: p.tierPricingNote ?? "＊報價不含小費每人每天100元",
                 hotels
             };
         }
@@ -5797,6 +5836,8 @@
 
         function renderPricingHotelsEditor() {
             const container = document.getElementById("pricingHotelsListContainer");
+            const formScroller = document.getElementById("pricingInfoForm");
+            const prevScrollTop = formScroller ? formScroller.scrollTop : 0;
             if (!container) return;
             if (pricingTempHotels.length === 0) {
                 container.innerHTML = `<div class="bg-white border border-dashed border-emerald-300 rounded-xl p-4 text-center text-slate-500">尚未新增住宿飯店，點擊右上角「+ 新增飯店」即可建立（續住同飯店只需填一格並註明晚數）。</div>`;
@@ -5864,7 +5905,7 @@
                             { key: "sun",     label: "週日", dKey: "sunDouble",  tKey: "sunTriple",  qKey: "sunQuad",  oKey: "otherSun",     mealKey: "mealSun",     secondMealKey: "secondMealSun",     floatKey: "floatSun" }
                         ].map(row => {
                             const mealType = h[row.mealKey] || "一泊一食";
-                            const isTwoMeals = mealType === "一泊二食";
+                            const hasExtraMeals = mealType !== "一泊一食";
                             const isFloating = Boolean(h[row.floatKey]);
                             const dLabel = isFloating ? "參考二人房" : "二人房成本";
                             const tLabel = isFloating ? "參考三人房" : "三人房成本";
@@ -5883,10 +5924,12 @@
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <select onchange="updateTempHotelField('${h.id}', '${row.mealKey}', this.value); renderPricingHotelsEditor();" class="bg-amber-50 border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] font-bold text-amber-950 focus:outline-none">
                                         <option value="一泊一食" ${mealType === "一泊一食" ? "selected" : ""}>一泊一食</option>
-                                        <option value="一泊二食" ${isTwoMeals ? "selected" : ""}>一泊二食</option>
+                                        <option value="一泊二食" ${mealType === "一泊二食" ? "selected" : ""}>一泊二食</option>
+                                        <option value="一泊三食" ${mealType === "一泊三食" ? "selected" : ""}>一泊三食</option>
+                                        <option value="一泊四食" ${mealType === "一泊四食" ? "selected" : ""}>一泊四食</option>
                                     </select>
-                                    ${isTwoMeals ? `
-                                    <input type="text" value="${escapeHtml(h[row.secondMealKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.secondMealKey}', this.value)" placeholder="第二食是什麼（如：晚餐／風味餐）" class="w-44 bg-white border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] text-slate-800 focus:outline-none">` : ""}
+                                    ${hasExtraMeals ? `
+                                    <input type="text" value="${escapeHtml(h[row.secondMealKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.secondMealKey}', this.value)" placeholder="自助早餐＋自助晚餐＋下午茶" class="w-52 bg-white border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] text-slate-800 focus:outline-none">` : ""}
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -5909,10 +5952,80 @@
                             </div>
                         </div>`;
                         }).join("")}
+                        <div class="pt-1 border-t border-amber-200/70">
+                            <label class="block text-[10px] font-bold text-amber-950 mb-0.5">📝 成本內部備註（僅主管與團控可見，業務與 OP 隱藏）</label>
+                            <textarea rows="2" oninput="updateTempHotelField('${h.id}', 'costInternalNote', this.value)" placeholder="填寫內部成本計算備註、議價細節或保留房條件..." class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-[11px]">${escapeHtml(h.costInternalNote || '')}</textarea>
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+            if (formScroller) formScroller.scrollTop = prevScrollTop;
+        }
+
+
+        let pricingTempTiers = [];
+
+        function renderTierPricingEditor() {
+            const box = document.getElementById("pqTierPricingRows");
+            if (!box) return;
+            box.innerHTML = pricingTempTiers.map((t, idx) => `
+                <div class="grid grid-cols-12 gap-2 items-center">
+                    <input type="text" value="${escapeHtml(t.range)}" oninput="pricingTempTiers[${idx}].range = this.value" placeholder="例如：40人以上" class="col-span-5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                    <select onchange="pricingTempTiers[${idx}].action = this.value" class="col-span-3 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
+                        <option value="可扣" ${t.action === "可扣" ? "selected" : ""}>可扣</option>
+                        <option value="直客價" ${t.action === "直客價" ? "selected" : ""}>直客價</option>
+                        <option value="加價" ${t.action === "加價" ? "selected" : ""}>加價</option>
+                    </select>
+                    <div class="col-span-4 flex items-center gap-1">
+                        <input type="text" value="${escapeHtml(t.amount)}" oninput="pricingTempTiers[${idx}].amount = this.value" placeholder="金額（直客價可留空）" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                        <span class="text-[11px] text-slate-500 shrink-0">元</span>
                     </div>
                 </div>
             `).join("");
         }
+
+        function formatTierPricingText(tiers, noteText) {
+            const lines = ["系列團檔次報價(按照系列團價格增減)"];
+            (tiers || []).forEach(t => {
+                const rng = (t.range || "").trim();
+                const act = (t.action || "").trim();
+                const amt = (t.amount || "").trim();
+                if (!rng) return;
+                if (act === "直客價" && !amt) {
+                    lines.push(`${rng} 直客價`);
+                } else {
+                    lines.push(`${rng} ${act} ${amt || "??"}元`);
+                }
+            });
+            if ((noteText || "").trim()) lines.push(noteText.trim());
+            return lines.join("\n");
+        }
+
+        window.copyTierPricingFromEditor = function() {
+            const noteVal = document.getElementById("pqTierPricingNote")?.value || "";
+            const txt = formatTierPricingText(pricingTempTiers, noteVal);
+            const ta = document.createElement("textarea");
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            showToast("📋 已複製平日（系列團）檔次報價！");
+        };
+
+        window.copyTierPricingByProductId = function(productId) {
+            const prod = appState.products.find(p => p.id === productId);
+            if (!prod) return;
+            const info = normalizePricingInfo(prod.pricingInfo);
+            const txt = formatTierPricingText(info.tierPricing, info.tierPricingNote);
+            const ta = document.createElement("textarea");
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            showToast("📋 已複製平日（系列團）檔次報價！");
+        };
 
         window.addHotelRowInPricingModal = function() {
             const nextNum = pricingTempHotels.length + 1;
@@ -5947,6 +6060,8 @@
             document.getElementById("pricingModalTourSubtitle").textContent =
                 `${displayCode ? `[${displayCode}] ` : ""}${displayTourName}`;
 
+            const tipSel = document.getElementById("pqTipInclusion");
+            if (tipSel) tipSel.value = info.tipInclusion || "此報價不包含領隊小費100元/天";
             document.getElementById("pqVehicleType").value = info.vehicleType;
             document.getElementById("pqDoubleDirect").value = info.doubleDirect;
             document.getElementById("pqDoubleAgent").value = info.doubleAgent;
@@ -5968,9 +6083,20 @@
             document.getElementById("pqHolidaySurchargeNote").value = info.holidaySurchargeNote;
             recalcPricingDiff();
 
+            pricingTempTiers = JSON.parse(JSON.stringify(info.tierPricing));
+            renderTierPricingEditor();
+            const tierNoteEl = document.getElementById("pqTierPricingNote");
+            if (tierNoteEl) tierNoteEl.value = info.tierPricingNote;
+
             pricingTempHotels = info.hotels.length > 0 ? JSON.parse(JSON.stringify(info.hotels)) : [createEmptyHotelItem("第1晚")];
             renderPricingHotelsEditor();
-            document.getElementById("pricingInfoModal").classList.remove("hidden");
+            const modalEl = document.getElementById("pricingInfoModal");
+            modalEl.classList.remove("hidden");
+            const formScroller = document.getElementById("pricingInfoForm");
+            if (formScroller) {
+                formScroller.scrollTop = 0;
+                requestAnimationFrame(() => { formScroller.scrollTop = 0; });
+            }
         };
 
         window.closePricingInfoModal = function() {
@@ -5981,6 +6107,7 @@
             event.preventDefault();
             const productId = document.getElementById("pricingProductId").value;
             const payload = normalizePricingInfo({
+                tipInclusion: document.getElementById("pqTipInclusion")?.value || "此報價不包含領隊小費100元/天",
                 vehicleType: document.getElementById("pqVehicleType").value,
                 doubleDirect: document.getElementById("pqDoubleDirect").value,
                 doubleAgent: document.getElementById("pqDoubleAgent").value,
@@ -5996,6 +6123,8 @@
                 child2Direct: document.getElementById("pqChild2Direct").value,
                 child2Agent: document.getElementById("pqChild2Agent").value,
                 holidaySurchargeNote: (document.getElementById("pqHolidaySurchargeNote").value || "").trim(),
+                tierPricing: pricingTempTiers,
+                tierPricingNote: (document.getElementById("pqTierPricingNote")?.value || "").trim(),
                 hotels: pricingTempHotels
             });
 
@@ -6072,9 +6201,9 @@
                                 { label: "週五", d: h.friDouble,  t: h.friTriple,  q: h.friQuad,  o: h.otherFri,     m: h.mealFri || "一泊一食",     sm: h.secondMealFri || "",     fl: Boolean(h.floatFri) },
                                 { label: "週六", d: h.satDouble,  t: h.satTriple,  q: h.satQuad,  o: h.otherSat,     m: h.mealSat || "一泊一食",     sm: h.secondMealSat || "",     fl: Boolean(h.floatSat) },
                                 { label: "週日", d: h.sunDouble,  t: h.sunTriple,  q: h.sunQuad,  o: h.otherSun,     m: h.mealSun || "一泊一食",     sm: h.secondMealSun || "",     fl: Boolean(h.floatSun) }
-                            ].map(r => {
-                                const mealText = r.m === "一泊二食"
-                                    ? `一泊二食${r.sm ? `（第二食：${escapeHtml(r.sm)}）` : ""}`
+                            ].filter(r => [r.d, r.t, r.q, r.o].some(v => v !== "" && v !== null && v !== undefined)).map(r => {
+                                const mealText = r.m !== "一泊一食"
+                                    ? `${escapeHtml(r.m)}${r.sm ? `（${escapeHtml(r.sm)}）` : ""}`
                                     : "一泊一食";
                                 const dPrefix = r.fl ? "參考二人房" : "二人房成本";
                                 const tPrefix = r.fl ? "參考三人房" : "三人房成本";
@@ -6096,6 +6225,7 @@
                                 </div>
                             </div>`;
                             }).join("")}
+                            ${h.costInternalNote ? `<div class="bg-white/90 border border-amber-200 rounded-lg px-2.5 py-2 text-[11px] text-amber-950 whitespace-pre-wrap"><strong>成本內部備註：</strong>${escapeHtml(h.costInternalNote)}</div>` : ""}
                         </div>` : ""}
                     </div>
                 `).join("")
@@ -6111,7 +6241,10 @@
             body.innerHTML = `
                 ${salesDisclaimerHtml}
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-                    <div class="font-black text-slate-900 text-sm">基本團費報價</div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-black text-slate-900 text-sm">基本團費報價</div>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold">${escapeHtml(info.tipInclusion || "此報價不包含領隊小費100元/天")}</span>
+                    </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div class="bg-white border border-slate-200 rounded-lg p-2.5">
                             <div class="text-[11px] text-slate-500">車型</div>
@@ -6158,6 +6291,15 @@
                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-amber-950">
                         <strong>團體備註、加價說明（針對假日出發可能有的額外加價）：</strong>${escapeHtml(info.holidaySurchargeNote)}
                     </div>` : ""}
+                    <div class="bg-white border border-indigo-200 rounded-lg p-3 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-black text-indigo-950 text-xs">📊 平日檔次報價（系列團檔次報價）</span>
+                            <button type="button" onclick="copyTierPricingByProductId('${prod.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">
+                                📋 一鍵複製
+                            </button>
+                        </div>
+                        <pre class="text-xs font-sans text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(formatTierPricingText(info.tierPricing, info.tierPricingNote))}</pre>
+                    </div>
                 </div>
 
                 <div class="space-y-2.5">
@@ -6167,6 +6309,10 @@
             `;
 
             document.getElementById("pricingViewModal").classList.remove("hidden");
+            if (body) {
+                body.scrollTop = 0;
+                requestAnimationFrame(() => { body.scrollTop = 0; });
+            }
         };
 
         window.closePricingViewModal = function() {
