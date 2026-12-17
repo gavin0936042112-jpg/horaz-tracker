@@ -1317,12 +1317,16 @@
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">目前職級</label>
-                        <select id="editLmLevel" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                        <select id="editLmLevel" onchange="onEditLeaderLevelChange()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
                             <option value="C">C 級（3,200/日）</option>
                             <option value="B">B 級（3,500/日）</option>
                             <option value="A">A 級（4,000/日）</option>
                             <option value="S">S 級（4,500/日）</option>
                         </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-indigo-900 mb-1">職級生效日（月度統計分段）</label>
+                        <input type="date" id="editLmLevelEffectiveDate" class="w-full bg-indigo-50/40 focus:bg-white border border-indigo-300 rounded-xl px-3 py-2 font-mono font-bold">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">出團穩定度</label>
@@ -6596,7 +6600,19 @@ await buildCoreUsers();
             document.getElementById("editLmResidence").value = lm.residence || "";
             if (document.getElementById("editLmShirtSize")) document.getElementById("editLmShirtSize").value = (lm.shirtSize || "").toUpperCase();
             document.getElementById("editLmBirthday").value = lm.birthday || "";
-            document.getElementById("editLmLevel").value = (lm.currentLevel || "C").toUpperCase();
+            const curLv = (lm.currentLevel || "C").toUpperCase();
+            const lvEl = document.getElementById("editLmLevel");
+            if (lvEl) {
+                lvEl.value = curLv;
+                lvEl.dataset.prevLevel = curLv;
+            }
+            const effEl = document.getElementById("editLmLevelEffectiveDate");
+            if (effEl) {
+                const latestHist = Array.isArray(lm.levelHistory) && lm.levelHistory.length > 0
+                    ? lm.levelHistory[lm.levelHistory.length - 1]
+                    : null;
+                effEl.value = latestHist?.effectiveDate || lm.levelEffectiveDate || "";
+            }
             document.getElementById("editLmStability").value = lm.stability || "出團穩定無重大疏失";
             document.getElementById("editLmPassedDate").value = lm.passedDate || "";
             document.getElementById("editLmNextAssessment").value = lm.nextAssessmentDate || "";
@@ -6637,7 +6653,32 @@ await buildCoreUsers();
             lm.residence = (document.getElementById("editLmResidence").value || "").trim();
             lm.shirtSize = (document.getElementById("editLmShirtSize")?.value || "").trim().toUpperCase();
             lm.birthday = (document.getElementById("editLmBirthday").value || "").trim();
-            lm.currentLevel = (document.getElementById("editLmLevel").value || "C").toUpperCase();
+            const nextLevel = (document.getElementById("editLmLevel").value || "C").toUpperCase();
+            const prevLevel = String(lm.currentLevel || "C").toUpperCase();
+            const effInputVal = (document.getElementById("editLmLevelEffectiveDate")?.value || "").trim();
+            if (!Array.isArray(lm.levelHistory)) {
+                lm.levelHistory = [{
+                    level: prevLevel,
+                    effectiveDate: "1900-01-01",
+                    updatedAt: formatNowStr()
+                }];
+            }
+            if (nextLevel !== prevLevel) {
+                const effectiveDate = effInputVal || formatTodayYmd();
+                lm.levelHistory.push({
+                    level: nextLevel,
+                    effectiveDate,
+                    updatedAt: formatNowStr()
+                });
+                lm.levelHistory.sort((a, b) => String(a.effectiveDate || "").localeCompare(String(b.effectiveDate || "")));
+                lm.levelEffectiveDate = effectiveDate;
+            } else if (effInputVal) {
+                lm.levelEffectiveDate = effInputVal;
+                if (lm.levelHistory.length > 0) {
+                    lm.levelHistory[lm.levelHistory.length - 1].effectiveDate = effInputVal;
+                }
+            }
+            lm.currentLevel = nextLevel;
             lm.stability = (document.getElementById("editLmStability").value || "").trim() || "出團穩定無重大疏失";
             lm.passedDate = (document.getElementById("editLmPassedDate").value || "").trim();
             lm.nextAssessmentDate = (document.getElementById("editLmNextAssessment").value || "").trim();
@@ -8212,6 +8253,39 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             return 3200;
         }
 
+        window.onEditLeaderLevelChange = function() {
+            const lvEl = document.getElementById("editLmLevel");
+            const effEl = document.getElementById("editLmLevelEffectiveDate");
+            if (!lvEl || !effEl) return;
+            const prevLv = String(lvEl.dataset.prevLevel || "").toUpperCase();
+            const curLv = String(lvEl.value || "").toUpperCase();
+            if (prevLv && curLv !== prevLv && !effEl.value) {
+                effEl.value = formatTodayYmd();
+            }
+        };
+
+        function getLeaderLevelAndRateOnDate(leaderRecord, ymd) {
+            const fallbackLv = String(leaderRecord?.currentLevel || "C").trim().toUpperCase();
+            const hist = Array.isArray(leaderRecord?.levelHistory) ? leaderRecord.levelHistory : [];
+            if (hist.length === 0) {
+                if (leaderRecord?.levelEffectiveDate && String(ymd) < String(leaderRecord.levelEffectiveDate)) {
+                    // Before explicit effective date without prior history, still fall back safely
+                }
+                return { level: fallbackLv, dailyRate: getLeaderDailyRateByLevel(fallbackLv) };
+            }
+            const sorted = [...hist]
+                .filter(h => h && h.level)
+                .sort((a, b) => String(a.effectiveDate || "").localeCompare(String(b.effectiveDate || "")));
+            let matchedLv = sorted[0]?.level || fallbackLv;
+            for (const entry of sorted) {
+                const eff = String(entry.effectiveDate || "").trim();
+                if (!eff || eff <= String(ymd)) {
+                    matchedLv = String(entry.level).toUpperCase();
+                }
+            }
+            return { level: matchedLv, dailyRate: getLeaderDailyRateByLevel(matchedLv) };
+        }
+
         window.openLeaderMonthlyStatsModal = function() {
             lmsYear = dcCurrentYear;
             lmsMonth = dcCurrentMonth;
@@ -8263,13 +8337,15 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             let grandX = 0;
 
             const rows = leaders.map(l => {
-                const dailyRate = getLeaderDailyRateByLevel(l.currentLevel);
-                const levelStr = String(l.currentLevel || "C").trim().toUpperCase();
+                const currentLvStr = String(l.currentLevel || "C").trim().toUpperCase();
+                const currentRate = getLeaderDailyRateByLevel(currentLvStr);
                 const unavailSet = getLeaderUnavailableSet(l);
 
                 let xCount = 0;
                 let tourDaysCount = 0;
+                let estPay = 0;
                 const monthGroupSet = new Set();
+                const dayRatesUsed = new Set();
 
                 for (let d = 1; d <= daysInMonth; d++) {
                     const ymd = `${ymPrefix}-${String(d).padStart(2, "0")}`;
@@ -8278,6 +8354,9 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     const { confirmed } = getLeaderAssignmentsOnDate(l, ymd);
                     if (confirmed.length > 0) {
                         tourDaysCount++;
+                        const { level: dayLv, dailyRate: dayRate } = getLeaderLevelAndRateOnDate(l, ymd);
+                        estPay += dayRate;
+                        dayRatesUsed.add(`${dayLv}級($${dayRate.toLocaleString()})`);
                         confirmed.forEach(c => {
                             if (c.group?.groupCode) monthGroupSet.add(c.group.groupCode);
                         });
@@ -8285,17 +8364,20 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 }
 
                 const groupCount = monthGroupSet.size;
-                const estPay = tourDaysCount * dailyRate;
                 grandGroups += groupCount;
                 grandDays += tourDaysCount;
                 grandPay += estPay;
                 grandX += xCount;
 
+                const levelCellBadge = dayRatesUsed.size > 1
+                    ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px]" title="當月跨職級分段計薪：${Array.from(dayRatesUsed).join(" / ")}">${escapeHtml(Array.from(dayRatesUsed).join(" + "))}</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold text-[11px]">${escapeHtml(currentLvStr)}級・$${currentRate.toLocaleString()}</span>`;
+
                 return `
                 <tr class="hover:bg-slate-50 transition whitespace-nowrap">
                     <td class="py-2.5 px-4 font-black text-slate-900">🚩 ${escapeHtml(l.name)}${l.nickname ? `（${escapeHtml(l.nickname)}）` : ""}</td>
                     <td class="py-2.5 px-3 text-center">
-                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold text-[11px]">${escapeHtml(levelStr)}級・$${dailyRate.toLocaleString()}</span>
+                        ${levelCellBadge}
                     </td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800">${groupCount} 團</td>
                     <td class="py-2.5 px-3 text-right font-mono font-bold text-indigo-800">${tourDaysCount} 天</td>
