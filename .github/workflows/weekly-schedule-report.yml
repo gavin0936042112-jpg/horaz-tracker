@@ -1,0 +1,22 @@
+name: Weekly Schedule Report to Slack
+
+on:
+  schedule:
+    # 台灣時間 (UTC+8) 每週一、週四 09:00 = UTC 01:00
+    - cron: '0 1 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Send Weekly Schedule Report to Slack
+        run: node scripts/weekly-schedule-report.mjs
