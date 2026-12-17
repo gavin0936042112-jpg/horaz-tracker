@@ -696,11 +696,173 @@
                     </div>
                 </div>
 
-                <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
+                <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="openPricingInfoFromProductModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition">
+                        💰 填寫報價與飯店資訊
+                    </button>
+                    <div class="flex items-center gap-2">
                     <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">取消</button>
                     <button type="submit" id="saveProductSubmitBtn" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">儲存專案資料</button>
+                    </div>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         行程報價與飯店住宿資訊 Modal（進甘特圖前填寫）
+    =========================================== -->
+    <div id="pricingInfoModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50/80 via-white to-amber-50/70 flex items-center justify-between shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-base font-black text-slate-900">💰 行程報價與飯店住宿資訊設定</h3>
+                    <p id="pricingModalTourSubtitle" class="text-[11px] text-slate-600 truncate mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closePricingInfoModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="pricingInfoForm" onsubmit="handleSavePricingInfo(event)" class="p-6 overflow-y-auto space-y-5 flex-1 text-xs">
+                <input type="hidden" id="pricingProductId">
+
+                <!-- 區塊 A：基本團費報價區 -->
+                <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-black text-slate-900">一、基本團費報價區</span>
+                        <span class="text-[11px] text-slate-500">直批差自動計算為「直客價 − 同業價」</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">車型（預設三排椅）</label>
+                            <select id="pqVehicleType" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold">
+                                <option value="三排椅">三排椅</option>
+                                <option value="四排椅">四排椅</option>
+                                <option value="中型巴士">中型巴士</option>
+                                <option value="九人座">九人座</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">二人房 直客價</label>
+                            <input type="number" step="any" id="pqDoubleDirect" oninput="recalcPricingDiff()" placeholder="例如：8888" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">二人房 同業價</label>
+                            <input type="number" step="any" id="pqDoubleAgent" oninput="recalcPricingDiff()" placeholder="例如：8300" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-indigo-800 mb-1">直批差（自動算）</label>
+                            <input type="text" id="pqDirectAgentDiff" readonly placeholder="自動計算" class="w-full bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 font-mono font-black text-indigo-900 cursor-not-allowed">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">三人房 直客價</label>
+                            <input type="number" step="any" id="pqTripleDirect" placeholder="直客價" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">三人房 同業價</label>
+                            <input type="number" step="any" id="pqTripleAgent" placeholder="同業價" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">四人房 直客價</label>
+                            <input type="number" step="any" id="pqQuadDirect" placeholder="直客價" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">四人房 同業價</label>
+                            <input type="number" step="any" id="pqQuadAgent" placeholder="同業價" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">單房差</label>
+                            <input type="number" step="any" id="pqSingleDiff" placeholder="例如：6200" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                    </div>
+
+                    <!-- 不佔床兩組規範（年齡標籤可自訂，不寫死） -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-slate-800">不佔床 1 年齡規範：</span>
+                                <input type="text" id="pqChild1AgeLabel" placeholder="6-12Y" class="w-28 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[11px] text-slate-500 mb-0.5">直客價</label>
+                                    <input type="number" step="any" id="pqChild1Direct" placeholder="直客價" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-slate-500 mb-0.5">同業價</label>
+                                    <input type="number" step="any" id="pqChild1Agent" placeholder="同業價" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-slate-800">不佔床 2 年齡規範：</span>
+                                <input type="text" id="pqChild2AgeLabel" placeholder="2-6Y" class="w-28 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[11px] text-slate-500 mb-0.5">直客價</label>
+                                    <input type="number" step="any" id="pqChild2Direct" placeholder="直客價" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-slate-500 mb-0.5">同業價</label>
+                                    <input type="number" step="any" id="pqChild2Agent" placeholder="同業價" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-amber-900 mb-1">加價說明（針對假日出發可能有的額外加價）</label>
+                        <textarea id="pqHolidaySurchargeNote" rows="2" placeholder="例如：週五／週六出發每人加價 500 元，連續假日依飯店公告另計..." class="w-full bg-amber-50/50 border border-amber-200 rounded-xl px-3 py-2 text-xs"></textarea>
+                    </div>
+                </div>
+
+                <!-- 區塊 B：住宿飯店與純訂房／成本區 -->
+                <div class="bg-emerald-50/40 border border-emerald-200 rounded-2xl p-4 space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-sm font-black text-slate-900">二、住宿飯店、房型床型、純訂房與成本</span>
+                            <p class="text-[11px] text-slate-600">二日遊通常 1 間、三日遊 2 間；若同飯店續住只需填 1 格並註明晚數／天數</p>
+                        </div>
+                        <button type="button" onclick="addHotelRowInPricingModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">
+                            <i class="fa-solid fa-plus mr-1"></i>新增飯店
+                        </button>
+                    </div>
+
+                    <div id="pricingHotelsListContainer" class="space-y-3"></div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                    <button type="button" onclick="closePricingInfoModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">儲存報價與飯店資訊</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         檢視「💰 報價資訊」彈窗（甘特圖與業務行事曆共用，自動依角色隱藏機密欄位）
+    =========================================== -->
+    <div id="pricingViewModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 id="pricingViewModalTitle" class="text-base font-black truncate">💰 報價資訊</h3>
+                    <p id="pricingViewModalSubtitle" class="text-[11px] text-slate-300 truncate mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closePricingViewModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="pricingViewModalBody" class="p-6 overflow-y-auto space-y-4 flex-1 text-xs"></div>
         </div>
     </div>
 
@@ -1831,6 +1993,7 @@
                 reviewSubmittedAt: p.reviewSubmittedAt || "",
                 noteHistory: Array.isArray(p.noteHistory) ? p.noteHistory : [],
                 readBy: (p.readBy && typeof p.readBy === "object") ? p.readBy : {},
+                pricingInfo: normalizePricingInfo(p.pricingInfo),
                 notes: p.notes || ""
             };
         }
@@ -2936,6 +3099,9 @@
                                 ${ganttBoardBtnInner}
                             </button>
                             ${ganttReadReceipts.badgeHtml}
+                            <button type="button" onclick="openPricingViewModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold transition">
+                                <span>💰 報價資訊</span>
+                            </button>
                             <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
                                 <i class="fa-solid fa-plus"></i>加開梯次
                             </button>
@@ -3103,6 +3269,7 @@
                 statusRadios.forEach(r => { r.checked = (r.value === "PRE_LAUNCH"); });
 
                 modalTempDates = [];
+                window._pendingNewProductPricingInfo = null;
             }
 
             refreshProductModalSlackLockState();
@@ -3252,8 +3419,10 @@
                     isExtraBatch: false,
                     parentTourId: "",
                     noteHistory: [],
+                    pricingInfo: normalizePricingInfo(window._pendingNewProductPricingInfo || {}),
                     notes
                 });
+                window._pendingNewProductPricingInfo = null;
                 appState.products.unshift(newProd);
                 expandedChecklistIds.add(newProd.id);
                 targetProductObj = newProd;
@@ -5021,16 +5190,23 @@
                             ).join("")}
                            </div>`;
 
-                    const mobileBtns = webUrl
-                        ? `<div class="grid grid-cols-2 gap-2 pt-1">
-                            <a href="${webUrl}" target="_blank" rel="noopener" class="py-2 px-3 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold text-center">
-                                <i class="fa-solid fa-globe mr-1"></i>開啟官網
-                            </a>
-                            <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(p.tourName)}')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-2xs">
-                                <i class="fa-regular fa-copy mr-1"></i>複製官網連結
+                    const mobileBtns = `
+                        <div class="space-y-2 pt-1">
+                            <button type="button" onclick="openPricingViewModal('${p.id}')" class="w-full py-2 px-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 text-xs font-bold text-center">
+                                <span>💰 報價資訊</span>
                             </button>
-                           </div>`
-                        : `<div class="text-[11px] text-slate-400">即將上架・官網連結生成中</div>`;
+                            ${webUrl
+                                ? `<div class="grid grid-cols-2 gap-2">
+                                    <a href="${webUrl}" target="_blank" rel="noopener" class="py-2 px-3 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold text-center">
+                                        <i class="fa-solid fa-globe mr-1"></i>開啟官網
+                                    </a>
+                                    <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(p.tourName)}')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-2xs">
+                                        <i class="fa-regular fa-copy mr-1"></i>複製官網連結
+                                    </button>
+                                   </div>`
+                                : `<div class="text-[11px] text-slate-400 text-center">即將上架・官網連結生成中</div>`
+                            }
+                        </div>`;
 
                     return `
                     <div class="p-4 space-y-2.5">
@@ -5083,8 +5259,10 @@
                         </div>
                        </div>`;
 
+                const pricingBtnSales = `<button type="button" onclick="openPricingViewModal('${p.id}')" class="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition whitespace-nowrap"><span>💰 報價資訊</span></button>`;
                 const actionButtonsHtml = webUrl
                     ? `<div class="flex flex-col items-stretch gap-1.5 w-36 ml-auto">
+                        ${pricingBtnSales}
                         <a href="${webUrl}" target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition whitespace-nowrap">
                             <i class="fa-solid fa-globe text-sky-600"></i><span>開啟官網</span>
                         </a>
@@ -5092,7 +5270,7 @@
                             <i class="fa-regular fa-copy"></i><span>複製官網連結</span>
                         </button>
                        </div>`
-                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold">即將上架・連結生成中</span>`;
+                    : `<div class="flex flex-col items-stretch gap-1.5 w-36 ml-auto">${pricingBtnSales}<span class="inline-flex items-center justify-center px-2 py-1 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-semibold">即將上架</span></div>`;
 
                 return `
                 <tr class="hover:bg-slate-50/90 align-middle transition">
@@ -5472,6 +5650,403 @@
                 previewInput.value = buildOfficialWebsiteUrl(e.target.value);
             }
         });
+
+
+        // ==========================================
+        // 行程報價與飯店住宿資訊模組（進甘特圖前填寫 + 權限隔離檢視）
+        // ==========================================
+        function createEmptyHotelItem() {
+            return {
+                id: "HTL_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                hotelName: "",
+                stayDaysNote: "",
+                doubleRoomBed: "",
+                tripleRoomBed: "",
+                quadRoomBed: "",
+                directRoomPrice: "",
+                agentRoomPrice: "",
+                hotelNotes: "",
+                costDouble: "",
+                costTriple: "",
+                costQuad: "",
+                costNoBed: "",
+                holidaySurcharge: ""
+            };
+        }
+
+        function normalizePricingInfo(raw) {
+            const p = (raw && typeof raw === "object") ? raw : {};
+            const hotels = Array.isArray(p.hotels)
+                ? p.hotels.map(h => ({
+                    id: h.id || ("HTL_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+                    hotelName: h.hotelName || "",
+                    stayDaysNote: h.stayDaysNote || "",
+                    doubleRoomBed: h.doubleRoomBed || "",
+                    tripleRoomBed: h.tripleRoomBed || "",
+                    quadRoomBed: h.quadRoomBed || "",
+                    directRoomPrice: h.directRoomPrice ?? "",
+                    agentRoomPrice: h.agentRoomPrice ?? "",
+                    hotelNotes: h.hotelNotes || "",
+                    costDouble: h.costDouble ?? "",
+                    costTriple: h.costTriple ?? "",
+                    costQuad: h.costQuad ?? "",
+                    costNoBed: h.costNoBed ?? "",
+                    holidaySurcharge: h.holidaySurcharge ?? ""
+                }))
+                : [];
+
+            return {
+                vehicleType: p.vehicleType || "三排椅",
+                doubleDirect: p.doubleDirect ?? "",
+                doubleAgent: p.doubleAgent ?? "",
+                tripleDirect: p.tripleDirect ?? "",
+                tripleAgent: p.tripleAgent ?? "",
+                quadDirect: p.quadDirect ?? "",
+                quadAgent: p.quadAgent ?? "",
+                singleDiff: p.singleDiff ?? "",
+                child1AgeLabel: p.child1AgeLabel || "6-12Y",
+                child1Direct: p.child1Direct ?? "",
+                child1Agent: p.child1Agent ?? "",
+                child2AgeLabel: p.child2AgeLabel || "2-6Y",
+                child2Direct: p.child2Direct ?? "",
+                child2Agent: p.child2Agent ?? "",
+                holidaySurchargeNote: p.holidaySurchargeNote || "",
+                hotels
+            };
+        }
+
+        function canViewConfidentialCostAndHoliday() {
+            if (!currentUser) return false;
+            if (isSalesViewActive()) return false;
+            return currentUser.role === "manager" || currentUser.role === "controller";
+        }
+
+        let pricingTempHotels = [];
+
+        window.recalcPricingDiff = function() {
+            const dVal = parseFloat(document.getElementById("pqDoubleDirect")?.value);
+            const aVal = parseFloat(document.getElementById("pqDoubleAgent")?.value);
+            const outEl = document.getElementById("pqDirectAgentDiff");
+            if (!outEl) return;
+            if (!Number.isNaN(dVal) && !Number.isNaN(aVal)) {
+                outEl.value = String(dVal - aVal);
+            } else {
+                outEl.value = "";
+            }
+        };
+
+        function renderPricingHotelsEditor() {
+            const container = document.getElementById("pricingHotelsListContainer");
+            if (!container) return;
+            if (pricingTempHotels.length === 0) {
+                container.innerHTML = `<div class="bg-white border border-dashed border-emerald-300 rounded-xl p-4 text-center text-slate-500">尚未新增住宿飯店，點擊右上角「+ 新增飯店」即可建立（續住同飯店只需填一格並註明晚數）。</div>`;
+                return;
+            }
+
+            container.innerHTML = pricingTempHotels.map((h, idx) => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                        <span class="font-black text-slate-900">🏨 飯店 #${idx + 1}</span>
+                        <button type="button" onclick="removeHotelRowInPricingModal('${h.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">
+                            移除此飯店
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-slate-700 mb-1">飯店名稱</label>
+                            <input type="text" value="${escapeHtml(h.hotelName)}" oninput="updateTempHotelField('${h.id}', 'hotelName', this.value)" placeholder="例如：高雄寒軒國際大飯店" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">入住天數／晚數說明</label>
+                            <input type="text" value="${escapeHtml(h.stayDaysNote)}" oninput="updateTempHotelField('${h.id}', 'stayDaysNote', this.value)" placeholder="例如：第1晚 或 連住2晚" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">雙人房型／床型</label>
+                            <input type="text" value="${escapeHtml(h.doubleRoomBed)}" oninput="updateTempHotelField('${h.id}', 'doubleRoomBed', this.value)" placeholder="例如：雅致雙人房 兩小床 120×200cm" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">三人房型／床型</label>
+                            <input type="text" value="${escapeHtml(h.tripleRoomBed)}" oninput="updateTempHotelField('${h.id}', 'tripleRoomBed', this.value)" placeholder="例如：CK 2中床" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">四人房型／床型</label>
+                            <input type="text" value="${escapeHtml(h.quadRoomBed)}" oninput="updateTempHotelField('${h.id}', 'quadRoomBed', this.value)" placeholder="例如：甜蜜家庭房 2大床" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-sky-900 mb-1">純訂房 直客價</label>
+                            <input type="number" step="any" value="${escapeHtml(h.directRoomPrice)}" oninput="updateTempHotelField('${h.id}', 'directRoomPrice', this.value)" placeholder="客人純訂房直客價" class="w-full bg-sky-50/50 border border-sky-200 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-sky-900 mb-1">純訂房 同業價</label>
+                            <input type="number" step="any" value="${escapeHtml(h.agentRoomPrice)}" oninput="updateTempHotelField('${h.id}', 'agentRoomPrice', this.value)" placeholder="客人純訂房同業價" class="w-full bg-sky-50/50 border border-sky-200 rounded-xl px-3 py-2 font-mono">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-800 mb-1">行程備註（飯店注意事項）</label>
+                        <input type="text" value="${escapeHtml(h.hotelNotes)}" oninput="updateTempHotelField('${h.id}', 'hotelNotes', this.value)" placeholder="填寫此飯店的特別注意事項（如接駁、押金、設施限制或續住提醒）" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+
+                    <!-- 僅主管與團控可見：飯店成本底價與假日加價 -->
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2.5">
+                        <div class="text-[11px] font-black text-amber-950">🔒 內部機密（僅主管與團控可見，業務與 OP 隱藏）：飯店成本底價與假日加價</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">二人成本</label>
+                                <input type="number" step="any" value="${escapeHtml(h.costDouble)}" oninput="updateTempHotelField('${h.id}', 'costDouble', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">三人成本</label>
+                                <input type="number" step="any" value="${escapeHtml(h.costTriple)}" oninput="updateTempHotelField('${h.id}', 'costTriple', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">四人成本</label>
+                                <input type="number" step="any" value="${escapeHtml(h.costQuad)}" oninput="updateTempHotelField('${h.id}', 'costQuad', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">不佔床成本</label>
+                                <input type="number" step="any" value="${escapeHtml(h.costNoBed)}" oninput="updateTempHotelField('${h.id}', 'costNoBed', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 font-mono">
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <label class="block text-[11px] font-bold text-rose-800 mb-0.5">假日加價</label>
+                                <input type="text" value="${escapeHtml(h.holidaySurcharge)}" oninput="updateTempHotelField('${h.id}', 'holidaySurcharge', this.value)" placeholder="例：+1500" class="w-full bg-white border border-rose-200 rounded-lg px-2.5 py-1.5 font-mono">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        window.addHotelRowInPricingModal = function() {
+            pricingTempHotels.push(createEmptyHotelItem());
+            renderPricingHotelsEditor();
+        };
+
+        window.removeHotelRowInPricingModal = function(hotelId) {
+            pricingTempHotels = pricingTempHotels.filter(h => h.id !== hotelId);
+            renderPricingHotelsEditor();
+        };
+
+        window.updateTempHotelField = function(hotelId, fieldKey, val) {
+            const target = pricingTempHotels.find(h => h.id === hotelId);
+            if (target) target[fieldKey] = val;
+        };
+
+        window.openPricingInfoFromProductModal = function() {
+            const editId = document.getElementById("editProductId")?.value || "";
+            const tourName = (document.getElementById("formTourName")?.value || "").trim() || "新行程專案";
+            const motherCode = (document.getElementById("formMotherCode")?.value || "").trim().toUpperCase();
+            openPricingInfoModal(editId, tourName, motherCode);
+        };
+
+        window.openPricingInfoModal = function(productId, fallbackName = "", fallbackCode = "") {
+            const prod = productId ? appState.products.find(p => p.id === productId) : null;
+            const info = normalizePricingInfo(prod?.pricingInfo || window._pendingNewProductPricingInfo);
+
+            document.getElementById("pricingProductId").value = prod ? prod.id : "";
+            const displayTourName = prod ? prod.tourName : fallbackName;
+            const displayCode = prod ? prod.motherCode : fallbackCode;
+            document.getElementById("pricingModalTourSubtitle").textContent =
+                `${displayCode ? `[${displayCode}] ` : ""}${displayTourName}`;
+
+            document.getElementById("pqVehicleType").value = info.vehicleType;
+            document.getElementById("pqDoubleDirect").value = info.doubleDirect;
+            document.getElementById("pqDoubleAgent").value = info.doubleAgent;
+            document.getElementById("pqTripleDirect").value = info.tripleDirect;
+            document.getElementById("pqTripleAgent").value = info.tripleAgent;
+            document.getElementById("pqQuadDirect").value = info.quadDirect;
+            document.getElementById("pqQuadAgent").value = info.quadAgent;
+            document.getElementById("pqSingleDiff").value = info.singleDiff;
+            document.getElementById("pqChild1AgeLabel").value = info.child1AgeLabel;
+            document.getElementById("pqChild1Direct").value = info.child1Direct;
+            document.getElementById("pqChild1Agent").value = info.child1Agent;
+            document.getElementById("pqChild2AgeLabel").value = info.child2AgeLabel;
+            document.getElementById("pqChild2Direct").value = info.child2Direct;
+            document.getElementById("pqChild2Agent").value = info.child2Agent;
+            document.getElementById("pqHolidaySurchargeNote").value = info.holidaySurchargeNote;
+            recalcPricingDiff();
+
+            pricingTempHotels = info.hotels.length > 0 ? JSON.parse(JSON.stringify(info.hotels)) : [createEmptyHotelItem()];
+            renderPricingHotelsEditor();
+            document.getElementById("pricingInfoModal").classList.remove("hidden");
+        };
+
+        window.closePricingInfoModal = function() {
+            document.getElementById("pricingInfoModal").classList.add("hidden");
+        };
+
+        window.handleSavePricingInfo = async function(event) {
+            event.preventDefault();
+            const productId = document.getElementById("pricingProductId").value;
+            const payload = normalizePricingInfo({
+                vehicleType: document.getElementById("pqVehicleType").value,
+                doubleDirect: document.getElementById("pqDoubleDirect").value,
+                doubleAgent: document.getElementById("pqDoubleAgent").value,
+                tripleDirect: document.getElementById("pqTripleDirect").value,
+                tripleAgent: document.getElementById("pqTripleAgent").value,
+                quadDirect: document.getElementById("pqQuadDirect").value,
+                quadAgent: document.getElementById("pqQuadAgent").value,
+                singleDiff: document.getElementById("pqSingleDiff").value,
+                child1AgeLabel: (document.getElementById("pqChild1AgeLabel").value || "").trim() || "6-12Y",
+                child1Direct: document.getElementById("pqChild1Direct").value,
+                child1Agent: document.getElementById("pqChild1Agent").value,
+                child2AgeLabel: (document.getElementById("pqChild2AgeLabel").value || "").trim() || "2-6Y",
+                child2Direct: document.getElementById("pqChild2Direct").value,
+                child2Agent: document.getElementById("pqChild2Agent").value,
+                holidaySurchargeNote: (document.getElementById("pqHolidaySurchargeNote").value || "").trim(),
+                hotels: pricingTempHotels
+            });
+
+            if (productId) {
+                const prod = appState.products.find(p => p.id === productId);
+                if (prod) {
+                    prod.pricingInfo = payload;
+                    await persistState();
+                    renderAll();
+                }
+            } else {
+                window._pendingNewProductPricingInfo = payload;
+            }
+
+            closePricingInfoModal();
+            showToast("✅ 已儲存報價與飯店住宿資訊！");
+        };
+
+        window.openPricingViewModal = function(productId) {
+            const prod = appState.products.find(p => p.id === productId);
+            const body = document.getElementById("pricingViewModalBody");
+            if (!prod || !body) return;
+
+            const info = normalizePricingInfo(prod.pricingInfo);
+            const showConfidential = canViewConfidentialCostAndHoliday();
+
+            document.getElementById("pricingViewModalTitle").textContent = `💰 報價資訊｜${prod.tourName}`;
+            document.getElementById("pricingViewModalSubtitle").textContent =
+                `${prod.motherCode ? `團號：${prod.motherCode} ｜ ` : ""}團型：${prod.tourType} ｜ 負責團控：${prod.controller}`;
+
+            const dNum = parseFloat(info.doubleDirect);
+            const aNum = parseFloat(info.doubleAgent);
+            const diffDisplay = (!Number.isNaN(dNum) && !Number.isNaN(aNum)) ? `${dNum - aNum}` : "—";
+
+            const fmtVal = (v) => (v !== "" && v !== null && v !== undefined) ? escapeHtml(String(v)) : "<span class='text-slate-400'>未填</span>";
+
+            const hotelsHtml = info.hotels.length > 0
+                ? info.hotels.map((h, i) => `
+                    <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 shadow-2xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <div class="font-black text-slate-900 text-sm">🏨 飯店 #${i + 1}：${fmtVal(h.hotelName)}</div>
+                            ${h.stayDaysNote ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">${escapeHtml(h.stayDaysNote)}</span>` : ""}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                            <div class="bg-slate-50 rounded-lg p-2">
+                                <div class="text-[11px] text-slate-500">雙人房型／床型</div>
+                                <div class="font-bold text-slate-800 mt-0.5">${fmtVal(h.doubleRoomBed)}</div>
+                            </div>
+                            <div class="bg-slate-50 rounded-lg p-2">
+                                <div class="text-[11px] text-slate-500">三人房型／床型</div>
+                                <div class="font-bold text-slate-800 mt-0.5">${fmtVal(h.tripleRoomBed)}</div>
+                            </div>
+                            <div class="bg-slate-50 rounded-lg p-2">
+                                <div class="text-[11px] text-slate-500">四人房型／床型</div>
+                                <div class="font-bold text-slate-800 mt-0.5">${fmtVal(h.quadRoomBed)}</div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="bg-sky-50/70 border border-sky-100 rounded-lg p-2">
+                                <span class="text-slate-600">純訂房 直客價：</span>
+                                <strong class="font-mono text-sky-900">${fmtVal(h.directRoomPrice)}</strong>
+                            </div>
+                            <div class="bg-sky-50/70 border border-sky-100 rounded-lg p-2">
+                                <span class="text-slate-600">純訂房 同業價：</span>
+                                <strong class="font-mono text-sky-900">${fmtVal(h.agentRoomPrice)}</strong>
+                            </div>
+                        </div>
+                        ${h.hotelNotes ? `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700"><strong class="text-slate-900">行程備註（飯店注意事項）：</strong>${escapeHtml(h.hotelNotes)}</div>` : ""}
+                        ${showConfidential ? `
+                        <div class="bg-amber-50/80 border border-amber-200 rounded-lg p-2.5 space-y-1">
+                            <div class="text-[11px] font-black text-amber-950">🔒 內部機密（僅主管與團控可見）</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] font-mono">
+                                <div>二人成本：<strong>${fmtVal(h.costDouble)}</strong></div>
+                                <div>三人成本：<strong>${fmtVal(h.costTriple)}</strong></div>
+                                <div>四人成本：<strong>${fmtVal(h.costQuad)}</strong></div>
+                                <div>不佔床成本：<strong>${fmtVal(h.costNoBed)}</strong></div>
+                                <div>假日加價：<strong class="text-rose-700">${fmtVal(h.holidaySurcharge)}</strong></div>
+                            </div>
+                        </div>` : ""}
+                    </div>
+                `).join("")
+                : `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center text-slate-400">尚未建立住宿飯店資料</div>`;
+
+            body.innerHTML = `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div class="font-black text-slate-900 text-sm">基本團費報價</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-500">車型</div>
+                            <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(info.vehicleType)}</div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-500">二人房 直客／同業</div>
+                            <div class="font-mono font-bold text-slate-900 mt-0.5">${fmtVal(info.doubleDirect)} / ${fmtVal(info.doubleAgent)}</div>
+                        </div>
+                        ${showConfidential ? `
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-2.5">
+                            <div class="text-[11px] text-indigo-700 font-bold">直批差（自動算）</div>
+                            <div class="font-mono font-black text-indigo-950 mt-0.5">${escapeHtml(diffDisplay)}</div>
+                        </div>` : ""}
+                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-500">單房差</div>
+                            <div class="font-mono font-bold text-slate-900 mt-0.5">${fmtVal(info.singleDiff)}</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-500">三人房（直客／同業）</div>
+                            <div class="font-mono font-bold text-slate-900 mt-0.5">${fmtVal(info.tripleDirect)} / ${fmtVal(info.tripleAgent)}</div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-500">四人房（直客／同業）</div>
+                            <div class="font-mono font-bold text-slate-900 mt-0.5">${fmtVal(info.quadDirect)} / ${fmtVal(info.quadAgent)}</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-500">不佔床（${escapeHtml(info.child1AgeLabel)}）直客／同業</div>
+                            <div class="font-mono font-bold text-slate-900 mt-0.5">${fmtVal(info.child1Direct)} / ${fmtVal(info.child1Agent)}</div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                            <div class="text-[11px] text-slate-500">不佔床（${escapeHtml(info.child2AgeLabel)}）直客／同業</div>
+                            <div class="font-mono font-bold text-slate-900 mt-0.5">${fmtVal(info.child2Direct)} / ${fmtVal(info.child2Agent)}</div>
+                        </div>
+                    </div>
+
+                    ${info.holidaySurchargeNote ? `
+                    <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-amber-950">
+                        <strong>加價說明（假日出發）：</strong>${escapeHtml(info.holidaySurchargeNote)}
+                    </div>` : ""}
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="font-black text-slate-900 text-sm">住宿飯店與房型資訊</div>
+                    ${hotelsHtml}
+                </div>
+            `;
+
+            document.getElementById("pricingViewModal").classList.remove("hidden");
+        };
+
+        window.closePricingViewModal = function() {
+            document.getElementById("pricingViewModal").classList.add("hidden");
+        };
 
         bootstrap();
     </script>
