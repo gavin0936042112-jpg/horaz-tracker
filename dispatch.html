@@ -1054,10 +1054,10 @@
                 <div class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
                     <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
                         <div>
-                            <div class="text-[11px] font-bold text-purple-700">當日檔期與快速派團</div>
-                            <h3 id="dcSelectedDateTitle" class="text-base font-black text-slate-900 mt-0.5">請選擇日期</h3>
+                            <div class="text-[11px] font-bold text-purple-700">快速派團</div>
+                            <h3 id="dcSelectedDateTitle" class="text-base font-black text-slate-900 mt-0.5">快速派團</h3>
                         </div>
-                        <span id="dcSelectedDateFreeBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black text-[11px]">0 位有空</span>
+                        <span id="dcSelectedDateFreeBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black text-[11px]">0 位可派</span>
                     </div>
 
                     <div>
@@ -8060,6 +8060,121 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
         window.selectDispatchCalendarDate = function(ymd) {
             dcSelectedYmd = ymd;
             renderDispatchCalendarPage();
+            openDcDayDetailModal(ymd);
+        };
+
+        window.openDcDayDetailModal = function(ymd) {
+            const modal = document.getElementById("dcDayDetailModal");
+            const titleEl = document.getElementById("dcDayModalTitle");
+            const bodyEl = document.getElementById("dcDayModalBody");
+            if (!modal || !titleEl || !bodyEl) return;
+
+            titleEl.textContent = `${ymd} 出團與領隊檔期`;
+
+            const activeLeaders = (dispatchState.leaderMaster || []).filter(l => l.accessEnabled !== false);
+            const targetDate = parseYmdToDate(ymd);
+
+            // 1. 找出當日有行程的團體（含跨日行程）
+            const dayGroups = (dispatchState.groups || []).filter(g => {
+                if (g.isCancelled) return false;
+                const startDate = parseYmdToDate(g.departureDate);
+                if (!startDate || !targetDate) return false;
+                const days = Math.max(1, parseTourDaysFromGroup(g));
+                const endDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + days - 1);
+                return targetDate >= startDate && targetDate <= endDate;
+            });
+
+            // 2. 分類領隊：已派團 / 徵詢中 / 國外團 / 畫 X
+            const confirmedLeaders = [];
+            const inquiryLeaders = [];
+            const foreignLeaders = [];
+            const unavailableLeaders = [];
+
+            activeLeaders.forEach(l => {
+                const { confirmed, inquiries } = getLeaderAssignmentsOnDate(l, ymd);
+                const fInfo = getLeaderForeignTourInfo(l, ymd);
+                const unavailSet = getLeaderUnavailableSet(l);
+                const hasX = unavailSet.has(ymd);
+
+                if (confirmed.length > 0) {
+                    confirmedLeaders.push({ leader: l, items: confirmed });
+                }
+                if (inquiries.length > 0) {
+                    inquiryLeaders.push({ leader: l, items: inquiries });
+                }
+                if (fInfo) {
+                    foreignLeaders.push({ leader: l, note: fInfo.note || "" });
+                } else if (hasX) {
+                    unavailableLeaders.push({ leader: l });
+                }
+            });
+
+            const groupsHtml = dayGroups.length > 0
+                ? dayGroups.map(g => {
+                    const f = evaluateGroupFormation(g);
+                    const leadersArr = Array.isArray(g.leaders) ? g.leaders.map(s => String(s || "").trim()).filter(Boolean) : [];
+                    const inqArr = Array.isArray(g.leaderInquiries) ? g.leaderInquiries.filter(q => q && (q.leaderName || q.displayText)) : [];
+                    const leaderText = leadersArr.length > 0
+                        ? `<span class="text-purple-800 font-black">✅ 已派：${escapeHtml(leadersArr.join("、"))}</span>`
+                        : inqArr.length > 0
+                            ? `<span class="text-orange-700 font-black">⏳ 徵詢中：${escapeHtml(inqArr.map(q => q.leaderName || q.displayText).join("、"))}</span>`
+                            : `<span class="text-slate-400 font-bold">尚未派領隊</span>`;
+                    return `
+                    <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-mono font-black text-slate-900">${escapeHtml(g.groupCode)}</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">${escapeHtml(f.controller)}｜${escapeHtml(buildGroupDateRangeText(g) || g.departureDate || "")}</span>
+                        </div>
+                        <div class="font-bold text-slate-800 leading-snug">${escapeHtml(g.tourName)}</div>
+                        <div class="text-[11px] pt-0.5">${leaderText}</div>
+                    </div>`;
+                }).join("")
+                : `<div class="bg-white rounded-xl border border-dashed border-slate-300 p-4 text-center text-slate-400">當日無出團行程</div>`;
+
+            const renderLeaderTagList = (arr, colorCls, emptyText, detailFn) => {
+                if (arr.length === 0) {
+                    return `<div class="text-slate-400 text-[11px] bg-white rounded-xl border border-dashed border-slate-200 p-3">${emptyText}</div>`;
+                }
+                return `<div class="space-y-1.5">${arr.map(item => `
+                    <div class="rounded-xl border px-3 py-2 ${colorCls}">
+                        <div class="font-black text-slate-900">🚩 ${escapeHtml(item.leader.name)}${item.leader.nickname ? `（${escapeHtml(item.leader.nickname)}）` : ""} <span class="text-[10px] text-slate-500">${escapeHtml(item.leader.currentLevel || "C")}級</span></div>
+                        ${detailFn ? `<div class="text-[11px] mt-0.5">${detailFn(item)}</div>` : ""}
+                    </div>
+                `).join("")}</div>`;
+            };
+
+            bodyEl.innerHTML = `
+                <div class="space-y-2">
+                    <div class="font-black text-slate-800 text-xs">🚌 當日出團清單（共 ${dayGroups.length} 團）</div>
+                    <div class="space-y-2">${groupsHtml}</div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="font-black text-purple-900 text-xs">✅ 當日已派領隊（${confirmedLeaders.length} 位）</div>
+                    ${renderLeaderTagList(confirmedLeaders, "bg-purple-50 border-purple-200", "當日尚無已派領隊", item => item.items.map(c => `${escapeHtml(c.group.groupCode)} ${escapeHtml(c.group.tourName)}`).join("；"))}
+                </div>
+
+                <div class="space-y-2">
+                    <div class="font-black text-orange-900 text-xs">⏳ 當日徵詢中領隊（${inquiryLeaders.length} 位）</div>
+                    ${renderLeaderTagList(inquiryLeaders, "bg-orange-50 border-orange-200", "當日尚無徵詢中領隊", item => item.items.map(q => `${escapeHtml(q.group.groupCode)} ${escapeHtml(q.group.tourName)}`).join("；"))}
+                </div>
+
+                <div class="space-y-2">
+                    <div class="font-black text-sky-900 text-xs">✈️ 當日國外團鎖定（${foreignLeaders.length} 位）</div>
+                    ${renderLeaderTagList(foreignLeaders, "bg-sky-50 border-sky-200", "當日無國外團標記", item => item.note ? `備註：${escapeHtml(item.note)}` : "已鎖定國外團")}
+                </div>
+
+                <div class="space-y-2">
+                    <div class="font-black text-rose-800 text-xs">❌ 當日畫 X 不可派領隊（${unavailableLeaders.length} 位）</div>
+                    ${renderLeaderTagList(unavailableLeaders, "bg-rose-50 border-rose-200", "當日無人畫 X", null)}
+                </div>
+            `;
+
+            modal.classList.remove("hidden");
+        };
+
+        window.closeDcDayDetailModal = function() {
+            document.getElementById("dcDayDetailModal")?.classList.add("hidden");
         };
 
         let dcLevelPivotFilter = "ALL";
@@ -8093,7 +8208,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const summaryEl = document.getElementById("dcMatchedGroupSummary");
             if (!listEl) return;
 
-            if (titleEl) titleEl.textContent = `${dcSelectedYmd} 領隊檔期總覽`;
+            if (titleEl) titleEl.textContent = `快速派團`;
 
             const allActiveLeaders = (dispatchState.leaderMaster || [])
                 .filter(l => l.accessEnabled !== false)
@@ -8196,7 +8311,9 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     : "";
 
                 const rangeConflicts = targetGroup ? getLeaderDateRangeConflicts(l, targetGroup) : [];
-                const leaderBusyOnDate = hasX || confirmed.length > 0 || inquiries.length > 0 || Boolean(fInfo) || rangeConflicts.length > 0;
+                const leaderBusyOnDate = targetGroup
+                    ? (rangeConflicts.length > 0)
+                    : (hasX || confirmed.length > 0 || inquiries.length > 0 || Boolean(fInfo));
                 const targetAlreadyAssigned = targetGroupHasConfirmedLeader;
                 const canAssign = Boolean(targetGroup && !leaderBusyOnDate && !targetAlreadyAssigned);
 
@@ -9408,6 +9525,25 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     <button type="button" onclick="closeCancellationCalcModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">關閉</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+
+    <!-- ==========================================
+         雙向派團行事曆：單日出團與領隊檔期明細 Modal
+    =========================================== -->
+    <div id="dcDayDetailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <div class="text-[11px] font-bold text-purple-300">當日出團與領隊檔期明細</div>
+                    <h3 id="dcDayModalTitle" class="text-base font-black text-white mt-0.5">-</h3>
+                </div>
+                <button type="button" onclick="closeDcDayDetailModal()" class="text-slate-300 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="dcDayModalBody" class="p-5 overflow-y-auto space-y-4 bg-slate-50 flex-1"></div>
         </div>
     </div>
 
