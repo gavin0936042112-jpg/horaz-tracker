@@ -5922,14 +5922,14 @@
                                     </label>
                                     ${isFloating ? `<span class="text-[10px] font-black text-rose-700 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-md">浮動價格以實際報價為主</span>` : ""}
                                 </div>
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <select onchange="updateTempHotelField('${h.id}', '${row.mealKey}', this.value); renderPricingHotelsEditor();" class="bg-amber-50 border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] font-bold text-amber-950 focus:outline-none">
+                                <div class="flex flex-wrap items-center gap-1.5" data-meal-row="${row.key}">
+                                    <select id="mealSel_${h.id}_${row.key}" onchange="handleMealTypeChange('${h.id}', '${row.key}', '${row.mealKey}', this.value)" class="bg-amber-50 border border-amber-300 rounded-lg px-2 py-0.5 text-[11px] font-bold text-amber-950 focus:outline-none">
                                         <option value="一泊一食" ${mealType === "一泊一食" ? "selected" : ""}>一泊一食</option>
                                         <option value="一泊二食" ${mealType === "一泊二食" ? "selected" : ""}>一泊二食</option>
                                         <option value="一泊三食" ${mealType === "一泊三食" ? "selected" : ""}>一泊三食</option>
                                         <option value="一泊四食" ${mealType === "一泊四食" ? "selected" : ""}>一泊四食</option>
                                     </select>
-                                    ${hasExtraMeals ? `<input type="text" value="${escapeHtml(h[row.secondMealKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.secondMealKey}', this.value)" placeholder="餐食內容（如：自助早餐＋自助晚餐＋下午茶）" class="w-56 bg-white border border-amber-400 rounded-lg px-2.5 py-1 text-[11px] text-slate-900 focus:outline-none">` : ""}
+                                    <input id="mealDetail_${h.id}_${row.key}" type="text" value="${escapeHtml(h[row.secondMealKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.secondMealKey}', this.value)" placeholder="餐食內容（如：自助早餐＋自助晚餐＋下午茶）" class="${hasExtraMeals ? "inline-block" : "hidden"} w-56 bg-white border border-amber-400 rounded-lg px-2.5 py-1 text-[11px] text-slate-900 focus:outline-none">
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -6038,7 +6038,22 @@
             renderPricingHotelsEditor();
         };
 
-        window.updateTempHotelField = function(hotelId, fieldKey, val) {
+        
+        window.handleMealTypeChange = function(hotelId, rowKey, mealFieldKey, newMealVal) {
+            updateTempHotelField(hotelId, mealFieldKey, newMealVal);
+            const detailInput = document.getElementById(`mealDetail_${hotelId}_${rowKey}`);
+            if (detailInput) {
+                if (newMealVal !== "一泊一食") {
+                    detailInput.classList.remove("hidden");
+                    detailInput.classList.add("inline-block");
+                } else {
+                    detailInput.classList.add("hidden");
+                    detailInput.classList.remove("inline-block");
+                }
+            }
+        };
+
+window.updateTempHotelField = function(hotelId, fieldKey, val) {
             const target = pricingTempHotels.find(h => h.id === hotelId);
             if (target) target[fieldKey] = val;
         };
