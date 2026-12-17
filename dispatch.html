@@ -1029,11 +1029,6 @@
                     <select id="dcLeaderFilter" onchange="renderDispatchCalendarPage()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-800">
                         <option value="ALL">全部領隊</option>
                     </select>
-                    <button type="button" onclick="openLeaderMonthlyStatsModal()"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-2xs transition">
-                        <i class="fa-solid fa-chart-simple"></i>
-                        <span>領隊月度統計</span>
-                    </button>
                 </div>
             </div>
 
@@ -8019,7 +8014,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 const ymd = `${dcCurrentYear}-${String(dcCurrentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
                 const isSelected = ymd === dcSelectedYmd;
 
-                const freeLeaderNames = [];
+                let freeCnt = 0;
                 let xCnt = 0;
                 let foreignCnt = 0;
                 let confCnt = 0;
@@ -8034,33 +8029,26 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     if (inquiries.length > 0) inqCnt++;
                     if (fInfo) foreignCnt++;
                     else if (hasX) xCnt++;
-                    if (!hasX && confirmed.length === 0 && inquiries.length === 0) {
-                        freeLeaderNames.push(l.nickname || l.name);
-                    }
+                    if (!hasX && confirmed.length === 0 && inquiries.length === 0) freeCnt++;
                 });
-                const freeCnt = freeLeaderNames.length;
-                const freeNamesHtml = freeLeaderNames.length > 0
-                    ? `<div class="flex flex-wrap gap-0.5 mt-1">${freeLeaderNames.map(n => `<span class="px-1 py-0.2 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold text-[10px] leading-tight">${escapeHtml(n)}</span>`).join("")}</div>`
-                    : `<div class="text-[10px] font-bold text-slate-400 mt-1">無可派領隊</div>`;
 
-                const isToday = ymd === formatTodayYmd();
-                const borderCls = isToday
-                    ? "border-2 border-amber-500 ring-2 ring-amber-300 bg-amber-50/50 shadow-sm"
-                    : isSelected
-                        ? "border-purple-600 ring-2 ring-purple-300 bg-purple-50/30"
-                        : "border-slate-200 bg-white hover:border-purple-300";
+                const borderCls = isSelected
+                    ? "border-purple-600 ring-2 ring-purple-300 bg-purple-50/30"
+                    : "border-slate-200 bg-white hover:border-purple-300";
 
                 cells.push(`
                 <button type="button" onclick="selectDispatchCalendarDate('${ymd}')"
-                        class="min-h-[82px] sm:min-h-[110px] rounded-xl border ${borderCls} p-1.5 sm:p-2 text-left flex flex-col justify-start transition">
-                    <div class="flex items-center justify-between w-full">
-                        <div class="flex items-center gap-1">
-                            <span class="font-mono font-black ${isToday ? "text-amber-900" : "text-slate-900"} text-xs">${day}</span>
-                            ${isToday ? `<span class="px-1 py-0.2 rounded bg-amber-500 text-white font-black text-[9px] leading-tight">今</span>` : ""}
-                        </div>
-                        <span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 font-black text-[10px]">可派 ${freeCnt}</span>
+                        class="min-h-[64px] sm:min-h-[96px] rounded-xl border ${borderCls} p-1.5 sm:p-2 text-left flex flex-col justify-between transition">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono font-black text-slate-900 text-xs">${day}</span>
+                        <span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 font-black text-[10px]">空 ${freeCnt}</span>
                     </div>
-                    ${freeNamesHtml}
+                    <div class="space-y-0.5 text-[10px] font-bold mt-1">
+                        ${confCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 truncate">✅ 已派 ${confCnt}</div>` : ""}
+                        ${inqCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 truncate">⏳ 徵詢 ${inqCnt}</div>` : ""}
+                        ${foreignCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 truncate">✈️ 國外團 ${foreignCnt}</div>` : ""}
+                        ${xCnt > 0 ? `<div class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 truncate">❌ 畫X ${xCnt}</div>` : ""}
+                    </div>
                 </button>`);
             }
 
@@ -8189,123 +8177,6 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             document.getElementById("dcDayDetailModal")?.classList.add("hidden");
         };
 
-        let lmsYear = new Date().getFullYear();
-        let lmsMonth = new Date().getMonth() + 1;
-
-        function getLeaderDailyRateByLevel(level) {
-            const lv = String(level || "C").trim().toUpperCase();
-            if (lv === "S") return 4500;
-            if (lv === "A") return 4000;
-            if (lv === "B") return 3500;
-            return 3200;
-        }
-
-        window.openLeaderMonthlyStatsModal = function() {
-            lmsYear = dcCurrentYear;
-            lmsMonth = dcCurrentMonth;
-            renderLeaderMonthlyStatsModal();
-            document.getElementById("leaderMonthlyStatsModal")?.classList.remove("hidden");
-        };
-
-        window.closeLeaderMonthlyStatsModal = function() {
-            document.getElementById("leaderMonthlyStatsModal")?.classList.add("hidden");
-        };
-
-        window.changeLeaderMonthlyStatsMonth = function(delta) {
-            lmsMonth += delta;
-            if (lmsMonth < 1) {
-                lmsMonth = 12;
-                lmsYear -= 1;
-            } else if (lmsMonth > 12) {
-                lmsMonth = 1;
-                lmsYear += 1;
-            }
-            renderLeaderMonthlyStatsModal();
-        };
-
-        window.renderLeaderMonthlyStatsModal = function() {
-            const titleEl = document.getElementById("lmsModalTitle");
-            const labelEl = document.getElementById("lmsMonthLabel");
-            const tbody = document.getElementById("lmsTableTbody");
-            const tfoot = document.getElementById("lmsTableTfoot");
-            if (!tbody || !tfoot) return;
-
-            const ymPrefix = `${lmsYear}-${String(lmsMonth).padStart(2, "0")}`;
-            if (titleEl) titleEl.textContent = `${lmsYear} 年 ${lmsMonth} 月領隊統計`;
-            if (labelEl) labelEl.textContent = `${lmsYear} / ${String(lmsMonth).padStart(2, "0")}`;
-
-            const leaders = (dispatchState.leaderMaster || [])
-                .filter(l => l.accessEnabled !== false)
-                .map((l, idx) => ({ l, idx }))
-                .sort((a, b) => {
-                    const rDiff = getLevelRankOrder(a.l.currentLevel) - getLevelRankOrder(b.l.currentLevel);
-                    if (rDiff !== 0) return rDiff;
-                    return a.idx - b.idx;
-                })
-                .map(x => x.l);
-
-            const daysInMonth = new Date(lmsYear, lmsMonth, 0).getDate();
-            let grandGroups = 0;
-            let grandDays = 0;
-            let grandPay = 0;
-            let grandX = 0;
-
-            const rows = leaders.map(l => {
-                const dailyRate = getLeaderDailyRateByLevel(l.currentLevel);
-                const levelStr = String(l.currentLevel || "C").trim().toUpperCase();
-                const unavailSet = getLeaderUnavailableSet(l);
-
-                let xCount = 0;
-                let tourDaysCount = 0;
-                const monthGroupSet = new Set();
-
-                for (let d = 1; d <= daysInMonth; d++) {
-                    const ymd = `${ymPrefix}-${String(d).padStart(2, "0")}`;
-                    if (unavailSet.has(ymd)) xCount++;
-
-                    const { confirmed } = getLeaderAssignmentsOnDate(l, ymd);
-                    if (confirmed.length > 0) {
-                        tourDaysCount++;
-                        confirmed.forEach(c => {
-                            if (c.group?.groupCode) monthGroupSet.add(c.group.groupCode);
-                        });
-                    }
-                }
-
-                const groupCount = monthGroupSet.size;
-                const estPay = tourDaysCount * dailyRate;
-                grandGroups += groupCount;
-                grandDays += tourDaysCount;
-                grandPay += estPay;
-                grandX += xCount;
-
-                return `
-                <tr class="hover:bg-slate-50 transition whitespace-nowrap">
-                    <td class="py-2.5 px-4 font-black text-slate-900">🚩 ${escapeHtml(l.name)}${l.nickname ? `（${escapeHtml(l.nickname)}）` : ""}</td>
-                    <td class="py-2.5 px-3 text-center">
-                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold text-[11px]">${escapeHtml(levelStr)}級・$${dailyRate.toLocaleString()}</span>
-                    </td>
-                    <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800">${groupCount} 團</td>
-                    <td class="py-2.5 px-3 text-right font-mono font-bold text-indigo-800">${tourDaysCount} 天</td>
-                    <td class="py-2.5 px-4 text-right font-mono font-black text-emerald-700 bg-emerald-50/30">$${estPay.toLocaleString()}</td>
-                    <td class="py-2.5 px-3 text-right font-mono font-bold ${xCount > 0 ? "text-rose-700" : "text-slate-400"} bg-rose-50/30">${xCount} 天</td>
-                </tr>`;
-            });
-
-            tbody.innerHTML = rows.length > 0
-                ? rows.join("")
-                : `<tr><td colspan="6" class="py-10 text-center text-slate-400">尚未建立啟用中的領隊檔案。</td></tr>`;
-
-            tfoot.innerHTML = `
-                <tr>
-                    <td class="py-3 px-4" colspan="2">合計（${leaders.length} 位領隊）</td>
-                    <td class="py-3 px-3 text-right">${grandGroups} 團</td>
-                    <td class="py-3 px-3 text-right">${grandDays} 天</td>
-                    <td class="py-3 px-4 text-right text-emerald-300">$${grandPay.toLocaleString()}</td>
-                    <td class="py-3 px-3 text-right text-rose-300">${grandX} 天</td>
-                </tr>`;
-        };
-
         let dcLevelPivotFilter = "ALL";
 
         window.setDcLevelPivotFilter = function(lvl) {
@@ -8414,17 +8285,23 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 const isFree = !hasX && confirmed.length === 0 && inquiries.length === 0;
                 if (isFree) freeCount++;
 
-                let statusChip = "";
-                if (targetGroup) {
-                    if (rangeConflicts.length > 0) {
-                        statusChip = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-black text-[10px]">⚠️ 檔期撞期</span>`;
-                    } else {
-                        statusChip = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-[10px]">🟢 可派</span>`;
-                    }
+                let statusChip = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-[10px]">🟢 有空可派</span>`;
+                if (fInfo) {
+                    statusChip = `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300 font-black text-[10px]">✈️ 國外團（已鎖定）</span>`;
+                } else if (hasX) {
+                    statusChip = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-black text-[10px]">❌ 本日畫 X</span>`;
+                } else if (confirmed.length > 0) {
+                    statusChip = `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-black text-[10px]">✅ 已同意派團</span>`;
+                } else if (inquiries.length > 0) {
+                    statusChip = `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 font-black text-[10px]">⏳ 徵詢中</span>`;
                 }
 
                 const detailLines = [];
-                // 快速派團右側面板不再顯示當日已接團/畫X等當日檔期資訊（請點擊左側月曆格子檢視）
+                if (fInfo) {
+                    detailLines.push(`<div class="text-sky-900 font-bold truncate">✈️ 國外團${fInfo.note ? `：${escapeHtml(fInfo.note)}` : "（領隊端已鎖定）"}</div>`);
+                }
+                confirmed.forEach(c => detailLines.push(`<div class="text-purple-900 font-bold truncate">✅ 已接：${escapeHtml(c.group.groupCode)} ${escapeHtml(c.group.tourName)}</div>`));
+                inquiries.forEach(q => detailLines.push(`<div class="text-orange-900 font-bold truncate">⏳ 徵詢中：${escapeHtml(q.group.groupCode)} ${escapeHtml(q.group.tourName)}</div>`));
 
                 const foreignBtnHtml = (!isOpUser() && (confirmed.length === 0 && inquiries.length === 0))
                     ? `<button type="button" onclick="toggleForeignTourMarkInCalendar('${escapeHtml(l.id)}', '${escapeHtml(dcSelectedYmd)}')"
@@ -8478,10 +8355,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 </div>`;
             }).join("");
 
-            const availableForTarget = targetGroup
-                ? leaders.filter(l => getLeaderDateRangeConflicts(l, targetGroup).length === 0).length
-                : freeCount;
-            if (freeBadge) freeBadge.textContent = targetGroup ? `${availableForTarget} 位可派` : `${freeCount} 位有空`;
+            if (freeBadge) freeBadge.textContent = `${freeCount} 位有空`;
             listEl.innerHTML = rowsHtml || `<div class="py-8 text-center text-slate-400">尚未建立啟用中的領隊檔案。</div>`;
         };
 
@@ -9670,54 +9544,6 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 </button>
             </div>
             <div id="dcDayModalBody" class="p-5 overflow-y-auto space-y-4 bg-slate-50 flex-1"></div>
-        </div>
-    </div>
-
-
-    <!-- ==========================================
-         雙向派團行事曆：每月領隊派團數／天數／預估薪酬／畫X數 統計 Modal
-    =========================================== -->
-    <div id="leaderMonthlyStatsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs">
-            <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div>
-                    <div class="text-[11px] font-bold text-indigo-300">領隊月度績效與檔期統計</div>
-                    <h3 id="lmsModalTitle" class="text-base font-black text-white mt-0.5">-</h3>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="changeLeaderMonthlyStatsMonth(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">
-                        <i class="fa-solid fa-chevron-left"></i> 上月
-                    </button>
-                    <span id="lmsMonthLabel" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-mono font-black">-</span>
-                    <button type="button" onclick="changeLeaderMonthlyStatsMonth(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">
-                        下月 <i class="fa-solid fa-chevron-right"></i>
-                    </button>
-                    <button type="button" onclick="closeLeaderMonthlyStatsModal()" class="text-slate-300 hover:text-white p-1 ml-1">
-                        <i class="fa-solid fa-xmark text-lg"></i>
-                    </button>
-                </div>
-            </div>
-            <div class="p-4 sm:p-5 overflow-auto flex-1">
-                <div class="mb-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
-                    <span>日薪費率：S級 4,500 ｜ A級 4,000 ｜ B級 3,500 ｜ C級 3,200 元／日（僅計該月「已派定」且未取消團體；跨月團依該月實際出團天數計算）</span>
-                </div>
-                <div class="rounded-xl border border-slate-200 overflow-x-auto">
-                    <table class="w-full text-left border-collapse min-w-[680px] text-xs">
-                        <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-black whitespace-nowrap">
-                            <tr>
-                                <th class="py-3 px-4">領隊姓名</th>
-                                <th class="py-3 px-3 text-center">職級／日薪</th>
-                                <th class="py-3 px-3 text-right">派團數</th>
-                                <th class="py-3 px-3 text-right">出團天數</th>
-                                <th class="py-3 px-4 text-right bg-emerald-50/70 text-emerald-900">預估薪酬</th>
-                                <th class="py-3 px-3 text-right bg-rose-50/70 text-rose-800">畫 X 天數</th>
-                            </tr>
-                        </thead>
-                        <tbody id="lmsTableTbody" class="divide-y divide-slate-200 bg-white"></tbody>
-                        <tfoot id="lmsTableTfoot" class="bg-slate-900 text-white font-black whitespace-nowrap"></tfoot>
-                    </table>
-                </div>
-            </div>
         </div>
     </div>
 
