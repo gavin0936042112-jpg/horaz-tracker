@@ -5990,11 +5990,11 @@
                 const rng = (t.range || "").trim();
                 const act = (t.action || "").trim();
                 const amt = (t.amount || "").trim();
-                if (!rng) return;
-                if (act === "直客價" && !amt) {
-                    lines.push(`${rng} 直客價`);
+                if (!rng || !amt) return;
+                if (act === "直客價") {
+                    lines.push(`${rng} 直客價 ${amt}元`);
                 } else {
-                    lines.push(`${rng} ${act} ${amt || "??"}元`);
+                    lines.push(`${rng} ${act} ${amt}元`);
                 }
             });
             if ((noteText || "").trim()) lines.push(noteText.trim());
