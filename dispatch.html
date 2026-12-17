@@ -4451,6 +4451,15 @@ await buildCoreUsers();
                         (lm.nickname && lm.nickname === cleanNameFromVal)
                     );
 
+                    if (!noLChecked && val && matchedLm && val !== prevLeaderAssigned) {
+                        const rangeConflicts = getLeaderDateRangeConflicts(matchedLm, group);
+                        if (rangeConflicts.length > 0) {
+                            const firstCf = rangeConflicts[0];
+                            showToast(`⚠️【${matchedLm.name}】在 ${firstCf.rangeStr} 已有檔期衝突（${firstCf.label}），無法派團！`);
+                            return;
+                        }
+                    }
+
                     const resolvedName = matchedLm?.name || optEl?.dataset?.name || cleanNameFromVal || val;
                     const resolvedNickname = matchedLm?.nickname || optEl?.dataset?.nickname || "";
                     const resolvedIdCard = (matchedLm?.idCard || matchedLm?.idNumber || optEl?.dataset?.idcard || "").toUpperCase();
@@ -7916,6 +7925,62 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             return { confirmed, inquiries };
         }
 
+        function getLeaderDateRangeConflicts(leaderRecord, targetGroup) {
+            if (!leaderRecord || !targetGroup || !targetGroup.departureDate) return [];
+            const startDate = parseYmdToDate(targetGroup.departureDate);
+            if (!startDate) return [];
+            const days = Math.max(1, parseTourDaysFromGroup(targetGroup));
+            const targetCode = String(targetGroup.groupCode || "").trim().toUpperCase();
+            const unavailSet = getLeaderUnavailableSet(leaderRecord);
+            const conflictMap = new Map();
+
+            for (let offset = 0; offset < days; offset++) {
+                const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + offset);
+                const ymd = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-${String(cur.getDate()).padStart(2, "0")}`;
+
+                const fInfo = getLeaderForeignTourInfo(leaderRecord, ymd);
+                if (fInfo) {
+                    const key = `FOREIGN_${fInfo.note || ""}`;
+                    if (!conflictMap.has(key)) {
+                        conflictMap.set(key, { type: "FOREIGN", dates: [], label: `國外團${fInfo.note ? `（${fInfo.note}）` : ""}` });
+                    }
+                    conflictMap.get(key).dates.push(ymd);
+                } else if (unavailSet.has(ymd)) {
+                    const key = "UNAVAIL_X";
+                    if (!conflictMap.has(key)) {
+                        conflictMap.set(key, { type: "UNAVAIL", dates: [], label: "領隊畫 X 不可派團" });
+                    }
+                    conflictMap.get(key).dates.push(ymd);
+                }
+
+                const { confirmed, inquiries } = getLeaderAssignmentsOnDate(leaderRecord, ymd);
+                confirmed.forEach(c => {
+                    const cCode = String(c.group?.groupCode || "").trim().toUpperCase();
+                    if (cCode === targetCode) return;
+                    const key = `CONF_${cCode}`;
+                    if (!conflictMap.has(key)) {
+                        conflictMap.set(key, { type: "CONFIRMED", groupCode: cCode, tourName: c.group?.tourName || "", dates: [], label: `已接 ${cCode} ${c.group?.tourName || ""}` });
+                    }
+                    conflictMap.get(key).dates.push(ymd);
+                });
+                inquiries.forEach(q => {
+                    const qCode = String(q.group?.groupCode || "").trim().toUpperCase();
+                    if (qCode === targetCode) return;
+                    const key = `INQ_${qCode}`;
+                    if (!conflictMap.has(key)) {
+                        conflictMap.set(key, { type: "INQUIRY", groupCode: qCode, tourName: q.group?.tourName || "", dates: [], label: `徵詢中 ${qCode} ${q.group?.tourName || ""}` });
+                    }
+                    conflictMap.get(key).dates.push(ymd);
+                });
+            }
+
+            return Array.from(conflictMap.values()).map(item => {
+                const sorted = Array.from(new Set(item.dates)).sort();
+                const rangeStr = sorted.length === 1 ? sorted[0] : `${sorted[0]}～${sorted[sorted.length - 1]}`;
+                return { ...item, dates: sorted, rangeStr };
+            });
+        }
+
         window.renderDispatchCalendarPage = function() {
             const labelEl = document.getElementById("dcMonthLabel");
             const gridEl = document.getElementById("dcCalendarGrid");
@@ -8086,6 +8151,16 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 }
             }
 
+            // 檢查目前輸入的目標團體是否已經有「已派定領隊」或「徵詢中領隊」
+            const targetConfLeaders = targetGroup
+                ? (Array.isArray(targetGroup.leaders) ? targetGroup.leaders.map(s => String(s || "").trim()).filter(Boolean) : [])
+                : [];
+            const targetInqLeaders = targetGroup
+                ? (Array.isArray(targetGroup.leaderInquiries) ? targetGroup.leaderInquiries.filter(q => q && (q.leaderName || q.displayText)) : [])
+                : [];
+            const targetGroupHasConfirmedLeader = targetConfLeaders.length > 0;
+            const targetGroupHasInquiryLeader = targetInqLeaders.length > 0;
+
             let freeCount = 0;
             const rowsHtml = leaders.map(l => {
                 const { confirmed, inquiries } = getLeaderAssignmentsOnDate(l, dcSelectedYmd);
@@ -8120,17 +8195,35 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                        </button>`
                     : "";
 
-                const canAssign = targetGroup && !hasX;
+                const rangeConflicts = targetGroup ? getLeaderDateRangeConflicts(l, targetGroup) : [];
+                const leaderBusyOnDate = hasX || confirmed.length > 0 || inquiries.length > 0 || Boolean(fInfo) || rangeConflicts.length > 0;
+                const targetAlreadyAssigned = targetGroupHasConfirmedLeader;
+                const canAssign = Boolean(targetGroup && !leaderBusyOnDate && !targetAlreadyAssigned);
+
+                let lockHintHtml = "";
+                if (targetGroup && targetAlreadyAssigned) {
+                    lockHintHtml = `<div class="text-[10px] font-bold text-purple-800 bg-purple-50 border border-purple-200 rounded-lg px-2 py-1 mt-1 truncate" title="此團已派定：${escapeHtml(targetConfLeaders.join("、"))}">🔒 此團已派定（${escapeHtml(targetConfLeaders.join("、"))}），請先至領隊調度取消後再重新派團</div>`;
+                } else if (targetGroup && rangeConflicts.length > 0) {
+                    const firstCf = rangeConflicts[0];
+                    const fullCfTitle = rangeConflicts.map(cf => `${cf.rangeStr}：${cf.label}`).join("；");
+                    lockHintHtml = `<div class="text-[10px] font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 mt-1 truncate" title="${escapeHtml(fullCfTitle)}">⚠️ 檔期重疊（${escapeHtml(firstCf.rangeStr)}）：${escapeHtml(firstCf.label)}</div>`;
+                } else if (targetGroup && targetGroupHasInquiryLeader && !leaderBusyOnDate) {
+                    lockHintHtml = `<div class="text-[10px] font-bold text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-2 py-1 mt-1 truncate">⏳ 此團目前徵詢中</div>`;
+                }
+
                 const actionButtonsHtml = targetGroup
-                    ? `<div class="flex items-center gap-1.5 pt-1.5">
-                           <button type="button" ${canAssign ? "" : "disabled"} onclick="assignLeaderFromCalendar('${escapeHtml(targetGroup.groupCode)}', '${escapeHtml(l.id)}', 'INQUIRY')"
-                                   class="flex-1 py-1.5 px-2 rounded-lg font-black text-[11px] transition ${canAssign ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"}">
-                               發起徵詢
-                           </button>
-                           <button type="button" ${canAssign ? "" : "disabled"} onclick="assignLeaderFromCalendar('${escapeHtml(targetGroup.groupCode)}', '${escapeHtml(l.id)}', 'CONFIRMED')"
-                                   class="flex-1 py-1.5 px-2 rounded-lg font-black text-[11px] transition ${canAssign ? "bg-purple-600 hover:bg-purple-700 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"}">
-                               直接派定
-                           </button>
+                    ? `<div class="space-y-1 pt-1.5">
+                           <div class="flex items-center gap-1.5">
+                               <button type="button" ${canAssign ? "" : "disabled"} onclick="assignLeaderFromCalendar('${escapeHtml(targetGroup.groupCode)}', '${escapeHtml(l.id)}', 'INQUIRY')"
+                                       class="flex-1 py-1.5 px-2 rounded-lg font-black text-[11px] transition ${canAssign ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"}">
+                                   發起徵詢
+                               </button>
+                               <button type="button" ${canAssign ? "" : "disabled"} onclick="assignLeaderFromCalendar('${escapeHtml(targetGroup.groupCode)}', '${escapeHtml(l.id)}', 'CONFIRMED')"
+                                       class="flex-1 py-1.5 px-2 rounded-lg font-black text-[11px] transition ${canAssign ? "bg-purple-600 hover:bg-purple-700 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"}">
+                                   直接派定
+                               </button>
+                           </div>
+                           ${lockHintHtml}
                        </div>`
                     : "";
 
@@ -8164,6 +8257,19 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             while (group.leaders.length < vCount) group.leaders.push("");
             while (group.leaderInquiries.length < vCount) group.leaderInquiries.push(null);
 
+            const alreadyAssignedLeader = (group.leaders || []).map(s => String(s || "").trim()).filter(Boolean);
+            if (alreadyAssignedLeader.length > 0) {
+                showToast(`⚠️【${group.groupCode}】已有派定領隊（${alreadyAssignedLeader.join("、")}），不可重複派團！請先至領隊調度取消後再重新派團。`);
+                return;
+            }
+
+            const rangeConflicts = getLeaderDateRangeConflicts(lm, group);
+            if (rangeConflicts.length > 0) {
+                const firstCf = rangeConflicts[0];
+                showToast(`⚠️【${lm.name}】在 ${firstCf.rangeStr} 已有檔期衝突（${firstCf.label}），不可重複派團！`);
+                return;
+            }
+
             let targetSlot = -1;
             for (let i = 0; i < vCount; i++) {
                 if (!group.leaders[i] && !group.leaderInquiries[i]) {
@@ -8171,7 +8277,10 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     break;
                 }
             }
-            if (targetSlot === -1) targetSlot = 0;
+            if (targetSlot === -1) {
+                showToast(`⚠️【${group.groupCode}】所有車次皆已有領隊或徵詢中，無法重複派團！`);
+                return;
+            }
 
             const extraParts = [lm.nickname, lm.phone, lm.residence].filter(Boolean);
             const displayVal = extraParts.length > 0 ? `${lm.name}（${extraParts.join("・")}）` : lm.name;
