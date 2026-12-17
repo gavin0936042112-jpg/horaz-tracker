@@ -820,7 +820,7 @@
                     </div>
 
                     <div>
-                        <label class="block font-bold text-amber-900 mb-1">加價說明（針對假日出發可能有的額外加價）</label>
+                        <label class="block font-bold text-amber-900 mb-1">團體備註、加價說明（針對假日出發可能有的額外加價）</label>
                         <textarea id="pqHolidaySurchargeNote" rows="2" placeholder="例如：週五／週六出發每人加價 500 元，連續假日依飯店公告另計..." class="w-full bg-amber-50/50 border border-amber-200 rounded-xl px-3 py-2 text-xs"></textarea>
                     </div>
                 </div>
@@ -5660,11 +5660,11 @@
         // ==========================================
         // 行程報價與飯店住宿資訊模組（進甘特圖前填寫 + 權限隔離檢視）
         // ==========================================
-        function createEmptyHotelItem() {
+        function createEmptyHotelItem(defaultStayDaysNote = "") {
             return {
                 id: "HTL_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
                 hotelName: "",
-                stayDaysNote: "",
+                stayDaysNote: defaultStayDaysNote,
                 doubleRoomBed: "",
                 tripleRoomBed: "",
                 quadRoomBed: "",
@@ -5825,48 +5825,48 @@
                     </div>
 
                     <div>
-                        <label class="block font-bold text-slate-800 mb-1">行程備註（飯店注意事項）</label>
+                        <label class="block font-bold text-slate-800 mb-1">飯店注意事項</label>
                         <input type="text" value="${escapeHtml(h.hotelNotes)}" oninput="updateTempHotelField('${h.id}', 'hotelNotes', this.value)" placeholder="填寫此飯店的特別注意事項（如接駁、押金、設施限制或續住提醒）" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
                     </div>
 
-                    <!-- 僅主管與團控可見：飯店成本底價與假日加價 -->
+                    <!-- 僅主管與團控可見：平日／週五／週六／週日 成本與其他報價 -->
                     <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2.5">
-                        <div class="text-[11px] font-black text-amber-950">🔒 內部機密（僅主管與團控可見，業務與 OP 隱藏）：飯店成本底價與假日加價</div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">二人成本</label>
-                                <input type="number" step="any" value="${escapeHtml(h.costDouble)}" oninput="updateTempHotelField('${h.id}', 'costDouble', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 font-mono">
+                        <div class="text-[11px] font-black text-amber-950">🔒 內部機密（僅主管與團控可見，業務與 OP 隱藏）</div>
+                        ${[
+                            { key: "weekday", label: "平日", dKey: "costDouble", tKey: "costTriple", qKey: "costQuad", oKey: "otherWeekday" },
+                            { key: "fri",     label: "週五", dKey: "friDouble",  tKey: "friTriple",  qKey: "friQuad",  oKey: "otherFri" },
+                            { key: "sat",     label: "週六", dKey: "satDouble",  tKey: "satTriple",  qKey: "satQuad",  oKey: "otherSat" },
+                            { key: "sun",     label: "週日", dKey: "sunDouble",  tKey: "sunTriple",  qKey: "sunQuad",  oKey: "otherSun" }
+                        ].map(row => `
+                        <div class="bg-white/85 border border-amber-200/80 rounded-xl p-2.5 space-y-1.5">
+                            <div class="text-[11px] font-black text-amber-900">${row.label}</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">二人房成本</label>
+                                    <input type="text" value="${escapeHtml(h[row.dKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.dKey}', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2 py-1 text-[11px] font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">三人房成本</label>
+                                    <input type="text" value="${escapeHtml(h[row.tKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.tKey}', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2 py-1 text-[11px] font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">四人房成本</label>
+                                    <input type="text" value="${escapeHtml(h[row.qKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.qKey}', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2 py-1 text-[11px] font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-rose-800 mb-0.5">其他報價</label>
+                                    <input type="text" value="${escapeHtml(row[row.oKey] || '')}" oninput="updateTempHotelField('${h.id}', '${row.oKey}', this.value)" class="w-full bg-white border border-rose-200 rounded-lg px-2 py-1 text-[11px] font-mono">
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">三人成本</label>
-                                <input type="number" step="any" value="${escapeHtml(h.costTriple)}" oninput="updateTempHotelField('${h.id}', 'costTriple', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 font-mono">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">四人成本</label>
-                                <input type="number" step="any" value="${escapeHtml(h.costQuad)}" oninput="updateTempHotelField('${h.id}', 'costQuad', this.value)" class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 font-mono">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-rose-800 mb-0.5">假日加價</label>
-                                <input type="text" value="${escapeHtml(h.holidaySurcharge)}" oninput="updateTempHotelField('${h.id}', 'holidaySurcharge', this.value)" placeholder="例：+1500" class="w-full bg-white border border-rose-200 rounded-lg px-2.5 py-1.5 font-mono">
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-amber-200/70">
-                            <div class="bg-white/80 border border-amber-200 rounded-lg p-2 flex items-center gap-2">
-                                <input type="text" value="${escapeHtml(h.costNoBed1AgeLabel || '')}" oninput="updateTempHotelField('${h.id}', 'costNoBed1AgeLabel', this.value)" placeholder="6-12Y（可改）" class="w-28 bg-amber-50/50 border border-amber-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-900">
-                                <input type="number" step="any" value="${escapeHtml(h.costNoBed1 !== undefined && h.costNoBed1 !== '' ? h.costNoBed1 : (h.costNoBed || ''))}" oninput="updateTempHotelField('${h.id}', 'costNoBed1', this.value)" placeholder="不佔床 1 成本價" class="flex-1 bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-[11px] font-mono">
-                            </div>
-                            <div class="bg-white/80 border border-amber-200 rounded-lg p-2 flex items-center gap-2">
-                                <input type="text" value="${escapeHtml(h.costNoBed2AgeLabel || '')}" oninput="updateTempHotelField('${h.id}', 'costNoBed2AgeLabel', this.value)" placeholder="2-6Y（可改）" class="w-28 bg-amber-50/50 border border-amber-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-900">
-                                <input type="number" step="any" value="${escapeHtml(h.costNoBed2 || '')}" oninput="updateTempHotelField('${h.id}', 'costNoBed2', this.value)" placeholder="不佔床 2 成本價" class="flex-1 bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-[11px] font-mono">
-                            </div>
-                        </div>
+                        </div>`).join("")}
                     </div>
                 </div>
             `).join("");
         }
 
         window.addHotelRowInPricingModal = function() {
-            pricingTempHotels.push(createEmptyHotelItem());
+            const nextNum = pricingTempHotels.length + 1;
+            pricingTempHotels.push(createEmptyHotelItem(`第${nextNum}晚`));
             renderPricingHotelsEditor();
         };
 
@@ -5918,7 +5918,7 @@
             document.getElementById("pqHolidaySurchargeNote").value = info.holidaySurchargeNote;
             recalcPricingDiff();
 
-            pricingTempHotels = info.hotels.length > 0 ? JSON.parse(JSON.stringify(info.hotels)) : [createEmptyHotelItem()];
+            pricingTempHotels = info.hotels.length > 0 ? JSON.parse(JSON.stringify(info.hotels)) : [createEmptyHotelItem("第1晚")];
             renderPricingHotelsEditor();
             document.getElementById("pricingInfoModal").classList.remove("hidden");
         };
@@ -6013,26 +6013,37 @@
                                 <strong class="font-mono text-sky-900">${fmtVal(h.agentRoomPrice)}</strong>
                             </div>
                         </div>
-                        ${h.hotelNotes ? `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700"><strong class="text-slate-900">行程備註（飯店注意事項）：</strong>${escapeHtml(h.hotelNotes)}</div>` : ""}
+                        ${h.hotelNotes ? `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700"><strong class="text-slate-900">飯店注意事項：</strong>${escapeHtml(h.hotelNotes)}</div>` : ""}
                         ${showConfidential ? `
-                        <div class="bg-amber-50/80 border border-amber-200 rounded-lg p-2.5 space-y-1.5">
+                        <div class="bg-amber-50/80 border border-amber-200 rounded-lg p-2.5 space-y-2">
                             <div class="text-[11px] font-black text-amber-950">🔒 內部機密（僅主管與團控可見）</div>
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
-                                <div>二人成本：<strong>${fmtVal(h.costDouble)}</strong></div>
-                                <div>三人成本：<strong>${fmtVal(h.costTriple)}</strong></div>
-                                <div>四人成本：<strong>${fmtVal(h.costQuad)}</strong></div>
-                                <div>假日加價：<strong class="text-rose-700">${fmtVal(h.holidaySurcharge)}</strong></div>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono pt-1 border-t border-amber-200/70">
-                                <div>不佔床成本（${escapeHtml(h.costNoBed1AgeLabel || info.child1AgeLabel || "6-12Y")}）：<strong>${fmtVal(h.costNoBed1 !== "" ? h.costNoBed1 : h.costNoBed)}</strong></div>
-                                <div>不佔床成本（${escapeHtml(h.costNoBed2AgeLabel || info.child2AgeLabel || "2-6Y")}）：<strong>${fmtVal(h.costNoBed2)}</strong></div>
-                            </div>
+                            ${[
+                                { label: "平日", d: h.costDouble, t: h.costTriple, q: h.costQuad, o: h.otherWeekday },
+                                { label: "週五", d: h.friDouble,  t: h.friTriple,  q: h.friQuad,  o: h.otherFri },
+                                { label: "週六", d: h.satDouble,  t: h.satTriple,  q: h.satQuad,  o: h.otherSat },
+                                { label: "週日", d: h.sunDouble,  t: h.sunTriple,  q: h.sunQuad,  o: h.otherSun }
+                            ].map(r => `
+                            <div class="bg-white/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5 grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px] font-mono items-center">
+                                <div class="font-sans font-black text-amber-900">${r.label}</div>
+                                <div>二人房成本：<strong>${fmtVal(r.d)}</strong></div>
+                                <div>三人房成本：<strong>${fmtVal(r.t)}</strong></div>
+                                <div>四人房成本：<strong>${fmtVal(r.q)}</strong></div>
+                                <div>其他報價：<strong class="text-rose-700">${fmtVal(r.o)}</strong></div>
+                            </div>`).join("")}
                         </div>` : ""}
                     </div>
                 `).join("")
                 : `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center text-slate-400">尚未建立住宿飯店資料</div>`;
 
+            const salesDisclaimerHtml = isSalesViewActive()
+                ? `<div class="bg-rose-50 border-2 border-rose-300 rounded-xl px-4 py-3 text-rose-900 font-black text-xs sm:text-sm flex items-center gap-2 shadow-2xs">
+                    <i class="fa-solid fa-circle-info text-rose-600 text-base shrink-0"></i>
+                    <span>團體報價及住宿資訊僅供參考，實際以官網資訊為準。</span>
+                   </div>`
+                : "";
+
             body.innerHTML = `
+                ${salesDisclaimerHtml}
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                     <div class="font-black text-slate-900 text-sm">基本團費報價</div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -6079,7 +6090,7 @@
 
                     ${info.holidaySurchargeNote ? `
                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-amber-950">
-                        <strong>加價說明（假日出發）：</strong>${escapeHtml(info.holidaySurchargeNote)}
+                        <strong>團體備註、加價說明（針對假日出發可能有的額外加價）：</strong>${escapeHtml(info.holidaySurchargeNote)}
                     </div>` : ""}
                 </div>
 
