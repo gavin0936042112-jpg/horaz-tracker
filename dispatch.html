@@ -3453,6 +3453,7 @@ async function initFirebaseSync() {
                             cloudDisabledStaffIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
                             opsCloudCustomSales = Array.isArray(data.customSalesUsers) ? data.customSalesUsers : [];
                             opsCloudStaffPhones = (data.staffPhones && typeof data.staffPhones === "object") ? data.staffPhones : {};
+                            opsCloudMotherTemplates = (data.opsMotherTemplates && typeof data.opsMotherTemplates === "object") ? data.opsMotherTemplates : {};
                                     let draftAnnouncementItems = [];
 
         function getOrdinalChineseLabel(idx) {
@@ -5531,7 +5532,7 @@ await buildCoreUsers();
                         </div>
                     </td>
                     <td class="py-2.5 px-3 sticky left-[204px] z-10 ${f.isCancelled ? "bg-rose-50" : "bg-white group-hover:bg-slate-50"} border-r border-slate-200 w-[156px] min-w-[156px] max-w-[156px] font-mono font-black text-slate-900 whitespace-nowrap">${escapeHtml(g.groupCode)}</td>
-                    <td class="py-2.5 px-3 sticky left-[360px] z-10 ${f.isCancelled ? "bg-rose-50" : "bg-white group-hover:bg-slate-50"} border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] w-[270px] min-w-[270px] max-w-[270px] font-bold ${f.isCancelled ? "text-rose-900 line-through decoration-rose-400" : "text-slate-900"} leading-snug">${charterTagHtml}${escapeHtml(g.tourName)}</td>
+                    <td class="py-2.5 px-3 sticky left-[360px] z-10 ${f.isCancelled ? "bg-rose-50" : "bg-white group-hover:bg-slate-50"} border-r-2 border-slate-300 shadow-[4px_0_8px_-2px_rgba(15,23,42,0.08)] w-[270px] min-w-[270px] max-w-[270px] font-bold ${f.isCancelled ? "text-rose-900 line-through decoration-rose-400" : "text-slate-900"} leading-snug">${charterTagHtml}<a href="javascript:void(0)" onclick="openOpsSheetModal('${escapeHtml(g.groupCode)}')" title="點擊開啟操作書（${escapeHtml(g.groupCode)}）" class="hover:text-emerald-700 hover:underline decoration-emerald-500 cursor-pointer transition">${escapeHtml(g.tourName)}</a></td>
                     <td class="py-2.5 px-3 text-center bg-emerald-50/20 whitespace-nowrap">${formationBadge}</td>
                     <td class="py-2.5 px-3 text-center bg-amber-50/20 whitespace-nowrap">
                         <span class="inline-block px-2 py-0.5 rounded-md font-black whitespace-nowrap ${vCount >= 2 ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-800"}">${vCount} 車</span>
@@ -5557,18 +5558,11 @@ await buildCoreUsers();
                     <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold whitespace-nowrap">${escapeHtml(g.statusText || "-")}</span></td>
                     <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(g.tourType || "-")}</td>
                     <td class="py-2.5 px-3 text-center bg-rose-50/20 whitespace-nowrap">
-                        <div class="inline-flex items-center gap-1 whitespace-nowrap">
-                            <button type="button" onclick="openOpsSheetModal('${escapeHtml(g.groupCode)}')"
-                                    title="開啟此團操作書（國內版／離島版）"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black text-[11px] whitespace-nowrap transition">
-                                <span>📋 操作書</span>
-                            </button>
                             <button type="button" onclick="copyFeedbackSurveyMessage('${escapeHtml(g.groupCode)}')"
                                     title="一鍵複製意見調查表公版訊息（自動帶入出發日與團名）"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 font-black text-[11px] whitespace-nowrap transition">
                                 <span>🌟 意調表</span>
                             </button>
-                        </div>
                     </td>
                 </tr>`;
             }).join("");
@@ -5644,7 +5638,7 @@ await buildCoreUsers();
 
                         <div>
                             <div class="font-mono font-black text-slate-500 text-[11px]">${escapeHtml(g.groupCode)} ・ ${vCount} 車</div>
-                            <div class="font-black text-slate-900 text-sm leading-snug mt-0.5 ${f.isCancelled ? "line-through text-rose-800" : ""}">${escapeHtml(g.tourName)}</div>
+                            <a href="javascript:void(0)" onclick="openOpsSheetModal('${escapeHtml(g.groupCode)}')" class="block font-black text-slate-900 hover:text-emerald-700 hover:underline text-sm leading-snug mt-0.5 ${f.isCancelled ? "line-through text-rose-800" : ""}">${escapeHtml(g.tourName)}</a>
                         </div>
 
                         <div class="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-xl p-2 text-center border border-slate-100">
@@ -5680,9 +5674,6 @@ await buildCoreUsers();
                         <div class="flex items-center justify-between gap-2 pt-1 text-[11px]">
                             ${g.staffNote ? `<button type="button" onclick="openStaffNoteModal('${escapeHtml(g.groupCode)}')" class="text-brand-700 font-bold underline truncate max-w-[42%]">📝 員工備註</button>` : `<span></span>`}
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="openOpsSheetModal('${escapeHtml(g.groupCode)}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">
-                                    📋 操作書
-                                </button>
                                 <button type="button" onclick="copyFeedbackSurveyMessage('${escapeHtml(g.groupCode)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-800 border border-rose-300 font-black">
                                     🌟 意調表
                                 </button>
@@ -9865,6 +9856,8 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
         let opsSigLastPt = null;
         let opsCloudCustomSales = [];
         let opsCloudStaffPhones = {};
+        let opsCloudMotherTemplates = {};
+        let opsAutoSaveTimer = null;
 
         function getOpsChecklistMaster() {
             return Array.isArray(dispatchState.opsChecklistTemplate) && dispatchState.opsChecklistTemplate.length > 0
@@ -9991,11 +9984,70 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     guideSignatureLocked: false,
                     historyLogs: [{ user: "系統", time: formatNowStr(), desc: "建立操作書初版" }]
                 };
+                const codeUpper = String(group.groupCode || "").trim().toUpperCase();
+                const isSGroup = codeUpper.startsWith("S");
+                if (isSGroup) {
+                    const motherCode = String(group.tourType || "").trim().toUpperCase();
+                    const matchedGp = (Array.isArray(ganttAllProducts) ? ganttAllProducts : []).find(
+                        gp => codeUpper.startsWith(String(gp?.motherCode || "").trim().toUpperCase())
+                    );
+                    const lookupCode = (matchedGp?.motherCode || motherCode || "").toUpperCase();
+                    const motherTpl = opsCloudMotherTemplates[lookupCode] || opsCloudMotherTemplates[motherCode];
+                    if (motherTpl && typeof motherTpl === "object") {
+                        group.opsSheet.mode = motherTpl.mode || mode;
+                        group.opsSheet.leaderTip = motherTpl.leaderTip ?? "0";
+                        group.opsSheet.driverTip = motherTpl.driverTip ?? "0";
+                        if (Array.isArray(motherTpl.leaderVehicleRows) && motherTpl.leaderVehicleRows.length > 0) {
+                            group.opsSheet.leaderVehicleRows = JSON.parse(JSON.stringify(motherTpl.leaderVehicleRows));
+                        }
+                        if (Array.isArray(motherTpl.days) && motherTpl.days.length > 0) {
+                            group.opsSheet.days = JSON.parse(JSON.stringify(motherTpl.days));
+                        }
+                        if (motherTpl.announcement) {
+                            group.opsSheet.announcement = motherTpl.announcement;
+                        }
+                        group.opsSheet.historyLogs.unshift({
+                            user: "系統",
+                            time: formatNowStr(),
+                            desc: `引用 S 系列母團公版（${lookupCode}）`
+                        });
+                    }
+                } else {
+                    // 非 S 開頭特別團：引用空白操作書（不預填供應商與天數明細）
+                    group.opsSheet.leaderVehicleRows = [];
+                    group.opsSheet.days = [];
+                    group.opsSheet.announcement = "";
+                    group.opsSheet.historyLogs.unshift({
+                        user: "系統",
+                        time: formatNowStr(),
+                        desc: "非 S 開頭特別團，建立空白操作書"
+                    });
+                }
             }
             return group.opsSheet;
         }
 
-        function getActiveOpsPair() {
+        window.opsScheduleAutoSave = function(desc = "") {
+            saveLocalCache();
+            clearTimeout(opsAutoSaveTimer);
+            opsAutoSaveTimer = setTimeout(async () => {
+                if (desc) {
+                    const pair = getActiveOpsPair();
+                    if (pair && !activeOpsIsLeaderView) {
+                        const user = currentUser ? currentUser.name : "內部人員";
+                        if (!Array.isArray(pair.st.historyLogs)) pair.st.historyLogs = [];
+                        pair.st.historyLogs.unshift({ user, time: formatNowStr(), desc });
+                        const badge = document.getElementById("opsHistCountBadge");
+                        if (badge) badge.textContent = String(pair.st.historyLogs.length);
+                    }
+                }
+                await persistDispatchState();
+            }, 400);
+        };
+
+        window.getActiveOpsPair = function() { return getActiveOpsPairInternal(); };
+        window.persistDispatchState = function() { return persistDispatchState(); };
+        function getActiveOpsPairInternal() {
             const g = (dispatchState.groups || []).find(item => String(item.groupCode || "").trim().toUpperCase() === activeOpsGroupCode);
             if (!g) return null;
             return { group: g, st: ensureGroupOpsSheet(g) };
@@ -10358,7 +10410,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const salesBadges = (st.selectedSales || []).map((s, idx) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-950 font-bold text-[11px]">${escapeHtml(s.name)} ${escapeHtml(s.phone || "")}${!ro ? `<button type="button" onclick="opsRemoveSales(${idx})" class="ops-no-print text-rose-500 font-black ml-0.5">×</button>` : ""}</span>`).join("") || `<span class="text-slate-400 text-[11px]">尚未選取業務</span>`;
 
             const info = st.islandInfo || {};
-            const infF = (k, r = 1) => ro ? `<div class="whitespace-pre-wrap">${escapeHtml(info[k] || "")}</div>` : `<textarea rows="${r}" oninput="getActiveOpsPair().st.islandInfo['${k}']=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit w-full">${escapeHtml(info[k] || "")}</textarea><div class="ops-print-only-text">${escapeHtml(info[k] || "")}</div>`;
+            const infF = (k, r = 1) => ro ? `<div class="whitespace-pre-wrap">${escapeHtml(info[k] || "")}</div>` : `<textarea rows="${r}" oninput="getActiveOpsPairInternal().st.islandInfo['${k}']=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit w-full">${escapeHtml(info[k] || "")}</textarea><div class="ops-print-only-text">${escapeHtml(info[k] || "")}</div>`;
             const islandTableHtml = isIsland ? `
             <div class="mb-3 ops-avoid-break rounded-md overflow-hidden border border-slate-300">
                 <div class="bg-sky-900 text-white text-xs font-black px-3 py-1.5">領隊團體資訊表：</div>
@@ -10380,29 +10432,29 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const itemOpts = [...new Set(getOpsItemMaster().map(x => x.item))];
             const lvRowsHtml = (st.leaderVehicleRows || []).map((r, i) => `
                 <tr>
-                    <td class="font-bold">${ro ? escapeHtml(r.item) : `<input type="text" value="${escapeHtml(r.item)}" onchange="getActiveOpsPair().st.leaderVehicleRows[${i}].item=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-bold"><div class="ops-print-only-text font-bold">${escapeHtml(r.item)}</div>`}</td>
-                    <td>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(r.vendor)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.leaderVehicleRows[${i}].vendor=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit font-bold">${escapeHtml(r.vendor)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(r.vendor)}</div>`}</td>
-                    <td class="text-right font-mono">${ro ? escapeHtml(r.estCost || "0") : `<input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="getActiveOpsPair().st.leaderVehicleRows[${i}].estCost=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono text-right"><div class="ops-print-only-text font-mono text-right">${escapeHtml(r.estCost || "0")}</div>`}</td>
-                    <td><div class="flex items-start gap-1">${ro ? `<div class="whitespace-pre-wrap flex-1">${escapeHtml(r.detail)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.leaderVehicleRows[${i}].detail=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit flex-1">${escapeHtml(r.detail)}</textarea><div class="ops-print-only-text flex-1">${escapeHtml(r.detail)}</div><div class="ops-no-print flex flex-col gap-0.5 shrink-0"><button type="button" onclick="opsMoveLvRow(${i},-1)" ${i===0?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▲</button><button type="button" onclick="opsMoveLvRow(${i},1)" ${i===st.leaderVehicleRows.length-1?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▼</button><button type="button" onclick="opsDelLvRow(${i})" class="text-rose-500 font-black px-1">×</button></div>`}</div></td>
+                    <td class="font-bold">${ro ? escapeHtml(r.item) : `<input type="text" value="${escapeHtml(r.item)}" onchange="getActiveOpsPairInternal().st.leaderVehicleRows[${i}].item=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-bold"><div class="ops-print-only-text font-bold">${escapeHtml(r.item)}</div>`}</td>
+                    <td>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(r.vendor)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.leaderVehicleRows[${i}].vendor=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit font-bold">${escapeHtml(r.vendor)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(r.vendor)}</div>`}</td>
+                    <td class="text-right font-mono">${ro ? escapeHtml(r.estCost || "0") : `<input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="getActiveOpsPairInternal().st.leaderVehicleRows[${i}].estCost=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono text-right"><div class="ops-print-only-text font-mono text-right">${escapeHtml(r.estCost || "0")}</div>`}</td>
+                    <td><div class="flex items-start gap-1">${ro ? `<div class="whitespace-pre-wrap flex-1">${escapeHtml(r.detail)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.leaderVehicleRows[${i}].detail=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit flex-1">${escapeHtml(r.detail)}</textarea><div class="ops-print-only-text flex-1">${escapeHtml(r.detail)}</div><div class="ops-no-print flex flex-col gap-0.5 shrink-0"><button type="button" onclick="opsMoveLvRow(${i},-1)" ${i===0?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▲</button><button type="button" onclick="opsMoveLvRow(${i},1)" ${i===st.leaderVehicleRows.length-1?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▼</button><button type="button" onclick="opsDelLvRow(${i})" class="text-rose-500 font-black px-1">×</button></div>`}</div></td>
                 </tr>`).join("");
 
             const daysHtml = (st.days || []).map((d, dIdx) => `
             <div class="mb-3 ops-avoid-break rounded-md overflow-hidden border border-slate-300">
                 <div class="${isIsland ? "bg-sky-800" : "bg-emerald-800"} text-white text-xs font-black px-3 py-1.5 flex items-center justify-between gap-2">
-                    ${ro ? `<span>${escapeHtml(d.title)}</span>` : `<input type="text" value="${escapeHtml(d.title)}" onchange="getActiveOpsPair().st.days[${dIdx}].title=this.value; persistDispatchState();" class="bg-transparent border border-transparent hover:border-white/40 rounded px-1 font-black text-white w-60 focus:outline-none"><div class="ops-no-print flex gap-1.5"><button type="button" onclick="opsAddDayRow(${dIdx})" class="px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">+ 新增明細列</button><button type="button" onclick="opsDelDay(${dIdx})" class="px-2 py-0.5 rounded bg-rose-600 text-[10px] font-bold">刪除此天</button></div>`}
+                    ${ro ? `<span>${escapeHtml(d.title)}</span>` : `<input type="text" value="${escapeHtml(d.title)}" onchange="getActiveOpsPairInternal().st.days[${dIdx}].title=this.value; persistDispatchState();" class="bg-transparent border border-transparent hover:border-white/40 rounded px-1 font-black text-white w-60 focus:outline-none"><div class="ops-no-print flex gap-1.5"><button type="button" onclick="opsAddDayRow(${dIdx})" class="px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">+ 新增明細列</button><button type="button" onclick="opsDelDay(${dIdx})" class="px-2 py-0.5 rounded bg-rose-600 text-[10px] font-bold">刪除此天</button></div>`}
                 </div>
                 <div class="p-2.5 bg-slate-50 border-b border-slate-300 space-y-1.5 text-[11.5px]">
-                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">行程路線資訊</div>${ro ? `<div class="whitespace-pre-wrap">${escapeHtml(d.itinerary)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.days[${dIdx}].itinerary=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5">${escapeHtml(d.itinerary)}</textarea><div class="ops-print-only-text">${escapeHtml(d.itinerary)}</div>`}</div>
-                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">早午晚餐與住宿飯店</div>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(d.mealsHotel)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.days[${dIdx}].mealsHotel=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5 font-bold">${escapeHtml(d.mealsHotel)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(d.mealsHotel)}</div>`}</div>
+                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">行程路線資訊</div>${ro ? `<div class="whitespace-pre-wrap">${escapeHtml(d.itinerary)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.days[${dIdx}].itinerary=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5">${escapeHtml(d.itinerary)}</textarea><div class="ops-print-only-text">${escapeHtml(d.itinerary)}</div>`}</div>
+                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">早午晚餐與住宿飯店</div>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(d.mealsHotel)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.days[${dIdx}].mealsHotel=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5 font-bold">${escapeHtml(d.mealsHotel)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(d.mealsHotel)}</div>`}</div>
                 </div>
                 <table class="ops-table border-0">
                     <thead><tr><th class="w-[10%]">項目</th><th class="w-[20%]">廠商資訊</th><th class="w-[12%]">預估團支</th><th class="w-[58%]">詳細內容說明</th></tr></thead>
                     <tbody>${(d.rows || []).map((r, rIdx) => `
                         <tr>
                             <td>${ro ? `<strong>${escapeHtml(r.item)}</strong>` : `<select onchange="opsChangeDayItem(${dIdx},${rIdx},this.value)" class="ops-screen-only-edit w-full border border-slate-300 rounded px-1 py-1 text-[11px] font-bold bg-white">${itemOpts.map(o => `<option value="${escapeHtml(o)}" ${r.item===o?"selected":""}>${escapeHtml(o)}</option>`).join("")}${!itemOpts.includes(r.item)?`<option value="${escapeHtml(r.item)}" selected>${escapeHtml(r.item)}</option>`:""}<option value="__CUSTOM__">自訂...</option></select><div class="ops-print-only-text font-bold">${escapeHtml(r.item)}</div>`}</td>
-                            <td>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(r.vendor)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.days[${dIdx}].rows[${rIdx}].vendor=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit font-bold">${escapeHtml(r.vendor)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(r.vendor)}</div>`}</td>
-                            <td class="text-right font-mono">${ro ? escapeHtml(r.estCost || "0") : `<input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="getActiveOpsPair().st.days[${dIdx}].rows[${rIdx}].estCost=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono text-right"><div class="ops-print-only-text font-mono text-right">${escapeHtml(r.estCost || "0")}</div>`}</td>
-                            <td><div class="flex items-start gap-1">${ro ? `<div class="whitespace-pre-wrap flex-1">${escapeHtml(r.detail)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.days[${dIdx}].rows[${rIdx}].detail=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit flex-1">${escapeHtml(r.detail)}</textarea><div class="ops-print-only-text flex-1">${escapeHtml(r.detail)}</div><div class="ops-no-print flex flex-col gap-0.5 shrink-0"><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},-1)" ${rIdx===0?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▲</button><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},1)" ${rIdx===d.rows.length-1?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▼</button><button type="button" onclick="opsDelDayRow(${dIdx},${rIdx})" class="text-rose-500 font-black px-1">×</button></div>`}</div></td>
+                            <td>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(r.vendor)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.days[${dIdx}].rows[${rIdx}].vendor=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit font-bold">${escapeHtml(r.vendor)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(r.vendor)}</div>`}</td>
+                            <td class="text-right font-mono">${ro ? escapeHtml(r.estCost || "0") : `<input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="getActiveOpsPairInternal().st.days[${dIdx}].rows[${rIdx}].estCost=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono text-right"><div class="ops-print-only-text font-mono text-right">${escapeHtml(r.estCost || "0")}</div>`}</td>
+                            <td><div class="flex items-start gap-1">${ro ? `<div class="whitespace-pre-wrap flex-1">${escapeHtml(r.detail)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.days[${dIdx}].rows[${rIdx}].detail=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit flex-1">${escapeHtml(r.detail)}</textarea><div class="ops-print-only-text flex-1">${escapeHtml(r.detail)}</div><div class="ops-no-print flex flex-col gap-0.5 shrink-0"><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},-1)" ${rIdx===0?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▲</button><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},1)" ${rIdx===d.rows.length-1?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▼</button><button type="button" onclick="opsDelDayRow(${dIdx},${rIdx})" class="text-rose-500 font-black px-1">×</button></div>`}</div></td>
                         </tr>`).join("")}
                     </tbody>
                 </table>
@@ -10438,7 +10490,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     </div>
                     <table class="ops-table border-0 text-xs"><tbody>
                         <tr><th class="w-[10%] text-center align-middle bg-slate-100">團號</th><td class="w-[28%] text-center align-middle font-mono font-black">${escapeHtml(st.groupCode)}</td><th class="w-[10%] text-center align-middle bg-slate-100">團名</th><td class="w-[52%] text-center align-middle font-black">${escapeHtml(st.tourName)}</td></tr>
-                        <tr><th class="text-center align-middle bg-slate-100">日期</th><td class="text-center align-middle font-bold whitespace-nowrap">${escapeHtml(st.dateRange)}</td><th class="text-center align-middle bg-slate-100">人數</th><td class="text-center align-middle">${ro ? escapeHtml(st.paxText) : `<input type="text" value="${escapeHtml(st.paxText)}" onchange="getActiveOpsPair().st.paxText=this.value; addOpsHistory('修改人數資訊');" class="ops-editable-field font-bold text-center">`}</td></tr>
+                        <tr><th class="text-center align-middle bg-slate-100">日期</th><td class="text-center align-middle font-bold whitespace-nowrap">${escapeHtml(st.dateRange)}</td><th class="text-center align-middle bg-slate-100">人數</th><td class="text-center align-middle">${ro ? escapeHtml(st.paxText) : `<input type="text" value="${escapeHtml(st.paxText)}" onchange="getActiveOpsPairInternal().st.paxText=this.value; addOpsHistory('修改人數資訊');" class="ops-editable-field font-bold text-center">`}</td></tr>
                     </tbody></table>
                 </div>
 
@@ -10463,25 +10515,25 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
 
                 <div class="mb-3 ops-avoid-break">
                     <div class="grid grid-cols-2 sm:grid-cols-5 border border-slate-300 rounded-md overflow-hidden text-xs">
-                        <div class="p-2 border-r border-slate-200 bg-slate-50"><div class="text-[10px] font-bold text-slate-600 leading-tight">領隊小費<br><span class="text-slate-400">(回團後結)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.leaderTip||"0")}" onchange="getActiveOpsPair().st.leaderTip=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.leaderTip||"0")}</div></div>
-                        <div class="p-2 border-r border-slate-200 bg-slate-50"><div class="text-[10px] font-bold text-slate-600 leading-tight">司機小費<br><span class="text-slate-400">(和團支一起)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.driverTip||"0")}" onchange="getActiveOpsPair().st.driverTip=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.driverTip||"0")}</div></div>
-                        <div class="p-2 border-r border-slate-200 bg-white"><div class="text-[10px] font-bold text-slate-600 leading-tight">預估團支<br><span class="text-slate-400">(自動加總・可改)</span></div><input type="text" ${ro?"readonly":""} value="${estTotal.toLocaleString()}" onchange="getActiveOpsPair().st.estBudgetOverride=this.value; addOpsHistory('手動修改預估團支'); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${estTotal.toLocaleString()}</div></div>
-                        <div class="p-2 border-r border-slate-200 bg-white"><div class="text-[10px] font-bold text-slate-600 leading-tight">零用金<br><span class="text-slate-400">(可修改)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.pettyCash||"0")}" onchange="getActiveOpsPair().st.pettyCash=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.pettyCash||"0")}</div></div>
+                        <div class="p-2 border-r border-slate-200 bg-slate-50"><div class="text-[10px] font-bold text-slate-600 leading-tight">領隊小費<br><span class="text-slate-400">(回團後結)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.leaderTip||"0")}" onchange="getActiveOpsPairInternal().st.leaderTip=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.leaderTip||"0")}</div></div>
+                        <div class="p-2 border-r border-slate-200 bg-slate-50"><div class="text-[10px] font-bold text-slate-600 leading-tight">司機小費<br><span class="text-slate-400">(和團支一起)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.driverTip||"0")}" onchange="getActiveOpsPairInternal().st.driverTip=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.driverTip||"0")}</div></div>
+                        <div class="p-2 border-r border-slate-200 bg-white"><div class="text-[10px] font-bold text-slate-600 leading-tight">預估團支<br><span class="text-slate-400">(自動加總・可改)</span></div><input type="text" ${ro?"readonly":""} value="${estTotal.toLocaleString()}" onchange="getActiveOpsPairInternal().st.estBudgetOverride=this.value; addOpsHistory('手動修改預估團支'); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${estTotal.toLocaleString()}</div></div>
+                        <div class="p-2 border-r border-slate-200 bg-white"><div class="text-[10px] font-bold text-slate-600 leading-tight">零用金<br><span class="text-slate-400">(可修改)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.pettyCash||"0")}" onchange="getActiveOpsPairInternal().st.pettyCash=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.pettyCash||"0")}</div></div>
                         <div class="p-2 bg-amber-50"><div class="text-[10px] font-black text-amber-900 leading-tight">團支總計<br><span class="text-amber-700/80">(務必與OP點清)</span></div><div class="font-mono font-black text-base text-amber-950 mt-1">${grandTotal.toLocaleString()}</div></div>
                     </div>
                     <div class="ops-accounting-note-block mt-2 border border-slate-300 rounded-md overflow-hidden bg-white">
                         <div class="bg-amber-50 px-3 py-1 text-[11px] font-black text-amber-950 border-b border-amber-200">會計備註（該團請款備註）</div>
-                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} oninput="getActiveOpsPair().st.accountingNote=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新會計備註');" placeholder="輸入該團請款備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.accountingNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.accountingNote||"")}</div></div>
+                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} oninput="getActiveOpsPairInternal().st.accountingNote=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新會計備註');" placeholder="輸入該團請款備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.accountingNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.accountingNote||"")}</div></div>
                     </div>
                     <div class="mt-2 border border-slate-300 rounded-md overflow-hidden bg-white">
                         <div class="bg-slate-100 px-3 py-1 text-[11px] font-black text-slate-800 border-b border-slate-200">備註（該團特殊備註）</div>
-                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} oninput="getActiveOpsPair().st.specialNote=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新團體特殊備註');" placeholder="輸入該團特殊備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.specialNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.specialNote||"")}</div></div>
+                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} oninput="getActiveOpsPairInternal().st.specialNote=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新團體特殊備註');" placeholder="輸入該團特殊備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.specialNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.specialNote||"")}</div></div>
                     </div>
                 </div>
 
                 <div class="border border-slate-300 rounded-md overflow-hidden">
                     <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5">公版公告與出團須知（可直接於下方格子修改）</div>
-                    <div class="p-2.5 bg-slate-50">${ro?`<div class="text-[11.5px] leading-relaxed whitespace-pre-wrap">${escapeHtml(st.announcement||"")}</div>`:`<textarea rows="1" oninput="getActiveOpsPair().st.announcement=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新公版公告');" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-2 text-[11.5px] leading-relaxed w-full">${escapeHtml(st.announcement||"")}</textarea><div class="ops-print-only-text text-[11.5px] leading-relaxed">${escapeHtml(st.announcement||"")}</div>`}</div>
+                    <div class="p-2.5 bg-slate-50">${ro?`<div class="text-[11.5px] leading-relaxed whitespace-pre-wrap">${escapeHtml(st.announcement||"")}</div>`:`<textarea rows="1" oninput="getActiveOpsPairInternal().st.announcement=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新公版公告');" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-2 text-[11.5px] leading-relaxed w-full">${escapeHtml(st.announcement||"")}</textarea><div class="ops-print-only-text text-[11.5px] leading-relaxed">${escapeHtml(st.announcement||"")}</div>`}</div>
                 </div>
 
                 <div class="mt-3 flex justify-end ops-avoid-break">
