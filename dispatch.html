@@ -10011,36 +10011,12 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 return;
             }
             const tpl = opsCloudMotherTemplates[code];
-            const useMode = document.getElementById("opsApplyChkMode")?.checked;
-            const useLv = document.getElementById("opsApplyChkLv")?.checked;
-            const useDays = document.getElementById("opsApplyChkDays")?.checked;
-            const useAnn = document.getElementById("opsApplyChkAnn")?.checked;
-
-            const appliedParts = [];
-            if (useMode) {
-                pair.st.mode = tpl.mode || pair.st.mode;
-                pair.st.leaderTip = tpl.leaderTip ?? pair.st.leaderTip;
-                pair.st.driverTip = tpl.driverTip ?? pair.st.driverTip;
-                appliedParts.push("版型/小費");
-            }
-            if (useLv && Array.isArray(tpl.leaderVehicleRows)) {
-                pair.st.leaderVehicleRows = JSON.parse(JSON.stringify(tpl.leaderVehicleRows));
-                appliedParts.push("領隊與車輛明細");
-            }
-            if (useDays && Array.isArray(tpl.days)) {
-                pair.st.days = JSON.parse(JSON.stringify(tpl.days));
-                appliedParts.push("每日行程與供應商");
-            }
-            if (useAnn) {
-                pair.st.announcement = tpl.announcement || "";
-                appliedParts.push("公版公告");
-            }
-
-            if (appliedParts.length === 0) {
-                showToast("請至少勾選一項要套用的內容！");
+            if (!Array.isArray(tpl.days) || tpl.days.length === 0) {
+                showToast("此母團公版尚未建立「每日行程與供應商明細」！");
                 return;
             }
-            addOpsHistory(`手動套用母團公版【${code}】（${appliedParts.join("、")}）`);
+            pair.st.days = JSON.parse(JSON.stringify(tpl.days));
+            addOpsHistory(`手動套用母團公版【${code}】（每日行程與供應商明細）`);
             closeApplyMotherOpsTemplateModal();
             renderOpsSheetView();
             showToast(`✅ 已成功套用母團公版【${code}】至本團！`);
@@ -10608,10 +10584,35 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             document.getElementById("opsChecklistTemplateModal")?.classList.remove("hidden");
         };
         window.closeOpsChecklistTemplateModal = function() { document.getElementById("opsChecklistTemplateModal")?.classList.add("hidden"); };
+        window.moveOpsChecklistTplItem = function(idx, delta) {
+            const list = dispatchState._draftOpsChecklistTpl || [];
+            const target = idx + delta;
+            if (target < 0 || target >= list.length) return;
+            const [item] = list.splice(idx, 1);
+            list.splice(target, 0, item);
+            renderOpsChecklistTplModal();
+        };
         function renderOpsChecklistTplModal() {
             const box = document.getElementById("opsTplChecklistItemsContainer");
             const list = dispatchState._draftOpsChecklistTpl || [];
-            if (box) box.innerHTML = list.map((it, i) => `<div class="px-3 py-2 flex items-center justify-between"><span class="font-bold">${i+1}. ${escapeHtml(it)}</span><button type="button" onclick="dispatchState._draftOpsChecklistTpl.splice(${i},1); renderOpsChecklistTplModal();" class="text-rose-600 font-bold">刪除</button></div>`).join("");
+            if (!box) return;
+            box.innerHTML = list.map((it, i) => `
+                <div class="px-3 py-2 flex items-center gap-2">
+                    <span class="font-mono font-bold text-slate-500 w-6 shrink-0">${i + 1}.</span>
+                    <input type="text" value="${escapeHtml(it)}"
+                           oninput="dispatchState._draftOpsChecklistTpl[${i}] = this.value;"
+                           class="flex-1 border border-slate-300 focus:border-emerald-500 rounded-lg px-2.5 py-1 font-bold text-slate-900 bg-white focus:outline-none">
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="moveOpsChecklistTplItem(${i}, -1)" ${i === 0 ? "disabled" : ""}
+                                title="上移"
+                                class="px-1.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[10px] font-black disabled:opacity-30">▲</button>
+                        <button type="button" onclick="moveOpsChecklistTplItem(${i}, 1)" ${i === list.length - 1 ? "disabled" : ""}
+                                title="下移"
+                                class="px-1.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[10px] font-black disabled:opacity-30">▼</button>
+                        <button type="button" onclick="dispatchState._draftOpsChecklistTpl.splice(${i},1); renderOpsChecklistTplModal();"
+                                class="ml-1 px-2 py-1 rounded text-rose-600 hover:bg-rose-50 font-bold">刪除</button>
+                    </div>
+                </div>`).join("");
         }
         window.addOpsTemplateChecklistItem = function() {
             const inp = document.getElementById("opsNewTplItemInput");
@@ -11526,23 +11527,11 @@ await buildCoreUsers();
                     </select>
                 </div>
                 <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5 text-[11px] text-amber-950">
-                    <div class="font-black">將套用以下欄位（保留本團團號、團名、出發日與核准狀態）：</div>
-                    <label class="flex items-center gap-2 cursor-pointer font-bold">
-                        <input type="checkbox" id="opsApplyChkMode" checked class="rounded text-amber-600">
-                        <span>版型（國內版／離島版）與領隊／司機小費</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer font-bold">
-                        <input type="checkbox" id="opsApplyChkLv" checked class="rounded text-amber-600">
-                        <span>領隊與車輛公版明細（覆蓋目前表格）</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer font-bold">
-                        <input type="checkbox" id="opsApplyChkDays" checked class="rounded text-amber-600">
+                    <div class="font-black">本次將僅套用以下內容（其餘皆依系統公版與團控表）：</div>
+                    <div class="flex items-center gap-2 font-bold text-amber-900">
+                        <i class="fa-solid fa-circle-check text-amber-600"></i>
                         <span>每日行程與供應商明細（覆蓋目前天數）</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer font-bold">
-                        <input type="checkbox" id="opsApplyChkAnn" checked class="rounded text-amber-600">
-                        <span>公版公告與出團須知</span>
-                    </label>
+                    </div>
                 </div>
             </div>
             <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
