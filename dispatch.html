@@ -2937,10 +2937,7 @@ https://www.horaz.com/dm/`;
             return new Promise((resolve) => {
                 cloudSaveDebounceTimer = setTimeout(async () => {
                     try {
-                        await setDoc(dispatchDocRef, sanitizeFirestorePayload({
-                            ...dispatchState,
-                            updatedAt: new Date().toISOString()
-                        }));
+                        await setDoc(dispatchDocRef, buildCompactDispatchPayload(dispatchState));
                         if (mainBoardDocRef) {
                             try {
                                 await setDoc(mainBoardDocRef, {
@@ -2975,6 +2972,53 @@ https://www.horaz.com/dm/`;
             }
             return obj;
         }
+
+        function buildCompactDispatchPayload(stateObj) {
+            const groups = Array.isArray(stateObj.groups)
+                ? stateObj.groups.map(g => {
+                    if (!g || typeof g !== "object") return g;
+                    const { opsSheet, ...rest } = g;
+                    return rest;
+                })
+                : [];
+            return sanitizeFirestorePayload({
+                ...stateObj,
+                groups,
+                updatedAt: new Date().toISOString()
+            });
+        }
+
+        async function saveOpsSheetToCloud(groupCode, opsSheetObj) {
+            const code = String(groupCode || "").trim().toUpperCase();
+            if (!code || !opsSheetObj || !isCloudConnected || !db) return false;
+            try {
+                const opsDocRef = doc(db, "horaz_ops_sheets", code);
+                await setDoc(opsDocRef, sanitizeFirestorePayload({
+                    ...opsSheetObj,
+                    groupCode: code,
+                    updatedAt: new Date().toISOString()
+                }));
+                return true;
+            } catch (err) {
+                console.error("saveOpsSheetToCloud error:", code, err);
+                return false;
+            }
+        }
+
+        async function loadOpsSheetFromCloud(groupCode) {
+            const code = String(groupCode || "").trim().toUpperCase();
+            if (!code || !isCloudConnected || !db) return null;
+            try {
+                const opsDocRef = doc(db, "horaz_ops_sheets", code);
+                const snap = await getDoc(opsDocRef);
+                if (snap.exists()) {
+                    return snap.data() || null;
+                }
+            } catch (err) {
+                console.error("loadOpsSheetFromCloud error:", code, err);
+            }
+            return null;
+        }
         async function persistDispatchStateNow() {
             saveLocalCache();
             pendingCloudWriteUntil = Date.now() + 8000;
@@ -2982,10 +3026,7 @@ https://www.horaz.com/dm/`;
             if (!isCloudConnected || !dispatchDocRef) return false;
             updateSyncBadge("syncing", "☁️ 立即寫入雲端中...");
             try {
-                await setDoc(dispatchDocRef, sanitizeFirestorePayload({
-                    ...dispatchState,
-                    updatedAt: new Date().toISOString()
-                }));
+                await setDoc(dispatchDocRef, buildCompactDispatchPayload(dispatchState));
                 if (mainBoardDocRef) {
                     try {
                         await setDoc(mainBoardDocRef, {
@@ -9952,7 +9993,9 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                         renderOpsHistoryListBox();
                     }
                 }
-                await persistDispatchStateNow();
+                if (pair && pair.group && pair.st) {
+                    await saveOpsSheetToCloud(pair.group.groupCode, pair.st);
+                }
             }, 450);
         };
 
@@ -9973,17 +10016,23 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             pair.st.historyLogs.unshift({ user, time: formatNowStr(), desc });
             const badge = document.getElementById("opsHistCountBadge");
             if (badge) badge.textContent = String(pair.st.historyLogs.length);
-            persistDispatchState();
+            saveOpsSheetToCloud(pair.group.groupCode, pair.st);
         }
 
-        window.openOpsSheetModal = function(groupCode, leaderMode = false) {
+        window.openOpsSheetModal = async function(groupCode, leaderMode = false) {
             activeOpsGroupCode = String(groupCode || "").trim().toUpperCase();
             activeOpsIsLeaderView = Boolean(leaderMode);
-            const pair = getActiveOpsPair();
-            if (!pair) {
+            const targetGroup = (dispatchState.groups || []).find(item => String(item.groupCode || "").trim().toUpperCase() === activeOpsGroupCode);
+            if (!targetGroup) {
                 showToast("找不到對應團號的操作書資料");
                 return;
             }
+            const cloudOps = await loadOpsSheetFromCloud(activeOpsGroupCode);
+            if (cloudOps && typeof cloudOps === "object") {
+                targetGroup.opsSheet = cloudOps;
+            }
+            const pair = getActiveOpsPair();
+            if (!pair) return;
             document.body.classList.toggle("ops-leader-view", activeOpsIsLeaderView);
             document.body.classList.toggle("ops-standalone-active", activeOpsIsLeaderView);
             document.getElementById("opsModeSwitchGroup")?.classList.toggle("hidden", activeOpsIsLeaderView);
@@ -10668,11 +10717,9 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             dispatchState.opsChecklistTemplate = [...newMasterList];
 
             let syncedGroupsCount = 0;
+            const savePromises = [];
             (dispatchState.groups || []).forEach(g => {
-                if (!g) return;
-                if (!g.opsSheet || typeof g.opsSheet !== "object") {
-                    ensureGroupOpsSheet(g);
-                }
+                if (!g || !g.opsSheet || typeof g.opsSheet !== "object") return;
                 const curList = Array.isArray(g.opsSheet.checklist) ? g.opsSheet.checklist : [];
                 const existingByLabel = new Map();
                 curList.forEach(item => {
@@ -10695,6 +10742,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 });
 
                 g.opsSheet.checklist = [...rebuiltMaster, ...customExtras];
+                savePromises.push(saveOpsSheetToCloud(g.groupCode, g.opsSheet));
                 syncedGroupsCount++;
             });
 
@@ -10703,9 +10751,10 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 renderOpsSheetView();
             }
             const ok = await persistDispatchStateNow();
+            if (savePromises.length > 0) await Promise.all(savePromises);
             showToast(ok
-                ? `✅ 已更新物品清單公版並覆蓋 ${syncedGroupsCount} 團操作書（已同步雲端）！`
-                : `⚠️ 已更新本機物品清單公版（${syncedGroupsCount} 團），雲端同步待重試`
+                ? `✅ 已更新物品清單公版（同步雲端・已更新 ${syncedGroupsCount} 份操作書）！`
+                : `⚠️ 已更新本機物品清單公版，雲端同步待重試`
             );
         };
 
@@ -10795,13 +10844,12 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             dispatchState.opsAnnouncementTemplates = mergedAnn;
 
             let syncedGroupsCount = 0;
+            const savePromises = [];
             (dispatchState.groups || []).forEach(g => {
-                if (!g) return;
-                if (!g.opsSheet || typeof g.opsSheet !== "object") {
-                    ensureGroupOpsSheet(g);
-                }
+                if (!g || !g.opsSheet || typeof g.opsSheet !== "object") return;
                 const mode = g.opsSheet.mode === "ISLAND" ? "ISLAND" : "DOMESTIC";
                 g.opsSheet.announcement = mergedAnn[mode];
+                savePromises.push(saveOpsSheetToCloud(g.groupCode, g.opsSheet));
                 syncedGroupsCount++;
             });
 
@@ -10810,9 +10858,10 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 renderOpsSheetView();
             }
             const ok = await persistDispatchStateNow();
+            if (savePromises.length > 0) await Promise.all(savePromises);
             showToast(ok
-                ? `✅ 已儲存公版公告並覆蓋 ${syncedGroupsCount} 團操作書（已同步雲端）！`
-                : `⚠️ 已儲存本機公版公告（${syncedGroupsCount} 團），雲端同步待重試`
+                ? `✅ 已儲存公版公告（同步雲端・已更新 ${syncedGroupsCount} 份操作書）！`
+                : `⚠️ 已儲存本機公版公告，雲端同步待重試`
             );
         };
 
