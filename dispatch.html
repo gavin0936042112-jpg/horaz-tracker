@@ -2161,7 +2161,7 @@
 
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, getDocs, collection, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const FIREBASE_CONFIG = {
             apiKey: "AIzaSyB2n3R7t9vL1xQ5w8zP4kM6jH0cF2dG9sA",
@@ -10030,6 +10030,8 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const cloudOps = await loadOpsSheetFromCloud(activeOpsGroupCode);
             if (cloudOps && typeof cloudOps === "object") {
                 targetGroup.opsSheet = cloudOps;
+            } else {
+                await loadAllMotherOpsTemplatesMerged();
             }
             const pair = getActiveOpsPair();
             if (!pair) return;
@@ -10044,9 +10046,32 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
         };
 
 
-        window.openApplyMotherOpsTemplateModal = function() {
+
+        async function loadAllMotherOpsTemplatesMerged() {
+            const merged = { ...(opsCloudMotherTemplates || {}) };
+            if (isCloudConnected && db) {
+                try {
+                    const colSnap = await getDocs(collection(db, "horaz_ops_mother_templates"));
+                    colSnap.forEach(docSnap => {
+                        const codeKey = String(docSnap.id || "").trim().toUpperCase();
+                        const data = docSnap.data();
+                        if (!codeKey || !data || typeof data !== "object") return;
+                        const prev = merged[codeKey];
+                        if (!prev || !prev.updatedAt || (data.updatedAt && String(data.updatedAt) >= String(prev.updatedAt))) {
+                            merged[codeKey] = data;
+                        }
+                    });
+                } catch (err) {
+                    console.error("loadAllMotherOpsTemplatesMerged error:", err);
+                }
+            }
+            opsCloudMotherTemplates = merged;
+            return merged;
+        }
+        window.openApplyMotherOpsTemplateModal = async function() {
             const pair = getActiveOpsPair();
             if (!pair || activeOpsIsLeaderView) return;
+            await loadAllMotherOpsTemplatesMerged();
             const tplKeys = Object.keys(opsCloudMotherTemplates || {}).sort();
             const sel = document.getElementById("opsApplyMotherSelect");
             const sub = document.getElementById("opsApplyMotherSubtitle");
