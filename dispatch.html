@@ -2850,11 +2850,11 @@ https://www.horaz.com/dm/`;
                             leaderAnnouncement: (parsed.leaderAnnouncement && typeof parsed.leaderAnnouncement === "object") ? parsed.leaderAnnouncement : null,
                             lastImportAt: parsed.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(parsed.skipAutoGanttSeed),
-                            opsChecklistTemplate: Array.isArray(parsed.opsChecklistTemplate) ? parsed.opsChecklistTemplate : undefined,
-                            opsItemTemplates: Array.isArray(parsed.opsItemTemplates) ? parsed.opsItemTemplates : undefined,
-                            opsLeaderDetailTemplate: typeof parsed.opsLeaderDetailTemplate === "string" ? parsed.opsLeaderDetailTemplate : undefined,
-                            opsVehicleDetailTemplate: typeof parsed.opsVehicleDetailTemplate === "string" ? parsed.opsVehicleDetailTemplate : undefined,
-                            opsAnnouncementTemplates: (parsed.opsAnnouncementTemplates && typeof parsed.opsAnnouncementTemplates === "object") ? parsed.opsAnnouncementTemplates : undefined
+                            opsChecklistTemplate: Array.isArray(parsed.opsChecklistTemplate) ? parsed.opsChecklistTemplate : OPS_DEFAULT_CHECKLIST,
+                            opsItemTemplates: Array.isArray(parsed.opsItemTemplates) ? parsed.opsItemTemplates : OPS_DEFAULT_ITEM_TPLS,
+                            opsLeaderDetailTemplate: typeof parsed.opsLeaderDetailTemplate === "string" ? parsed.opsLeaderDetailTemplate : OPS_LEADER_FIXED,
+                            opsVehicleDetailTemplate: typeof parsed.opsVehicleDetailTemplate === "string" ? parsed.opsVehicleDetailTemplate : OPS_VEHICLE_FIXED_DEFAULT,
+                            opsAnnouncementTemplates: (parsed.opsAnnouncementTemplates && typeof parsed.opsAnnouncementTemplates === "object") ? parsed.opsAnnouncementTemplates : OPS_DEFAULT_ANN
                         };
                     }
                 }
@@ -2935,10 +2935,10 @@ https://www.horaz.com/dm/`;
             return new Promise((resolve) => {
                 cloudSaveDebounceTimer = setTimeout(async () => {
                     try {
-                        await setDoc(dispatchDocRef, {
+                        await setDoc(dispatchDocRef, sanitizeFirestorePayload({
                             ...dispatchState,
                             updatedAt: new Date().toISOString()
-                        });
+                        }));
                         if (mainBoardDocRef) {
                             try {
                                 await setDoc(mainBoardDocRef, {
@@ -2957,6 +2957,22 @@ https://www.horaz.com/dm/`;
             });
         }
 
+        function sanitizeFirestorePayload(obj) {
+            if (Array.isArray(obj)) {
+                return obj.map(v => sanitizeFirestorePayload(v));
+            }
+            if (obj && typeof obj === "object") {
+                const out = {};
+                Object.keys(obj).forEach(k => {
+                    if (k.startsWith("_draft")) return;
+                    const v = obj[k];
+                    if (v === undefined) return;
+                    out[k] = sanitizeFirestorePayload(v);
+                });
+                return out;
+            }
+            return obj;
+        }
         async function persistDispatchStateNow() {
             saveLocalCache();
             pendingCloudWriteUntil = Date.now() + 8000;
@@ -2964,10 +2980,10 @@ https://www.horaz.com/dm/`;
             if (!isCloudConnected || !dispatchDocRef) return false;
             updateSyncBadge("syncing", "☁️ 立即寫入雲端中...");
             try {
-                await setDoc(dispatchDocRef, {
+                await setDoc(dispatchDocRef, sanitizeFirestorePayload({
                     ...dispatchState,
                     updatedAt: new Date().toISOString()
-                });
+                }));
                 if (mainBoardDocRef) {
                     try {
                         await setDoc(mainBoardDocRef, {
@@ -3552,11 +3568,11 @@ async function initFirebaseSync() {
                             leaderAnnouncement: (d.leaderAnnouncement && typeof d.leaderAnnouncement === "object") ? d.leaderAnnouncement : null,
                             lastImportAt: d.lastImportAt || "",
                             skipAutoGanttSeed: Boolean(d.skipAutoGanttSeed),
-                            opsChecklistTemplate: Array.isArray(d.opsChecklistTemplate) ? d.opsChecklistTemplate : undefined,
-                            opsItemTemplates: Array.isArray(d.opsItemTemplates) ? d.opsItemTemplates : undefined,
-                            opsLeaderDetailTemplate: typeof d.opsLeaderDetailTemplate === "string" ? d.opsLeaderDetailTemplate : undefined,
-                            opsVehicleDetailTemplate: typeof d.opsVehicleDetailTemplate === "string" ? d.opsVehicleDetailTemplate : undefined,
-                            opsAnnouncementTemplates: (d.opsAnnouncementTemplates && typeof d.opsAnnouncementTemplates === "object") ? d.opsAnnouncementTemplates : undefined
+                            opsChecklistTemplate: Array.isArray(d.opsChecklistTemplate) ? d.opsChecklistTemplate : (Array.isArray(dispatchState.opsChecklistTemplate) ? dispatchState.opsChecklistTemplate : OPS_DEFAULT_CHECKLIST),
+                            opsItemTemplates: Array.isArray(d.opsItemTemplates) ? d.opsItemTemplates : (Array.isArray(dispatchState.opsItemTemplates) ? dispatchState.opsItemTemplates : OPS_DEFAULT_ITEM_TPLS),
+                            opsLeaderDetailTemplate: typeof d.opsLeaderDetailTemplate === "string" ? d.opsLeaderDetailTemplate : (typeof dispatchState.opsLeaderDetailTemplate === "string" ? dispatchState.opsLeaderDetailTemplate : OPS_LEADER_FIXED),
+                            opsVehicleDetailTemplate: typeof d.opsVehicleDetailTemplate === "string" ? d.opsVehicleDetailTemplate : (typeof dispatchState.opsVehicleDetailTemplate === "string" ? dispatchState.opsVehicleDetailTemplate : OPS_VEHICLE_FIXED_DEFAULT),
+                            opsAnnouncementTemplates: (d.opsAnnouncementTemplates && typeof d.opsAnnouncementTemplates === "object") ? d.opsAnnouncementTemplates : ((dispatchState.opsAnnouncementTemplates && typeof dispatchState.opsAnnouncementTemplates === "object") ? dispatchState.opsAnnouncementTemplates : OPS_DEFAULT_ANN)
                         };
                         saveLocalCache();
                         if (!dispatchState.skipAutoGanttSeed) {
