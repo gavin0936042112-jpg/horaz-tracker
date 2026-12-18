@@ -10013,14 +10013,14 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                         });
                     }
                 } else {
-                    // 非 S 開頭特別團：引用空白操作書（不預填供應商與天數明細）
-                    group.opsSheet.leaderVehicleRows = [];
+                    // 非 S 開頭特別團：保留團控表已派領隊與車輛資訊，其餘天數與公告建立空白操作書
+                    group.opsSheet.leaderVehicleRows = buildOpsLeaderVehicleRowsFromGroup(group);
                     group.opsSheet.days = [];
                     group.opsSheet.announcement = "";
                     group.opsSheet.historyLogs.unshift({
                         user: "系統",
                         time: formatNowStr(),
-                        desc: "非 S 開頭特別團，建立空白操作書"
+                        desc: "非 S 開頭特別團，建立空白操作書（已帶入團控表領隊與車輛）"
                     });
                 }
             }
@@ -10248,7 +10248,9 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
         };
 
         function opsIsAllDualChecked(st) {
-            return Array.isArray(st.checklist) && st.checklist.length > 0 && st.checklist.every(it => Boolean(it.ctrlChecked) && Boolean(it.guideChecked));
+            if (!Array.isArray(st.checklist) || st.checklist.length === 0) return false;
+            const activeItems = st.checklist.filter(it => !it.excluded);
+            return activeItems.length === 0 || activeItems.every(it => Boolean(it.ctrlChecked) && Boolean(it.guideChecked));
         }
         function opsParseCost(v) {
             const n = parseFloat(String(v || "").replace(/,/g, ""));
@@ -10313,6 +10315,10 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             if (!pair) return;
             const item = pair.st.checklist[idx];
             if (!item) return;
+            if (item.excluded && side !== "EXCLUDE") {
+                showToast("此物品已標記為不需要帶出（X）");
+                return;
+            }
             if (side === "CTRL") {
                 if (activeOpsIsLeaderView) { showToast("領隊端僅可勾選「領隊」確認欄位"); return; }
                 item.ctrlChecked = !item.ctrlChecked;
@@ -10321,6 +10327,20 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 item.guideChecked = !item.guideChecked;
                 addOpsHistory(`領隊${item.guideChecked ? "確認" : "取消"}物品：${item.label}`);
             }
+            renderOpsSheetView();
+        };
+
+        window.opsToggleExcludeChecklist = function(idx) {
+            const pair = getActiveOpsPair();
+            if (!pair || activeOpsIsLeaderView) return;
+            const item = pair.st.checklist[idx];
+            if (!item) return;
+            item.excluded = !item.excluded;
+            if (item.excluded) {
+                item.ctrlChecked = false;
+                item.guideChecked = false;
+            }
+            addOpsHistory(`OP標記物品「${item.label}」為${item.excluded ? "不需要帶出（X）" : "恢復需要帶出"}`);
             renderOpsSheetView();
         };
 
@@ -10352,6 +10372,15 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const removed = pair.st.selectedSales.splice(idx, 1)[0];
             if (removed) addOpsHistory(`移除負責業務：${removed.name}`);
             renderOpsSheetView();
+        };
+
+        window.opsSyncLvFromGroup = function() {
+            const pair = getActiveOpsPair();
+            if (!pair || activeOpsIsLeaderView) return;
+            pair.st.leaderVehicleRows = buildOpsLeaderVehicleRowsFromGroup(pair.group);
+            addOpsHistory("手動從團控表同步領隊與車輛資訊");
+            renderOpsSheetView();
+            showToast("✅ 已同步團控表領隊與車輛資訊！");
         };
 
         window.opsAddLvRow = function() {
@@ -10628,12 +10657,12 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                         ${!ro ? `<button type="button" onclick="opsAddGroupChecklistItem()" class="ops-no-print px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">＋ 本團新增物品</button>` : ""}
                     </div>
                     <div class="border border-t-0 border-slate-300 rounded-b-md p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] bg-white">
-                        ${(st.checklist || []).map((item, idx) => `<div class="flex items-center gap-1.5 border-b border-slate-100 pb-1"><button type="button" onclick="opsToggleChecklist(${idx},'CTRL')" class="ops-dual-chk shrink-0 ${item.ctrlChecked?"on-ctrl":""}">${item.ctrlChecked?"✓OP":"OP"}</button><button type="button" onclick="opsToggleChecklist(${idx},'GUIDE')" class="ops-dual-chk shrink-0 ${item.guideChecked?"on-guide":""}">${item.guideChecked?"✓領隊":"領隊"}</button><span class="leading-tight break-words">${escapeHtml(item.label)}</span></div>`).join("")}
+                        ${(st.checklist || []).map((item, idx) => `<div class="flex items-center gap-1.5 border-b border-slate-100 pb-1 ${item.excluded ? "opacity-50" : ""}"><button type="button" onclick="opsToggleChecklist(${idx},'CTRL')" ${item.excluded ? "disabled" : ""} class="ops-dual-chk shrink-0 ${item.ctrlChecked?"on-ctrl":""}">${item.ctrlChecked?"✓OP":"OP"}</button><button type="button" onclick="opsToggleChecklist(${idx},'GUIDE')" ${item.excluded ? "disabled" : ""} class="ops-dual-chk shrink-0 ${item.guideChecked?"on-guide":""}">${item.guideChecked?"✓領隊":"領隊"}</button><span class="leading-tight break-words flex-1 ${item.excluded ? "line-through text-slate-400" : ""}">${escapeHtml(item.label)}${item.excluded ? "（免帶）" : ""}</span>${!ro ? `<button type="button" onclick="opsToggleExcludeChecklist(${idx})" title="${item.excluded ? "恢復為需要帶出" : "標記為不需要帶出（X）"}" class="ops-no-print shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-black transition ${item.excluded ? "bg-slate-200 border-slate-400 text-slate-700 hover:bg-slate-300" : "bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100"}">${item.excluded ? "↩" : "✕"}</button>` : ""}</div>`).join("")}
                     </div>
                 </div>
 
                 <div class="mb-3 ops-avoid-break">
-                    <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5 rounded-t-md flex items-center justify-between"><strong class="font-black">領隊與車輛資訊</strong>${!ro?`<button type="button" onclick="opsAddLvRow()" class="ops-no-print px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">＋ 新增一列</button>`:""}</div>
+                    <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5 rounded-t-md flex items-center justify-between"><strong class="font-black">領隊與車輛資訊</strong>${!ro?`<div class="ops-no-print flex items-center gap-1.5"><button type="button" onclick="opsSyncLvFromGroup()" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black hover:bg-amber-300">↻ 同步團控表領隊與車輛</button><button type="button" onclick="opsAddLvRow()" class="px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">＋ 新增一列</button></div>`:""}</div>
                     <table class="ops-table"><thead><tr><th class="w-[10%]">項目</th><th class="w-[20%]">廠商資訊</th><th class="w-[12%]">預估團支</th><th class="w-[58%]">詳細內容說明</th></tr></thead><tbody>${lvRowsHtml}</tbody></table>
                 </div>
 
