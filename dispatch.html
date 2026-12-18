@@ -10628,7 +10628,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             inp.value = "";
             renderOpsChecklistTplModal();
         };
-        window.saveOpsChecklistTemplate = function() {
+        window.saveOpsChecklistTemplate = async function() {
             const newMasterList = (dispatchState._draftOpsChecklistTpl || OPS_DEFAULT_CHECKLIST)
                 .map(s => String(s || "").trim())
                 .filter(Boolean);
@@ -10640,8 +10640,11 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
 
             let syncedGroupsCount = 0;
             (dispatchState.groups || []).forEach(g => {
-                if (!g || !g.opsSheet || !Array.isArray(g.opsSheet.checklist)) return;
-                const curList = g.opsSheet.checklist;
+                if (!g) return;
+                if (!g.opsSheet || typeof g.opsSheet !== "object") {
+                    ensureGroupOpsSheet(g);
+                }
+                const curList = Array.isArray(g.opsSheet.checklist) ? g.opsSheet.checklist : [];
                 const existingByLabel = new Map();
                 curList.forEach(item => {
                     const lbl = String(item?.label || "").trim();
@@ -10650,7 +10653,6 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     }
                 });
 
-                // 1. 依最新公版順序重建主清單，並保留該物品既有的勾選與免帶狀態
                 const rebuiltMaster = newMasterList.map(lbl => {
                     const prev = existingByLabel.get(lbl);
                     return prev
@@ -10658,7 +10660,6 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                         : { label: lbl, ctrlChecked: false, guideChecked: false, excluded: false };
                 });
 
-                // 2. 找出各團額外新增的專屬物品（不在舊公版也不在新公版者），持續維持在後方
                 const customExtras = curList.filter(item => {
                     const lbl = String(item?.label || "").trim();
                     return lbl && !masterSet.has(lbl) && !oldMasterSet.has(lbl);
@@ -10668,12 +10669,15 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 syncedGroupsCount++;
             });
 
-            persistDispatchStateNow();
             closeOpsChecklistTemplateModal();
             if (activeOpsGroupCode && !document.getElementById("opsSheetModal")?.classList.contains("hidden")) {
                 renderOpsSheetView();
             }
-            showToast(`✅ 已更新物品清單公版並覆蓋 ${syncedGroupsCount} 團操作書（保留各團新增物品與勾選狀態）！`);
+            const ok = await persistDispatchStateNow();
+            showToast(ok
+                ? `✅ 已更新物品清單公版並覆蓋 ${syncedGroupsCount} 團操作書（已同步雲端）！`
+                : `⚠️ 已更新本機物品清單公版（${syncedGroupsCount} 團），雲端同步待重試`
+            );
         };
 
         window.openOpsItemTemplateModal = function() {
@@ -10750,15 +10754,37 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 i.className = opsCurrentAnnTplMode === "ISLAND" ? "px-3 py-1 rounded-lg font-black bg-sky-600 text-white" : "px-3 py-1 rounded-lg font-bold bg-slate-200 text-slate-700";
             }
         }
-        window.saveOpsAnnouncementTemplate = function() {
-            dispatchState._draftOpsAnnTpls[opsCurrentAnnTplMode] = document.getElementById("opsAnnTplTextarea").value;
-            dispatchState.opsAnnouncementTemplates = dispatchState._draftOpsAnnTpls;
-            persistDispatchState();
+        window.saveOpsAnnouncementTemplate = async function() {
+            const ta = document.getElementById("opsAnnTplTextarea");
+            if (ta && dispatchState._draftOpsAnnTpls) {
+                dispatchState._draftOpsAnnTpls[opsCurrentAnnTplMode] = ta.value;
+            }
+            const mergedAnn = {
+                DOMESTIC: dispatchState._draftOpsAnnTpls?.DOMESTIC ?? getOpsAnnMaster("DOMESTIC"),
+                ISLAND: dispatchState._draftOpsAnnTpls?.ISLAND ?? getOpsAnnMaster("ISLAND")
+            };
+            dispatchState.opsAnnouncementTemplates = mergedAnn;
+
+            let syncedGroupsCount = 0;
+            (dispatchState.groups || []).forEach(g => {
+                if (!g) return;
+                if (!g.opsSheet || typeof g.opsSheet !== "object") {
+                    ensureGroupOpsSheet(g);
+                }
+                const mode = g.opsSheet.mode === "ISLAND" ? "ISLAND" : "DOMESTIC";
+                g.opsSheet.announcement = mergedAnn[mode];
+                syncedGroupsCount++;
+            });
+
             closeOpsAnnouncementTemplateModal();
             if (activeOpsGroupCode && !document.getElementById("opsSheetModal")?.classList.contains("hidden")) {
                 renderOpsSheetView();
             }
-            showToast("✅ 已儲存「操作書公版公告」並即時套用至所有團體！");
+            const ok = await persistDispatchStateNow();
+            showToast(ok
+                ? `✅ 已儲存公版公告並覆蓋 ${syncedGroupsCount} 團操作書（已同步雲端）！`
+                : `⚠️ 已儲存本機公版公告（${syncedGroupsCount} 團），雲端同步待重試`
+            );
         };
 
         // 偵測網址參數 ?view=ops&code=團號 -> 直接開啟領隊獨立檢視模式
@@ -11533,8 +11559,8 @@ await buildCoreUsers();
         <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
             <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
                 <div>
-                    <h3 class="text-sm font-black">操作書公版公告（不覆蓋已開出舊團）</h3>
-                    <p class="text-[11px] text-slate-300 mt-0.5">儲存後作為未來新開團預設公告，已開出操作書維持原內容</p>
+                    <h3 class="text-sm font-black">操作書公版公告（儲存時同步覆蓋已開出操作書）</h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5">依國內版／離島版覆蓋所有已開出操作書的公版公告，並同步雲端</p>
                 </div>
                 <button type="button" onclick="closeOpsAnnouncementTemplateModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
