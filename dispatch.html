@@ -2342,6 +2342,7 @@ https://www.horaz.com/dm/`;
             lastImportAt: "",
             skipAutoGanttSeed: false
         };
+        window.dispatchState = dispatchState;
 
         let db = null;
         let dispatchDocRef = null;
@@ -2856,6 +2857,7 @@ https://www.horaz.com/dm/`;
                             opsVehicleDetailTemplate: typeof parsed.opsVehicleDetailTemplate === "string" ? parsed.opsVehicleDetailTemplate : OPS_VEHICLE_FIXED_DEFAULT,
                             opsAnnouncementTemplates: (parsed.opsAnnouncementTemplates && typeof parsed.opsAnnouncementTemplates === "object") ? parsed.opsAnnouncementTemplates : OPS_DEFAULT_ANN
                         };
+                        window.dispatchState = dispatchState;
                     }
                 }
             } catch (e) {}
@@ -3574,6 +3576,7 @@ async function initFirebaseSync() {
                             opsVehicleDetailTemplate: typeof d.opsVehicleDetailTemplate === "string" ? d.opsVehicleDetailTemplate : (typeof dispatchState.opsVehicleDetailTemplate === "string" ? dispatchState.opsVehicleDetailTemplate : OPS_VEHICLE_FIXED_DEFAULT),
                             opsAnnouncementTemplates: (d.opsAnnouncementTemplates && typeof d.opsAnnouncementTemplates === "object") ? d.opsAnnouncementTemplates : ((dispatchState.opsAnnouncementTemplates && typeof dispatchState.opsAnnouncementTemplates === "object") ? dispatchState.opsAnnouncementTemplates : OPS_DEFAULT_ANN)
                         };
+                        window.dispatchState = dispatchState;
                         saveLocalCache();
                         if (!dispatchState.skipAutoGanttSeed) {
                             mergeGanttProductsIntoProductData(false);
