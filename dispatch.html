@@ -2749,6 +2749,36 @@ https://www.horaz.com/dm/`;
 
         const pendingLocalSlackFormationByCode = new Map();
 
+        function getLocalSlackFormationMap() {
+            try {
+                const raw = localStorage.getItem("horaz_slack_formation_urls_v1");
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === "object") ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function setLocalSlackFormationCache(groupCode, infoObj) {
+            const code = String(groupCode || "").trim().toUpperCase();
+            if (!code) return;
+            try {
+                const map = getLocalSlackFormationMap();
+                if (infoObj && infoObj.slackFormationUrl) {
+                    map[code] = {
+                        slackFormationUrl: String(infoObj.slackFormationUrl).trim(),
+                        slackFormationChannel: infoObj.slackFormationChannel || "",
+                        slackFormationTs: infoObj.slackFormationTs || "",
+                        slackFormationSentAt: infoObj.slackFormationSentAt || formatNowStr(),
+                        updatedAt: Date.now()
+                    };
+                } else {
+                    delete map[code];
+                }
+                localStorage.setItem("horaz_slack_formation_urls_v1", JSON.stringify(map));
+            } catch (e) {}
+        }
+
         function persistDispatchState() {
             saveLocalCache();
             pendingCloudWriteUntil = Date.now() + 2500;
@@ -3482,6 +3512,7 @@ await buildCoreUsers();
                         });
                         const incomingGroups = Array.isArray(d.groups) ? d.groups : [];
                         const localSentMap = getLocalSentSurveyMap();
+                        const localSlackMap = getLocalSlackFormationMap();
                         let needHealSurveyFlag = false;
                         const nowSlackTs = Date.now();
                         incomingGroups.forEach(grp => {
@@ -3491,18 +3522,24 @@ await buildCoreUsers();
                                 grp.surveySentAt = localSentMap[nc];
                                 needHealSurveyFlag = true;
                             }
+                            // 優先讀取永久本機快取（比照意調表機制）防止雲端舊資料蓋掉連結
+                            const savedSlackLocal = nc ? localSlackMap[nc] : null;
                             const pendingSlack = nc ? pendingLocalSlackFormationByCode.get(nc) : null;
-                            if (pendingSlack && pendingSlack.expiresAt > nowSlackTs) {
-                                if (!grp.slackFormationUrl && pendingSlack.slackFormationUrl) {
-                                    grp.slackFormationUrl = pendingSlack.slackFormationUrl;
+                            const fallbackSlack = (pendingSlack && pendingSlack.expiresAt > nowSlackTs) ? pendingSlack : savedSlackLocal;
+                            if (fallbackSlack && fallbackSlack.slackFormationUrl) {
+                                if (!grp.slackFormationUrl || (pendingSlack && pendingSlack.expiresAt > nowSlackTs && grp.slackFormationUrl !== pendingSlack.slackFormationUrl)) {
+                                    grp.slackFormationUrl = fallbackSlack.slackFormationUrl;
                                     grp.slackFormationSent = true;
-                                    grp.slackFormationChannel = pendingSlack.slackFormationChannel || grp.slackFormationChannel || "";
-                                    grp.slackFormationTs = pendingSlack.slackFormationTs || grp.slackFormationTs || "";
-                                    grp.slackFormationSentAt = pendingSlack.slackFormationSentAt || grp.slackFormationSentAt || "";
+                                    grp.slackFormationChannel = fallbackSlack.slackFormationChannel || grp.slackFormationChannel || "";
+                                    grp.slackFormationTs = fallbackSlack.slackFormationTs || grp.slackFormationTs || "";
+                                    grp.slackFormationSentAt = fallbackSlack.slackFormationSentAt || grp.slackFormationSentAt || "";
                                     needHealSurveyFlag = true;
-                                } else if (grp.slackFormationUrl && grp.slackFormationUrl === pendingSlack.slackFormationUrl) {
+                                } else if (grp.slackFormationUrl === fallbackSlack.slackFormationUrl && pendingSlack) {
                                     pendingLocalSlackFormationByCode.delete(nc);
                                 }
+                            } else if (nc && grp.slackFormationUrl) {
+                                // 若雲端已有連結且本機沒有，自動同步寫入本機永久快取
+                                setLocalSlackFormationCache(nc, grp);
                             }
                         });
                         dispatchState = {
@@ -3825,7 +3862,7 @@ await buildCoreUsers();
             const ctrlNameClean = String(f.controller || "").replace(/[\s\u3000]/g, "");
             const kakaMention = resolveSlackMemberMention("楊凱翔");
             const ctrlMention = resolveSlackMemberMention(ctrlNameClean);
-            const threadText = `派領隊｜ ${kakaMention}\n後續作業｜ ${ctrlMention}`;
+            const threadText = `指派領隊｜ ${kakaMention}\n後續作業｜ ${ctrlMention}`;
             const proxyUrl = "https://horaz-slack-proxy.gavin0936042112.workers.dev";
 
             try {
@@ -3882,6 +3919,12 @@ await buildCoreUsers();
 
                 const normCodeKey = String(group.groupCode || "").trim().toUpperCase();
                 if (normCodeKey) {
+                    setLocalSlackFormationCache(normCodeKey, {
+                        slackFormationUrl: permalink,
+                        slackFormationChannel: msgChannel,
+                        slackFormationTs: msgTs,
+                        slackFormationSentAt: sentAtNow
+                    });
                     pendingLocalSlackFormationByCode.set(normCodeKey, {
                         slackFormationUrl: permalink,
                         slackFormationChannel: msgChannel,
@@ -3929,6 +3972,12 @@ await buildCoreUsers();
                     g.slackFormationSentAt = nowManualStr;
                 }
                 if (normCodeKey) {
+                    setLocalSlackFormationCache(normCodeKey, {
+                        slackFormationUrl: trimmed,
+                        slackFormationChannel: g.slackFormationChannel || "",
+                        slackFormationTs: g.slackFormationTs || "",
+                        slackFormationSentAt: g.slackFormationSentAt || nowManualStr
+                    });
                     pendingLocalSlackFormationByCode.set(normCodeKey, {
                         slackFormationUrl: trimmed,
                         slackFormationChannel: g.slackFormationChannel || "",
@@ -3938,6 +3987,7 @@ await buildCoreUsers();
                     });
                 }
             } else if (normCodeKey) {
+                setLocalSlackFormationCache(normCodeKey, null);
                 pendingLocalSlackFormationByCode.delete(normCodeKey);
             }
             renderAll();
