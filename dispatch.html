@@ -2747,6 +2747,8 @@ https://www.horaz.com/dm/`;
             return summary;
         }
 
+        const pendingLocalSlackFormationByCode = new Map();
+
         function persistDispatchState() {
             saveLocalCache();
             pendingCloudWriteUntil = Date.now() + 2500;
@@ -2777,6 +2779,34 @@ https://www.horaz.com/dm/`;
                     resolve();
                 }, 120);
             });
+        }
+
+        async function persistDispatchStateNow() {
+            saveLocalCache();
+            pendingCloudWriteUntil = Date.now() + 8000;
+            clearTimeout(cloudSaveDebounceTimer);
+            if (!isCloudConnected || !dispatchDocRef) return false;
+            updateSyncBadge("syncing", "☁️ 立即寫入雲端中...");
+            try {
+                await setDoc(dispatchDocRef, {
+                    ...dispatchState,
+                    updatedAt: new Date().toISOString()
+                });
+                if (mainBoardDocRef) {
+                    try {
+                        await setDoc(mainBoardDocRef, {
+                            groupStatusSummary: buildGroupStatusSummaryMap(),
+                            dispatchSyncedAt: new Date().toISOString()
+                        }, { merge: true });
+                    } catch (e) {}
+                }
+                updateSyncBadge("online", "☁️ 雲端即時同步中");
+                return true;
+            } catch (err) {
+                console.error("Immediate Firestore save error:", err);
+                updateSyncBadge("error", "立即同步失敗（已暫存本機）");
+                return false;
+            }
         }
 
                 let hasProcessedVehicleDirectConfirm = false;
@@ -3453,12 +3483,26 @@ await buildCoreUsers();
                         const incomingGroups = Array.isArray(d.groups) ? d.groups : [];
                         const localSentMap = getLocalSentSurveyMap();
                         let needHealSurveyFlag = false;
+                        const nowSlackTs = Date.now();
                         incomingGroups.forEach(grp => {
                             const nc = String(grp?.groupCode || "").trim().toUpperCase();
                             if (nc && localSentMap[nc] && !grp.surveySentDone) {
                                 grp.surveySentDone = true;
                                 grp.surveySentAt = localSentMap[nc];
                                 needHealSurveyFlag = true;
+                            }
+                            const pendingSlack = nc ? pendingLocalSlackFormationByCode.get(nc) : null;
+                            if (pendingSlack && pendingSlack.expiresAt > nowSlackTs) {
+                                if (!grp.slackFormationUrl && pendingSlack.slackFormationUrl) {
+                                    grp.slackFormationUrl = pendingSlack.slackFormationUrl;
+                                    grp.slackFormationSent = true;
+                                    grp.slackFormationChannel = pendingSlack.slackFormationChannel || grp.slackFormationChannel || "";
+                                    grp.slackFormationTs = pendingSlack.slackFormationTs || grp.slackFormationTs || "";
+                                    grp.slackFormationSentAt = pendingSlack.slackFormationSentAt || grp.slackFormationSentAt || "";
+                                    needHealSurveyFlag = true;
+                                } else if (grp.slackFormationUrl && grp.slackFormationUrl === pendingSlack.slackFormationUrl) {
+                                    pendingLocalSlackFormationByCode.delete(nc);
+                                }
                             }
                         });
                         dispatchState = {
@@ -3781,7 +3825,7 @@ await buildCoreUsers();
             const ctrlNameClean = String(f.controller || "").replace(/[\s\u3000]/g, "");
             const kakaMention = resolveSlackMemberMention("楊凱翔");
             const ctrlMention = resolveSlackMemberMention(ctrlNameClean);
-            const threadText = `請協助派領隊 ${kakaMention}\n請協助後續作業 ${ctrlMention}`;
+            const threadText = `派領隊｜ ${kakaMention}\n後續作業｜ ${ctrlMention}`;
             const proxyUrl = "https://horaz-slack-proxy.gavin0936042112.workers.dev";
 
             try {
@@ -3829,20 +3873,34 @@ await buildCoreUsers();
                     permalink = `https://shallweogo.slack.com/archives/${msgChannel}/p${tsNoDot}`;
                 }
 
+                const sentAtNow = formatNowStr();
                 group.slackFormationSent = true;
                 group.slackFormationChannel = msgChannel;
                 group.slackFormationTs = msgTs;
                 group.slackFormationUrl = permalink;
-                group.slackFormationSentAt = formatNowStr();
+                group.slackFormationSentAt = sentAtNow;
+
+                const normCodeKey = String(group.groupCode || "").trim().toUpperCase();
+                if (normCodeKey) {
+                    pendingLocalSlackFormationByCode.set(normCodeKey, {
+                        slackFormationUrl: permalink,
+                        slackFormationChannel: msgChannel,
+                        slackFormationTs: msgTs,
+                        slackFormationSentAt: sentAtNow,
+                        expiresAt: Date.now() + 15000
+                    });
+                }
 
                 if (!Array.isArray(group.memoLogs)) group.memoLogs = [];
                 group.memoLogs.push({
                     id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
                     category: "Slack開團通知",
-                    content: `📣 已自動發布成團開團通知至 Slack 頻道（${msgChannel}），並於討論串標記 @楊凱翔 與 @${ctrlNameClean}`,
+                    content: `📣 已自動發布成團開團通知至 Slack 頻道（${msgChannel}），並於討論串標記 @楊凱翔 與 @${ctrlNameClean}（${permalink}）`,
                     operator: "系統自動通知",
-                    createdAt: formatNowStr()
+                    createdAt: sentAtNow
                 });
+                renderAll();
+                await persistDispatchStateNow();
                 return true;
             } catch (err) {
                 console.error("Slack formation notification error:", err);
@@ -3863,12 +3921,27 @@ await buildCoreUsers();
             if (nextUrl === null) return;
             const trimmed = String(nextUrl).trim();
             g.slackFormationUrl = trimmed;
-            if (trimmed && !g.slackFormationSent) {
-                g.slackFormationSent = true;
-                g.slackFormationSentAt = formatNowStr();
+            const normCodeKey = String(g.groupCode || "").trim().toUpperCase();
+            if (trimmed) {
+                const nowManualStr = formatNowStr();
+                if (!g.slackFormationSent) {
+                    g.slackFormationSent = true;
+                    g.slackFormationSentAt = nowManualStr;
+                }
+                if (normCodeKey) {
+                    pendingLocalSlackFormationByCode.set(normCodeKey, {
+                        slackFormationUrl: trimmed,
+                        slackFormationChannel: g.slackFormationChannel || "",
+                        slackFormationTs: g.slackFormationTs || "",
+                        slackFormationSentAt: g.slackFormationSentAt || nowManualStr,
+                        expiresAt: Date.now() + 15000
+                    });
+                }
+            } else if (normCodeKey) {
+                pendingLocalSlackFormationByCode.delete(normCodeKey);
             }
             renderAll();
-            persistDispatchState();
+            persistDispatchStateNow();
             showToast(trimmed ? `✅ 已儲存【${g.groupCode}】Slack 連結，點擊「成團」即可直達對話串！` : `已清除【${g.groupCode}】Slack 連結。`);
         };
 
