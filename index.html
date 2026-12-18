@@ -2145,6 +2145,63 @@
             return false;
         }
 
+        function saveMotherOpsLocalCache(motherCode, tplObj) {
+            try {
+                const raw = localStorage.getItem("horaz_ops_mother_templates_v1");
+                const map = raw ? JSON.parse(raw) : {};
+                map[motherCode] = tplObj;
+                localStorage.setItem("horaz_ops_mother_templates_v1", JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function loadMotherOpsLocalCache(motherCode) {
+            try {
+                const raw = localStorage.getItem("horaz_ops_mother_templates_v1");
+                const map = raw ? JSON.parse(raw) : {};
+                return map && map[motherCode] ? map[motherCode] : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function saveMotherOpsTemplateToCloud(motherCode, tplObj) {
+            const code = String(motherCode || "").trim().toUpperCase();
+            if (!code || !tplObj) return false;
+            saveMotherOpsLocalCache(code, tplObj);
+            if (!isCloudConnected || !db) return false;
+            try {
+                const ref = doc(db, "horaz_ops_mother_templates", code);
+                await setDoc(ref, {
+                    ...tplObj,
+                    motherCode: code,
+                    updatedAt: new Date().toISOString()
+                });
+                return true;
+            } catch (err) {
+                console.error("saveMotherOpsTemplateToCloud error:", code, err);
+                return false;
+            }
+        }
+
+        async function loadMotherOpsTemplateFromCloud(motherCode) {
+            const code = String(motherCode || "").trim().toUpperCase();
+            if (!code) return null;
+            if (isCloudConnected && db) {
+                try {
+                    const ref = doc(db, "horaz_ops_mother_templates", code);
+                    const snap = await getDoc(ref);
+                    if (snap.exists()) {
+                        const data = snap.data() || null;
+                        if (data) saveMotherOpsLocalCache(code, data);
+                        return data;
+                    }
+                } catch (err) {
+                    console.error("loadMotherOpsTemplateFromCloud error:", code, err);
+                }
+            }
+            return loadMotherOpsLocalCache(code);
+        }
+
         async function persistState() {
             appState.products = appState.products.map(normalizeProduct);
             saveToLocalCache();
@@ -2159,7 +2216,6 @@
                         customStaffUsers: appState.customStaffUsers || [],
                         disabledSalesIds: appState.disabledSalesIds || [],
                         staffPhones: appState.staffPhones || {},
-                        opsMotherTemplates: appState.opsMotherTemplates || {},
                         updatedAt: new Date().toISOString()
                     });
                 } catch (err) {
@@ -2220,7 +2276,8 @@
                             appState.customStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
                             appState.disabledSalesIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
                             appState.staffPhones = (data.staffPhones && typeof data.staffPhones === "object") ? data.staffPhones : {};
-                            appState.opsMotherTemplates = (data.opsMotherTemplates && typeof data.opsMotherTemplates === "object") ? data.opsMotherTemplates : {};
+                            const incomingMotherMap = (data.opsMotherTemplates && typeof data.opsMotherTemplates === "object") ? data.opsMotherTemplates : {};
+                            appState.opsMotherTemplates = { ...(appState.opsMotherTemplates || {}), ...incomingMotherMap };
                             await buildHashedDirectory();
                             saveToLocalCache();
 
@@ -6874,7 +6931,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             };
         }
 
-        window.openMotherOpsTemplateModal = function(motherCode) {
+        window.openMotherOpsTemplateModal = async function(motherCode) {
             const cleanCode = String(motherCode || "").trim().toUpperCase();
             if (!cleanCode) {
                 showToast("請先填寫母團團號");
@@ -6882,8 +6939,12 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             }
             const prod = (appState.products || []).find(p => String(p.motherCode || "").trim().toUpperCase() === cleanCode);
             const map = (appState.opsMotherTemplates && typeof appState.opsMotherTemplates === "object") ? appState.opsMotherTemplates : {};
-            const existing = map[cleanCode];
+            const cloudTpl = await loadMotherOpsTemplateFromCloud(cleanCode);
+            const existing = cloudTpl || map[cleanCode] || loadMotherOpsLocalCache(cleanCode);
             window.draftMotherOpsTpl = JSON.parse(JSON.stringify(existing && Array.isArray(existing.days) && existing.days.length > 0 ? existing : getDefaultMotherOpsTpl(prod)));
+            if (existing) {
+                appState.opsMotherTemplates = { ...map, [cleanCode]: window.draftMotherOpsTpl };
+            }
 
             document.getElementById("motherOpsTplCode").value = cleanCode;
             document.getElementById("motherOpsTplSubtitle").textContent = `母團團號：${cleanCode} ${prod ? "｜ " + prod.tourName : ""}（S 開頭系列團引用・僅維護每日行程）`;
@@ -7048,10 +7109,16 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             if (!appState.opsMotherTemplates || typeof appState.opsMotherTemplates !== "object") {
                 appState.opsMotherTemplates = {};
             }
-            appState.opsMotherTemplates[code] = JSON.parse(JSON.stringify(window.draftMotherOpsTpl));
-            await persistState();
+            const cloned = JSON.parse(JSON.stringify(window.draftMotherOpsTpl));
+            appState.opsMotherTemplates[code] = cloned;
+            saveToLocalCache();
+            const ok = await saveMotherOpsTemplateToCloud(code, cloned);
             closeMotherOpsTemplateModal();
-            showToast(`✅ 已儲存母團【${code}】每日行程公版並同步雲端！`);
+            if (ok) {
+                showToast(`✅ 已儲存母團【${code}】每日行程公版並同步雲端！`);
+            } else {
+                showToast(`⚠️ 已暫存本機【${code}】公版，雲端同步待重試`);
+            }
         };
 
         bootstrap();
