@@ -10623,10 +10623,51 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             renderOpsChecklistTplModal();
         };
         window.saveOpsChecklistTemplate = function() {
-            dispatchState.opsChecklistTemplate = [...(dispatchState._draftOpsChecklistTpl || OPS_DEFAULT_CHECKLIST)];
-            persistDispatchState();
+            const newMasterList = (dispatchState._draftOpsChecklistTpl || OPS_DEFAULT_CHECKLIST)
+                .map(s => String(s || "").trim())
+                .filter(Boolean);
+            const oldMasterList = getOpsChecklistMaster();
+            const masterSet = new Set(newMasterList);
+            const oldMasterSet = new Set(oldMasterList);
+
+            dispatchState.opsChecklistTemplate = [...newMasterList];
+
+            let syncedGroupsCount = 0;
+            (dispatchState.groups || []).forEach(g => {
+                if (!g || !g.opsSheet || !Array.isArray(g.opsSheet.checklist)) return;
+                const curList = g.opsSheet.checklist;
+                const existingByLabel = new Map();
+                curList.forEach(item => {
+                    const lbl = String(item?.label || "").trim();
+                    if (lbl && !existingByLabel.has(lbl)) {
+                        existingByLabel.set(lbl, item);
+                    }
+                });
+
+                // 1. 依最新公版順序重建主清單，並保留該物品既有的勾選與免帶狀態
+                const rebuiltMaster = newMasterList.map(lbl => {
+                    const prev = existingByLabel.get(lbl);
+                    return prev
+                        ? { ...prev, label: lbl }
+                        : { label: lbl, ctrlChecked: false, guideChecked: false, excluded: false };
+                });
+
+                // 2. 找出各團額外新增的專屬物品（不在舊公版也不在新公版者），持續維持在後方
+                const customExtras = curList.filter(item => {
+                    const lbl = String(item?.label || "").trim();
+                    return lbl && !masterSet.has(lbl) && !oldMasterSet.has(lbl);
+                });
+
+                g.opsSheet.checklist = [...rebuiltMaster, ...customExtras];
+                syncedGroupsCount++;
+            });
+
+            persistDispatchStateNow();
             closeOpsChecklistTemplateModal();
-            showToast("✅ 已儲存「操作書物品清單公版」並同步雲端！");
+            if (activeOpsGroupCode && !document.getElementById("opsSheetModal")?.classList.contains("hidden")) {
+                renderOpsSheetView();
+            }
+            showToast(`✅ 已更新物品清單公版並覆蓋 ${syncedGroupsCount} 團操作書（保留各團新增物品與勾選狀態）！`);
         };
 
         window.openOpsItemTemplateModal = function() {
@@ -11439,8 +11480,8 @@ await buildCoreUsers();
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
             <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
                 <div>
-                    <h3 class="text-sm font-black">操作書物品清單公版（不覆蓋已開出舊團）</h3>
-                    <p class="text-[11px] text-slate-300 mt-0.5">在此調整僅影響未來新開出的操作書</p>
+                    <h3 class="text-sm font-black">操作書物品清單公版（儲存時同步覆蓋已開出操作書）</h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5">依公版順序與名稱覆蓋已開出操作書；各團額外新增的物品與勾選狀態會持續保留</p>
                 </div>
                 <button type="button" onclick="closeOpsChecklistTemplateModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
