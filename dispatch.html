@@ -10027,25 +10027,24 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             return group.opsSheet;
         }
 
-        window.opsScheduleAutoSave = function(desc = "") {
+        window.opsScheduleAutoSave = function(desc = "編輯操作書內容") {
             saveLocalCache();
             clearTimeout(opsAutoSaveTimer);
             opsAutoSaveTimer = setTimeout(async () => {
-                if (desc) {
-                    const pair = getActiveOpsPair();
-                    if (pair && !activeOpsIsLeaderView) {
-                        const user = currentUser ? currentUser.name : "內部人員";
-                        if (!Array.isArray(pair.st.historyLogs)) pair.st.historyLogs = [];
-                        pair.st.historyLogs.unshift({ user, time: formatNowStr(), desc });
-                        const badge = document.getElementById("opsHistCountBadge");
-                        if (badge) badge.textContent = String(pair.st.historyLogs.length);
-                    }
+                const pair = getActiveOpsPairInternal();
+                if (pair && !activeOpsIsLeaderView && desc) {
+                    const user = currentUser ? currentUser.name : "內部人員";
+                    if (!Array.isArray(pair.st.historyLogs)) pair.st.historyLogs = [];
+                    pair.st.historyLogs.unshift({ user, time: formatNowStr(), desc });
+                    const badge = document.getElementById("opsHistCountBadge");
+                    if (badge) badge.textContent = String(pair.st.historyLogs.length);
                 }
-                await persistDispatchState();
-            }, 400);
+                await persistDispatchStateNow();
+            }, 450);
         };
 
-        window.getActiveOpsPair = function() { return getActiveOpsPairInternal(); };
+        window.getActiveOpsPairInternal = getActiveOpsPairInternal;
+        window.getActiveOpsPair = getActiveOpsPairInternal;
         window.persistDispatchState = function() { return persistDispatchState(); };
         function getActiveOpsPairInternal() {
             const g = (dispatchState.groups || []).find(item => String(item.groupCode || "").trim().toUpperCase() === activeOpsGroupCode);
