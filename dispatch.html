@@ -10592,6 +10592,12 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             list.splice(target, 0, item);
             renderOpsChecklistTplModal();
         };
+        window.removeOpsChecklistTplItem = function(idx) {
+            const list = dispatchState._draftOpsChecklistTpl;
+            if (!Array.isArray(list)) return;
+            list.splice(idx, 1);
+            renderOpsChecklistTplModal();
+        };
         function renderOpsChecklistTplModal() {
             const box = document.getElementById("opsTplChecklistItemsContainer");
             const list = dispatchState._draftOpsChecklistTpl || [];
@@ -10609,8 +10615,8 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                         <button type="button" onclick="moveOpsChecklistTplItem(${i}, 1)" ${i === list.length - 1 ? "disabled" : ""}
                                 title="下移"
                                 class="px-1.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[10px] font-black disabled:opacity-30">▼</button>
-                        <button type="button" onclick="dispatchState._draftOpsChecklistTpl.splice(${i},1); renderOpsChecklistTplModal();"
-                                class="ml-1 px-2 py-1 rounded text-rose-600 hover:bg-rose-50 font-bold">刪除</button>
+                        <button type="button" onmousedown="event.preventDefault(); removeOpsChecklistTplItem(${i});"
+                                class="ml-1 px-2 py-1 rounded text-rose-600 hover:bg-rose-50 font-bold cursor-pointer">刪除</button>
                     </div>
                 </div>`).join("");
         }
