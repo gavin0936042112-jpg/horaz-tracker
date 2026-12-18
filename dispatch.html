@@ -10027,6 +10027,20 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             return group.opsSheet;
         }
 
+        let opsPendingEditMeta = null;
+
+        window.opsRecordFieldChange = function(fieldLabel, newVal, oldVal = "") {
+            const cleanNew = String(newVal ?? "").trim();
+            const cleanOld = String(oldVal ?? "").trim();
+            if (cleanNew === cleanOld) return;
+            const clip = (s) => s.length > 80 ? s.slice(0, 80) + "..." : s;
+            const detail = cleanOld
+                ? `修改【${fieldLabel}】：${clip(cleanOld)} → ${clip(cleanNew)}`
+                : `填寫【${fieldLabel}】：${clip(cleanNew)}`;
+            opsPendingEditMeta = { fieldLabel, newVal: cleanNew, oldVal: cleanOld, detail };
+            opsScheduleAutoSave(detail);
+        };
+
         window.opsScheduleAutoSave = function(desc = "編輯操作書內容") {
             saveLocalCache();
             clearTimeout(opsAutoSaveTimer);
@@ -10035,9 +10049,21 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 if (pair && !activeOpsIsLeaderView && desc) {
                     const user = currentUser ? currentUser.name : "內部人員";
                     if (!Array.isArray(pair.st.historyLogs)) pair.st.historyLogs = [];
-                    pair.st.historyLogs.unshift({ user, time: formatNowStr(), desc });
+                    const entry = {
+                        user,
+                        time: formatNowStr(),
+                        desc,
+                        fieldLabel: opsPendingEditMeta?.fieldLabel || "",
+                        oldVal: opsPendingEditMeta?.oldVal || "",
+                        newVal: opsPendingEditMeta?.newVal || ""
+                    };
+                    pair.st.historyLogs.unshift(entry);
+                    opsPendingEditMeta = null;
                     const badge = document.getElementById("opsHistCountBadge");
                     if (badge) badge.textContent = String(pair.st.historyLogs.length);
+                    if (!document.getElementById("opsHistoryDrawer")?.classList.contains("hidden")) {
+                        renderOpsHistoryListBox();
+                    }
                 }
                 await persistDispatchStateNow();
             }, 450);
@@ -10192,13 +10218,32 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             }, 80);
         };
 
-        window.toggleOpsHistoryDrawer = function() {
+        function renderOpsHistoryListBox() {
             const pair = getActiveOpsPair();
             const box = document.getElementById("opsHistoryListBox");
-            if (pair && box) {
-                const logs = Array.isArray(pair.st.historyLogs) ? pair.st.historyLogs : [];
-                box.innerHTML = logs.map(l => `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1"><div class="flex justify-between font-bold text-slate-900"><span>${escapeHtml(l.user)}</span><span class="font-mono text-slate-500">${escapeHtml(l.time)}</span></div><div class="text-slate-600">${escapeHtml(l.desc)}</div></div>`).join("") || `<div class="text-slate-400 text-center py-6">尚無紀錄</div>`;
-            }
+            if (!pair || !box) return;
+            const logs = Array.isArray(pair.st.historyLogs) ? pair.st.historyLogs : [];
+            box.innerHTML = logs.map(l => {
+                const hasDiff = l.oldVal !== undefined || l.newVal !== undefined;
+                const diffHtml = hasDiff && (l.oldVal || l.newVal)
+                    ? `<div class="mt-1.5 rounded-lg bg-white border border-slate-200 p-2 space-y-1 text-[11px] font-mono break-all">
+                        ${l.oldVal ? `<div class="text-rose-600 line-through">原：${escapeHtml(l.oldVal)}</div>` : ""}
+                        <div class="text-emerald-700 font-bold">改：${escapeHtml(l.newVal || "")}</div>
+                       </div>`
+                    : "";
+                return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                    <div class="flex justify-between font-bold text-slate-900">
+                        <span>${escapeHtml(l.user)}</span>
+                        <span class="font-mono text-slate-500">${escapeHtml(l.time)}</span>
+                    </div>
+                    <div class="text-slate-700 font-medium">${escapeHtml(l.desc)}</div>
+                    ${diffHtml}
+                </div>`;
+            }).join("") || `<div class="text-slate-400 text-center py-6">尚無紀錄</div>`;
+        }
+
+        window.toggleOpsHistoryDrawer = function() {
+            renderOpsHistoryListBox();
             document.getElementById("opsHistoryDrawer")?.classList.toggle("hidden");
         };
 
@@ -10491,7 +10536,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const salesBadges = (st.selectedSales || []).map((s, idx) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-950 font-bold text-[11px]">${escapeHtml(s.name)} ${escapeHtml(s.phone || "")}${!ro ? `<button type="button" onclick="opsRemoveSales(${idx})" class="ops-no-print text-rose-500 font-black ml-0.5">×</button>` : ""}</span>`).join("") || `<span class="text-slate-400 text-[11px]">尚未選取業務</span>`;
 
             const info = st.islandInfo || {};
-            const infF = (k, r = 1) => ro ? `<div class="whitespace-pre-wrap">${escapeHtml(info[k] || "")}</div>` : `<textarea rows="${r}" oninput="getActiveOpsPairInternal().st.islandInfo['${k}']=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit w-full">${escapeHtml(info[k] || "")}</textarea><div class="ops-print-only-text">${escapeHtml(info[k] || "")}</div>`;
+            const infF = (k, r = 1) => ro ? `<div class="whitespace-pre-wrap">${escapeHtml(info[k] || "")}</div>` : `<textarea rows="${r}" data-old="${escapeHtml(info[k] || "")}" oninput="getActiveOpsPairInternal().st.islandInfo['${k}']=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('離島資訊・${k}', this.value, this.dataset.old);" class="ops-editable-field ops-auto-expand ops-screen-only-edit w-full">${escapeHtml(info[k] || "")}</textarea><div class="ops-print-only-text">${escapeHtml(info[k] || "")}</div>`;
             const islandTableHtml = isIsland ? `
             <div class="mb-3 ops-avoid-break rounded-md overflow-hidden border border-slate-300">
                 <div class="bg-sky-900 text-white text-xs font-black px-3 py-1.5">領隊團體資訊表：</div>
@@ -10525,17 +10570,17 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     ${ro ? `<span>${escapeHtml(d.title)}</span>` : `<input type="text" value="${escapeHtml(d.title)}" onchange="getActiveOpsPairInternal().st.days[${dIdx}].title=this.value; persistDispatchState();" class="bg-transparent border border-transparent hover:border-white/40 rounded px-1 font-black text-white w-60 focus:outline-none"><div class="ops-no-print flex gap-1.5"><button type="button" onclick="opsAddDayRow(${dIdx})" class="px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">+ 新增明細列</button><button type="button" onclick="opsDelDay(${dIdx})" class="px-2 py-0.5 rounded bg-rose-600 text-[10px] font-bold">刪除此天</button></div>`}
                 </div>
                 <div class="p-2.5 bg-slate-50 border-b border-slate-300 space-y-1.5 text-[11.5px]">
-                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">行程路線資訊</div>${ro ? `<div class="whitespace-pre-wrap">${escapeHtml(d.itinerary)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.days[${dIdx}].itinerary=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5">${escapeHtml(d.itinerary)}</textarea><div class="ops-print-only-text">${escapeHtml(d.itinerary)}</div>`}</div>
-                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">早午晚餐與住宿飯店</div>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(d.mealsHotel)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.days[${dIdx}].mealsHotel=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5 font-bold">${escapeHtml(d.mealsHotel)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(d.mealsHotel)}</div>`}</div>
+                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">行程路線資訊</div>${ro ? `<div class="whitespace-pre-wrap">${escapeHtml(d.itinerary)}</div>` : `<textarea rows="1" data-old="${escapeHtml(d.itinerary)}" oninput="getActiveOpsPairInternal().st.days[${dIdx}].itinerary=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('${escapeHtml(d.title)}・行程路線', this.value, this.dataset.old);" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5">${escapeHtml(d.itinerary)}</textarea><div class="ops-print-only-text">${escapeHtml(d.itinerary)}</div>`}</div>
+                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">早午晚餐與住宿飯店</div>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(d.mealsHotel)}</div>` : `<textarea rows="1" data-old="${escapeHtml(d.mealsHotel)}" oninput="getActiveOpsPairInternal().st.days[${dIdx}].mealsHotel=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('${escapeHtml(d.title)}・餐食住宿', this.value, this.dataset.old);" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5 font-bold">${escapeHtml(d.mealsHotel)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(d.mealsHotel)}</div>`}</div>
                 </div>
                 <table class="ops-table border-0">
                     <thead><tr><th class="w-[10%]">項目</th><th class="w-[20%]">廠商資訊</th><th class="w-[12%]">預估團支</th><th class="w-[58%]">詳細內容說明</th></tr></thead>
                     <tbody>${(d.rows || []).map((r, rIdx) => `
                         <tr>
                             <td>${ro ? `<strong>${escapeHtml(r.item)}</strong>` : `<select onchange="opsChangeDayItem(${dIdx},${rIdx},this.value)" class="ops-screen-only-edit w-full border border-slate-300 rounded px-1 py-1 text-[11px] font-bold bg-white">${itemOpts.map(o => `<option value="${escapeHtml(o)}" ${r.item===o?"selected":""}>${escapeHtml(o)}</option>`).join("")}${!itemOpts.includes(r.item)?`<option value="${escapeHtml(r.item)}" selected>${escapeHtml(r.item)}</option>`:""}<option value="__CUSTOM__">自訂...</option></select><div class="ops-print-only-text font-bold">${escapeHtml(r.item)}</div>`}</td>
-                            <td>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(r.vendor)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.days[${dIdx}].rows[${rIdx}].vendor=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit font-bold">${escapeHtml(r.vendor)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(r.vendor)}</div>`}</td>
+                            <td>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(r.vendor)}</div>` : `<textarea rows="1" data-old="${escapeHtml(r.vendor)}" oninput="getActiveOpsPairInternal().st.days[${dIdx}].rows[${rIdx}].vendor=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('${escapeHtml(d.title)}・${escapeHtml(r.item)}廠商', this.value, this.dataset.old);" class="ops-editable-field ops-auto-expand ops-screen-only-edit font-bold">${escapeHtml(r.vendor)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(r.vendor)}</div>`}</td>
                             <td class="text-right font-mono">${ro ? escapeHtml(r.estCost || "0") : `<input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="getActiveOpsPairInternal().st.days[${dIdx}].rows[${rIdx}].estCost=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono text-right"><div class="ops-print-only-text font-mono text-right">${escapeHtml(r.estCost || "0")}</div>`}</td>
-                            <td><div class="flex items-start gap-1">${ro ? `<div class="whitespace-pre-wrap flex-1">${escapeHtml(r.detail)}</div>` : `<textarea rows="1" oninput="getActiveOpsPairInternal().st.days[${dIdx}].rows[${rIdx}].detail=this.value; syncOpsPrintSibling(this);" onchange="opsScheduleAutoSave();" class="ops-editable-field ops-auto-expand ops-screen-only-edit flex-1">${escapeHtml(r.detail)}</textarea><div class="ops-print-only-text flex-1">${escapeHtml(r.detail)}</div><div class="ops-no-print flex flex-col gap-0.5 shrink-0"><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},-1)" ${rIdx===0?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▲</button><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},1)" ${rIdx===d.rows.length-1?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▼</button><button type="button" onclick="opsDelDayRow(${dIdx},${rIdx})" class="text-rose-500 font-black px-1">×</button></div>`}</div></td>
+                            <td><div class="flex items-start gap-1">${ro ? `<div class="whitespace-pre-wrap flex-1">${escapeHtml(r.detail)}</div>` : `<textarea rows="1" data-old="${escapeHtml(r.detail)}" oninput="getActiveOpsPairInternal().st.days[${dIdx}].rows[${rIdx}].detail=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('${escapeHtml(d.title)}・${escapeHtml(r.item)}說明', this.value, this.dataset.old);" class="ops-editable-field ops-auto-expand ops-screen-only-edit flex-1">${escapeHtml(r.detail)}</textarea><div class="ops-print-only-text flex-1">${escapeHtml(r.detail)}</div><div class="ops-no-print flex flex-col gap-0.5 shrink-0"><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},-1)" ${rIdx===0?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▲</button><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},1)" ${rIdx===d.rows.length-1?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▼</button><button type="button" onclick="opsDelDayRow(${dIdx},${rIdx})" class="text-rose-500 font-black px-1">×</button></div>`}</div></td>
                         </tr>`).join("")}
                     </tbody>
                 </table>
@@ -10604,17 +10649,17 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     </div>
                     <div class="ops-accounting-note-block mt-2 border border-slate-300 rounded-md overflow-hidden bg-white">
                         <div class="bg-amber-50 px-3 py-1 text-[11px] font-black text-amber-950 border-b border-amber-200">會計備註（該團請款備註）</div>
-                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} oninput="getActiveOpsPairInternal().st.accountingNote=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新會計備註');" placeholder="輸入該團請款備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.accountingNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.accountingNote||"")}</div></div>
+                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} data-old="${escapeHtml(st.accountingNote||"")}" oninput="getActiveOpsPairInternal().st.accountingNote=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('會計備註', this.value, this.dataset.old);" placeholder="輸入該團請款備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.accountingNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.accountingNote||"")}</div></div>
                     </div>
                     <div class="mt-2 border border-slate-300 rounded-md overflow-hidden bg-white">
                         <div class="bg-slate-100 px-3 py-1 text-[11px] font-black text-slate-800 border-b border-slate-200">備註（該團特殊備註）</div>
-                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} oninput="getActiveOpsPairInternal().st.specialNote=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新團體特殊備註');" placeholder="輸入該團特殊備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.specialNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.specialNote||"")}</div></div>
+                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} data-old="${escapeHtml(st.specialNote||"")}" oninput="getActiveOpsPairInternal().st.specialNote=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('特殊備註', this.value, this.dataset.old);" placeholder="輸入該團特殊備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.specialNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.specialNote||"")}</div></div>
                     </div>
                 </div>
 
                 <div class="border border-slate-300 rounded-md overflow-hidden">
                     <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5">公版公告與出團須知（可直接於下方格子修改）</div>
-                    <div class="p-2.5 bg-slate-50">${ro?`<div class="text-[11.5px] leading-relaxed whitespace-pre-wrap">${escapeHtml(st.announcement||"")}</div>`:`<textarea rows="1" oninput="getActiveOpsPairInternal().st.announcement=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新公版公告');" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-2 text-[11.5px] leading-relaxed w-full">${escapeHtml(st.announcement||"")}</textarea><div class="ops-print-only-text text-[11.5px] leading-relaxed">${escapeHtml(st.announcement||"")}</div>`}</div>
+                    <div class="p-2.5 bg-slate-50">${ro?`<div class="text-[11.5px] leading-relaxed whitespace-pre-wrap">${escapeHtml(st.announcement||"")}</div>`:`<textarea rows="1" data-old="${escapeHtml(st.announcement||"")}" oninput="getActiveOpsPairInternal().st.announcement=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('公版公告', this.value, this.dataset.old);" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-2 text-[11.5px] leading-relaxed w-full">${escapeHtml(st.announcement||"")}</textarea><div class="ops-print-only-text text-[11.5px] leading-relaxed">${escapeHtml(st.announcement||"")}</div>`}</div>
                 </div>
 
                 <div class="mt-3 flex justify-end ops-avoid-break">
