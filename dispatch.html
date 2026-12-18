@@ -560,6 +560,10 @@
                                     class="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50 text-slate-800 hover:text-emerald-950 font-bold flex items-center gap-2 border-t border-slate-100 transition">
                                 <span>📝 操作書項目公版</span>
                             </button>
+                            <button type="button" onclick="closeTemplateSettingsDropdown(); openOpsLvDetailTemplateModal();"
+                                    class="w-full px-3.5 py-2.5 text-left hover:bg-amber-50 text-slate-800 hover:text-amber-950 font-bold flex items-center gap-2 border-t border-slate-100 transition">
+                                <span>🚌 領隊與車行詳細內容公版</span>
+                            </button>
                             <button type="button" onclick="closeTemplateSettingsDropdown(); openOpsAnnouncementTemplateModal();"
                                     class="w-full px-3.5 py-2.5 text-left hover:bg-sky-50 text-slate-800 hover:text-sky-950 font-bold flex items-center gap-2 border-t border-slate-100 transition">
                                 <span>📢 操作書公版公告</span>
@@ -9842,7 +9846,18 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             { item: "寄鋪", detail: OPS_LAYOVER_TPL }
         ];
         const OPS_LEADER_FIXED = "影片製作(一日$300/團；多日$500/團)\n補助接隊+送隊台鐵費用(若自行開車前往可補油金上限500元)\n交團+回團的交通費無法補助，建議領隊改成線上交團。\n線上交團郵資，寄出由何時支付，寄回由領隊支付(不可請款)\n加各店社團，照片、影片上傳NAS雲端，回團時檢查完成領小費。";
-        const OPS_VEHICLE_FIXED_BASE = (spec) => `司機小費:$2500/天(小費未包含預估團支)\n車輛規格:${spec || "出廠5內，四排椅"} (若是5內請領隊確認車籍是否為5內)\n停車費、過路費、水費$100、實報實銷\n請務必出發前聯繫司機，如果聯繫不到司機請通知OP，我們會通知車行\n不要聯絡不上，只傳簡訊，避免派單司機沒有接收到，當天沒到現場。\n若是寵物團每團須加給清潔費$500元/團`;
+        const OPS_VEHICLE_FIXED_DEFAULT = "司機小費:$2500/天(小費未包含預估團支)\n車輛規格:{車輛規格} (若是5內請領隊確認車籍是否為5內)\n停車費、過路費、水費$100、實報實銷\n請務必出發前聯繫司機，如果聯繫不到司機請通知OP，我們會通知車行\n不要聯絡不上，只傳簡訊，避免派單司機沒有接收到，當天沒到現場。\n若是寵物團每團須加給清潔費$500元/團";
+        function getOpsLeaderDetailTpl() {
+            return (typeof dispatchState.opsLeaderDetailTemplate === "string" && dispatchState.opsLeaderDetailTemplate.trim())
+                ? dispatchState.opsLeaderDetailTemplate
+                : OPS_LEADER_FIXED;
+        }
+        function getOpsVehicleDetailTpl() {
+            return (typeof dispatchState.opsVehicleDetailTemplate === "string" && dispatchState.opsVehicleDetailTemplate.trim())
+                ? dispatchState.opsVehicleDetailTemplate
+                : OPS_VEHICLE_FIXED_DEFAULT;
+        }
+        const OPS_VEHICLE_FIXED_BASE = (spec) => getOpsVehicleDetailTpl().replace(/\{車輛規格\}/g, spec || "出廠5內，四排椅");
         const OPS_DEFAULT_ANN = {
             DOMESTIC: "【活動照片上傳 NAS 說明】手機下載 DS File，IP：60.251.127.252／帳號：F001／密碼：11111，資料夾命名：出發日期＋團名＋天數＋領隊全名。\n【勞報與憑證規範】停車費打統編 54995659；過路費／水費($100/箱)／誤餐費(早$100、午晚$150) 現場結清並填無單據收據。用車上限 11 小時，超時請回報線控。\n【客訴應變與日報】入住前主動核對房號避免親友拆散；上車點變更請私下確認並回報；停班停課一律由線控卡卡公告。每日填寫領隊日報檢查表並隨單據繳回 OP。",
             ISLAND: "【活動照片上傳 NAS 說明】手機下載 DS File，IP：60.251.127.252／帳號：F001／密碼：11111，資料夾命名：出發日期＋團名＋天數＋領隊全名。\n【離島注意事項】出團前 3 日確認 LOCAL 導遊名單與接機時間，回團時所有單據依天數排序交回 OP。停班停課與航班異動請第一時間聯繫線控卡卡。"
@@ -9909,7 +9924,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     item: isIntern ? "實習領隊" : `${i + 1}車領隊`,
                     vendor: vendorTxt,
                     estCost: "0",
-                    detail: `級距：${lv}級（$${rate.toLocaleString()}/天）(小費未包含預估團支)\n${OPS_LEADER_FIXED}`
+                    detail: `級距：${lv}級（$${rate.toLocaleString()}/天）(小費未包含預估團支)\n${getOpsLeaderDetailTpl()}`
                 };
                 if (isIntern) internRows.push(rowObj);
                 else rows.push(rowObj);
@@ -10687,8 +10702,11 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                 </div>
 
                 <div class="border border-slate-300 rounded-md overflow-hidden">
-                    <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5">公版公告與出團須知（可直接於下方格子修改）</div>
-                    <div class="p-2.5 bg-slate-50">${ro?`<div class="text-[11.5px] leading-relaxed whitespace-pre-wrap">${escapeHtml(st.announcement||"")}</div>`:`<textarea rows="1" data-old="${escapeHtml(st.announcement||"")}" oninput="getActiveOpsPairInternal().st.announcement=this.value; syncOpsPrintSibling(this); opsRecordFieldChange('公版公告', this.value, this.dataset.old);" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-2 text-[11.5px] leading-relaxed w-full">${escapeHtml(st.announcement||"")}</textarea><div class="ops-print-only-text text-[11.5px] leading-relaxed">${escapeHtml(st.announcement||"")}</div>`}</div>
+                    <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5 flex items-center justify-between gap-2">
+                        <span>公版公告與出團須知（即時同步公版・全團統一）</span>
+                        ${!ro ? `<button type="button" onclick="openOpsAnnouncementTemplateModal()" class="ops-no-print px-2 py-0.5 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 text-[10px] font-black">✏️ 修改公版公告</button>` : ""}
+                    </div>
+                    <div class="p-3 bg-slate-50 text-[11.5px] leading-relaxed whitespace-pre-wrap text-slate-800">${escapeHtml(getOpsAnnMaster(st.mode))}</div>
                 </div>
 
                 <div class="mt-3 flex justify-end ops-avoid-break">
@@ -10759,6 +10777,29 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             showToast("✅ 已儲存「操作書項目公版」並同步雲端！");
         };
 
+        window.openOpsLvDetailTemplateModal = function() {
+            if (isOpUser()) { showToast("🔒 OP 為唯讀檢視權限，無法編輯公版！"); return; }
+            const lTa = document.getElementById("opsLvLeaderTplTextarea");
+            const vTa = document.getElementById("opsLvVehicleTplTextarea");
+            if (lTa) lTa.value = getOpsLeaderDetailTpl();
+            if (vTa) vTa.value = getOpsVehicleDetailTpl();
+            document.getElementById("opsLvDetailTemplateModal")?.classList.remove("hidden");
+        };
+        window.closeOpsLvDetailTemplateModal = function() {
+            document.getElementById("opsLvDetailTemplateModal")?.classList.add("hidden");
+        };
+        window.resetOpsLvDetailTemplateDefault = function() {
+            document.getElementById("opsLvLeaderTplTextarea").value = OPS_LEADER_FIXED;
+            document.getElementById("opsLvVehicleTplTextarea").value = OPS_VEHICLE_FIXED_DEFAULT;
+        };
+        window.saveOpsLvDetailTemplate = function() {
+            dispatchState.opsLeaderDetailTemplate = (document.getElementById("opsLvLeaderTplTextarea")?.value || "").trim() || OPS_LEADER_FIXED;
+            dispatchState.opsVehicleDetailTemplate = (document.getElementById("opsLvVehicleTplTextarea")?.value || "").trim() || OPS_VEHICLE_FIXED_DEFAULT;
+            persistDispatchState();
+            closeOpsLvDetailTemplateModal();
+            showToast("✅ 已儲存「領隊與車行詳細內容公版」並同步雲端！");
+        };
+
         window.openOpsAnnouncementTemplateModal = function() {
             opsCurrentAnnTplMode = "DOMESTIC";
             dispatchState._draftOpsAnnTpls = {
@@ -10788,7 +10829,10 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             dispatchState.opsAnnouncementTemplates = dispatchState._draftOpsAnnTpls;
             persistDispatchState();
             closeOpsAnnouncementTemplateModal();
-            showToast("✅ 已儲存「操作書公版公告」並同步雲端！");
+            if (activeOpsGroupCode && !document.getElementById("opsSheetModal")?.classList.contains("hidden")) {
+                renderOpsSheetView();
+            }
+            showToast("✅ 已儲存「操作書公版公告」並即時套用至所有團體！");
         };
 
         // 偵測網址參數 ?view=ops&code=團號 -> 直接開啟領隊獨立檢視模式
@@ -11467,6 +11511,37 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
                 <button type="button" onclick="closeApplyMotherOpsTemplateModal()" class="px-4 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">取消</button>
                 <button type="button" onclick="confirmApplyMotherOpsTemplate()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black">確認套用並儲存</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 公版 4：領隊與車行詳細內容說明公版 Modal -->
+    <div id="opsLvDetailTemplateModal" class="ops-no-print hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-black">領隊與車行詳細內容說明公版</h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5">儲存後同步雲端；同步或新增領隊與車輛資訊時會自動套用</p>
+                </div>
+                <button type="button" onclick="closeOpsLvDetailTemplateModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[72vh] overflow-y-auto">
+                <div class="space-y-1.5">
+                    <label class="block font-black text-purple-950">🚩 領隊詳細內容說明公版（級距與日薪會自動加在最上方）</label>
+                    <textarea id="opsLvLeaderTplTextarea" rows="6" class="w-full border border-purple-300 rounded-xl p-3 font-mono text-[11.5px] leading-relaxed bg-purple-50/30"></textarea>
+                </div>
+                <div class="space-y-1.5">
+                    <label class="block font-black text-amber-950">🚌 車行詳細內容說明公版（可用 <code class="px-1 bg-amber-100 rounded">{車輛規格}</code> 自動帶入規格）</label>
+                    <textarea id="opsLvVehicleTplTextarea" rows="7" class="w-full border border-amber-300 rounded-xl p-3 font-mono text-[11.5px] leading-relaxed bg-amber-50/30"></textarea>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <button type="button" onclick="resetOpsLvDetailTemplateDefault()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold">恢復預設</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeOpsLvDetailTemplateModal()" class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">取消</button>
+                    <button type="button" onclick="saveOpsLvDetailTemplate()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black">儲存並同步雲端</button>
+                </div>
             </div>
         </div>
     </div>
