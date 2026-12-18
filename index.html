@@ -6834,32 +6834,43 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
 
 
         // ==========================================
-        // 📘 母團操作書公版管理（同步雲端 main_board_v1.opsMotherTemplates）
+        // 📘 母團操作書公版管理（僅呈現每日行程・同步雲端 main_board_v1.opsMotherTemplates）
         // ==========================================
         let draftMotherOpsTpl = null;
+
+        const MOTHER_OPS_MEAL_TPL = "餐標：$0000/桌，退0成，素套$0，飲料$0，司領$0\n預訂：葷食0位，素食0位，飲料每桌0瓶，司領0位\n地址：\n憑證：匯款訂金$(/)，開收據/稅外加/含稅發票";
+        const MOTHER_OPS_ATTR_TPL = "費用：全票$000/人，半票$0/人，領隊$0/人(有證免費)\n預訂：全票0人，半票0人，領隊0人。\n地址：\n憑證：匯款訂金$(/)，開收據/稅外加/含稅發票";
+        const MOTHER_OPS_LODG_TPL = "預訂：\n地址：\n其他：發票彌封請協助帶回";
+        const MOTHER_OPS_LAYOVER_TPL = "預訂：\n地址：";
+        const MOTHER_OPS_GATHER_TPL = "00:00 XXXXX集合出發";
+        const MOTHER_OPS_ITEM_LIST = ["集合", "餐食", "早餐", "午餐", "晚餐", "景點", "門票", "住宿", "寄鋪"];
+        const MOTHER_OPS_ITEM_TPL_MAP = {
+            "集合": MOTHER_OPS_GATHER_TPL,
+            "餐食": MOTHER_OPS_MEAL_TPL,
+            "早餐": MOTHER_OPS_MEAL_TPL,
+            "午餐": MOTHER_OPS_MEAL_TPL,
+            "晚餐": MOTHER_OPS_MEAL_TPL,
+            "景點": MOTHER_OPS_ATTR_TPL,
+            "門票": MOTHER_OPS_ATTR_TPL,
+            "住宿": MOTHER_OPS_LODG_TPL,
+            "寄鋪": MOTHER_OPS_LAYOVER_TPL
+        };
 
         function getDefaultMotherOpsTpl(prod) {
             return {
                 mode: /金門|馬祖|澎湖|小琉球|綠島|蘭嶼/.test(String(prod?.tourName || "")) ? "ISLAND" : "DOMESTIC",
-                leaderTip: "0",
-                driverTip: "0",
-                leaderVehicleRows: [
-                    { item: "1車領隊", vendor: "（待派領隊）", estCost: "0", detail: "" },
-                    { item: "1車資訊", vendor: "（待派車）\n司機姓名/電話/車號：", estCost: "0", detail: "" }
-                ],
                 days: [
                     {
                         title: "第一天",
                         itinerary: "",
                         mealsHotel: "",
                         rows: [
-                            { item: "集合", vendor: "", estCost: "0", detail: "00:00 XXXXX集合出發" },
-                            { item: "餐食", vendor: "", estCost: "0", detail: "" },
-                            { item: "景點", vendor: "", estCost: "0", detail: "" }
+                            { item: "集合", vendor: "", estCost: "0", detail: MOTHER_OPS_GATHER_TPL },
+                            { item: "餐食", vendor: "", estCost: "0", detail: MOTHER_OPS_MEAL_TPL },
+                            { item: "景點", vendor: "", estCost: "0", detail: MOTHER_OPS_ATTR_TPL }
                         ]
                     }
-                ],
-                announcement: ""
+                ]
             };
         }
 
@@ -6871,14 +6882,11 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             }
             const prod = (appState.products || []).find(p => String(p.motherCode || "").trim().toUpperCase() === cleanCode);
             const map = (appState.opsMotherTemplates && typeof appState.opsMotherTemplates === "object") ? appState.opsMotherTemplates : {};
-            draftMotherOpsTpl = JSON.parse(JSON.stringify(map[cleanCode] || getDefaultMotherOpsTpl(prod)));
+            const existing = map[cleanCode];
+            draftMotherOpsTpl = JSON.parse(JSON.stringify(existing && Array.isArray(existing.days) && existing.days.length > 0 ? existing : getDefaultMotherOpsTpl(prod)));
 
             document.getElementById("motherOpsTplCode").value = cleanCode;
-            document.getElementById("motherOpsTplSubtitle").textContent = `母團團號：${cleanCode} ${prod ? "｜ " + prod.tourName : ""}（S 開頭系列團成團自動引用）`;
-            document.getElementById("motherOpsTplMode").value = draftMotherOpsTpl.mode || "DOMESTIC";
-            document.getElementById("motherOpsTplLeaderTip").value = draftMotherOpsTpl.leaderTip || "0";
-            document.getElementById("motherOpsTplDriverTip").value = draftMotherOpsTpl.driverTip || "0";
-            document.getElementById("motherOpsTplAnnouncement").value = draftMotherOpsTpl.announcement || "";
+            document.getElementById("motherOpsTplSubtitle").textContent = `母團團號：${cleanCode} ${prod ? "｜ " + prod.tourName : ""}（S 開頭系列團引用・僅維護每日行程）`;
 
             renderMotherOpsEditor();
             document.getElementById("motherOpsTemplateModal")?.classList.remove("hidden");
@@ -6888,140 +6896,194 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
         };
 
-        function renderMotherOpsEditor() {
-            if (!draftMotherOpsTpl) return;
-            const lvBox = document.getElementById("motherOpsLvRowsBox");
-            if (lvBox) {
-                lvBox.innerHTML = (draftMotherOpsTpl.leaderVehicleRows || []).map((r, i) => `
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
-                        <input type="text" value="${escapeHtml(r.item || "")}" onchange="draftMotherOpsTpl.leaderVehicleRows[${i}].item=this.value" placeholder="項目" class="sm:col-span-2 border rounded-lg px-2 py-1.5 bg-white font-bold">
-                        <input type="text" value="${escapeHtml(r.vendor || "")}" onchange="draftMotherOpsTpl.leaderVehicleRows[${i}].vendor=this.value" placeholder="廠商/車行" class="sm:col-span-3 border rounded-lg px-2 py-1.5 bg-white">
-                        <input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="draftMotherOpsTpl.leaderVehicleRows[${i}].estCost=this.value" placeholder="預估團支" class="sm:col-span-2 border rounded-lg px-2 py-1.5 bg-white font-mono">
-                        <input type="text" value="${escapeHtml(r.detail || "")}" onchange="draftMotherOpsTpl.leaderVehicleRows[${i}].detail=this.value" placeholder="詳細內容" class="sm:col-span-4 border rounded-lg px-2 py-1.5 bg-white">
-                        <button type="button" onclick="draftMotherOpsTpl.leaderVehicleRows.splice(${i},1); renderMotherOpsEditor();" class="sm:col-span-1 text-rose-600 font-black">×</button>
-                    </div>
-                `).join("");
-            }
-
-            const daysBox = document.getElementById("motherOpsDaysBox");
-            if (daysBox) {
-                daysBox.innerHTML = (draftMotherOpsTpl.days || []).map((d, dIdx) => `
-                    <div class="border border-slate-200 rounded-xl p-3 space-y-2 bg-white">
-                        <div class="flex items-center justify-between gap-2">
-                            <input type="text" value="${escapeHtml(d.title || "")}" onchange="draftMotherOpsTpl.days[${dIdx}].title=this.value" class="border rounded-lg px-2.5 py-1 font-black w-44">
-                            <div class="flex gap-1.5">
-                                <button type="button" onclick="draftMotherOpsTpl.days[${dIdx}].rows.push({item:'餐食',vendor:'',estCost:'0',detail:''}); renderMotherOpsEditor();" class="px-2 py-1 rounded bg-slate-100 font-bold">+ 明細</button>
-                                <button type="button" onclick="draftMotherOpsTpl.days.splice(${dIdx},1); renderMotherOpsEditor();" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold">刪天</button>
-                            </div>
-                        </div>
-                        <div class="space-y-1.5">
-                            ${(d.rows || []).map((r, rIdx) => `
-                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
-                                    <input type="text" value="${escapeHtml(r.item || "")}" onchange="draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].item=this.value" placeholder="項目" class="sm:col-span-2 border rounded px-2 py-1 font-bold">
-                                    <input type="text" value="${escapeHtml(r.vendor || "")}" onchange="draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].vendor=this.value" placeholder="供應商" class="sm:col-span-3 border rounded px-2 py-1">
-                                    <input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].estCost=this.value" placeholder="團支" class="sm:col-span-1 border rounded px-2 py-1 font-mono">
-                                    <textarea rows="1" onchange="draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].detail=this.value" placeholder="詳細內容" class="sm:col-span-5 border rounded px-2 py-1 font-mono text-[11px]">${escapeHtml(r.detail || "")}</textarea>
-                                    <button type="button" onclick="draftMotherOpsTpl.days[${dIdx}].rows.splice(${rIdx},1); renderMotherOpsEditor();" class="sm:col-span-1 text-rose-600 font-black">×</button>
-                                </div>
-                            `).join("")}
-                        </div>
-                    </div>
-                `).join("");
-            }
+        function autoResizeMotherOpsTextareas() {
+            document.querySelectorAll("#motherOpsDaysBox textarea").forEach(ta => {
+                ta.style.overflow = "hidden";
+                ta.style.height = "0px";
+                const lc = (ta.value || "").split("\n").length;
+                ta.style.height = Math.max(28, ta.scrollHeight, lc * 18) + "px";
+            });
         }
 
-        window.addMotherOpsLvRow = function() {
+        function renderMotherOpsEditor() {
             if (!draftMotherOpsTpl) return;
-            draftMotherOpsTpl.leaderVehicleRows.push({ item: "", vendor: "", estCost: "0", detail: "" });
-            renderMotherOpsEditor();
-        };
+            const daysBox = document.getElementById("motherOpsDaysBox");
+            if (!daysBox) return;
+
+            daysBox.innerHTML = (draftMotherOpsTpl.days || []).map((d, dIdx) => `
+                <div class="rounded-lg overflow-hidden border border-slate-300 bg-white shadow-xs">
+                    <div class="bg-emerald-900 text-white text-xs font-black px-3 py-2 flex items-center justify-between gap-2">
+                        <input type="text" value="${escapeHtml(d.title || "")}" oninput="draftMotherOpsTpl.days[${dIdx}].title=this.value"
+                               class="bg-transparent border border-transparent hover:border-white/40 focus:border-white rounded px-1.5 py-0.5 font-black text-white w-56 focus:outline-none">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="addMotherOpsDayRow(${dIdx})" class="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">+ 新增明細列</button>
+                            <button type="button" onclick="delMotherOpsDay(${dIdx})" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition">刪除此天</button>
+                        </div>
+                    </div>
+                    <div class="p-3 bg-slate-50 border-b border-slate-300 space-y-2.5">
+                        <div>
+                            <div class="text-[11px] font-black text-slate-600 mb-1">行程路線資訊</div>
+                            <textarea rows="1" oninput="draftMotherOpsTpl.days[${dIdx}].itinerary=this.value; this.style.height='0px'; this.style.height=Math.max(32, this.scrollHeight)+'px';"
+                                      class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-600 resize-none">${escapeHtml(d.itinerary || "")}</textarea>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-black text-slate-600 mb-1">早午晚餐與住宿飯店</div>
+                            <textarea rows="1" oninput="draftMotherOpsTpl.days[${dIdx}].mealsHotel=this.value; this.style.height='0px'; this.style.height=Math.max(32, this.scrollHeight)+'px';"
+                                      class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:border-emerald-600 resize-none">${escapeHtml(d.mealsHotel || "")}</textarea>
+                        </div>
+                    </div>
+                    <table class="w-full border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-800 font-black">
+                                <th class="border border-slate-300 px-2.5 py-2 text-left w-[12%]">項目</th>
+                                <th class="border border-slate-300 px-2.5 py-2 text-left w-[20%]">廠商資訊</th>
+                                <th class="border border-slate-300 px-2.5 py-2 text-left w-[12%]">預估團支</th>
+                                <th class="border border-slate-300 px-2.5 py-2 text-left w-[56%]">詳細內容說明</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${(d.rows || []).map((r, rIdx) => {
+                                const opts = MOTHER_OPS_ITEM_LIST.includes(r.item) ? MOTHER_OPS_ITEM_LIST : [...MOTHER_OPS_ITEM_LIST, r.item].filter(Boolean);
+                                return `
+                                <tr class="align-top">
+                                    <td class="border border-slate-300 p-2">
+                                        <select onchange="changeMotherOpsDayItem(${dIdx}, ${rIdx}, this.value)"
+                                                class="w-full border border-slate-300 rounded-md px-1.5 py-1 font-bold bg-white focus:outline-none focus:border-emerald-600">
+                                            ${opts.map(o => `<option value="${escapeHtml(o)}" ${r.item === o ? "selected" : ""}>${escapeHtml(o)}</option>`).join("")}
+                                            <option value="__CUSTOM__">自訂...</option>
+                                        </select>
+                                    </td>
+                                    <td class="border border-slate-300 p-2">
+                                        <textarea rows="1" oninput="draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].vendor=this.value; this.style.height='0px'; this.style.height=Math.max(28, this.scrollHeight)+'px';"
+                                                  class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-sky-50/40 rounded px-1.5 py-1 font-bold focus:outline-none resize-none">${escapeHtml(r.vendor || "")}</textarea>
+                                    </td>
+                                    <td class="border border-slate-300 p-2">
+                                        <input type="text" value="${escapeHtml(r.estCost || "0")}" oninput="draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].estCost=this.value"
+                                               class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-sky-50/40 rounded px-1.5 py-1 font-mono text-right focus:outline-none">
+                                    </td>
+                                    <td class="border border-slate-300 p-2">
+                                        <div class="flex items-start gap-1.5">
+                                            <textarea rows="1" oninput="draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].detail=this.value; this.style.height='0px'; this.style.height=Math.max(28, this.scrollHeight)+'px';"
+                                                      class="flex-1 bg-transparent border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-sky-50/40 rounded px-1.5 py-1 leading-relaxed focus:outline-none resize-none">${escapeHtml(r.detail || "")}</textarea>
+                                            <div class="flex flex-col items-center gap-0.5 shrink-0">
+                                                <button type="button" onclick="moveMotherOpsDayRow(${dIdx}, ${rIdx}, -1)" ${rIdx === 0 ? "disabled" : ""} class="w-5 h-5 flex items-center justify-center rounded border border-slate-300 bg-white hover:bg-slate-100 text-[9px] disabled:opacity-30">▲</button>
+                                                <button type="button" onclick="moveMotherOpsDayRow(${dIdx}, ${rIdx}, 1)" ${rIdx === (d.rows || []).length - 1 ? "disabled" : ""} class="w-5 h-5 flex items-center justify-center rounded border border-slate-300 bg-white hover:bg-slate-100 text-[9px] disabled:opacity-30">▼</button>
+                                                <button type="button" onclick="delMotherOpsDayRow(${dIdx}, ${rIdx})" class="w-5 h-5 flex items-center justify-center text-rose-500 hover:text-rose-700 font-black text-sm">×</button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>`;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            `).join("");
+
+            setTimeout(autoResizeMotherOpsTextareas, 10);
+        }
 
         window.addMotherOpsDay = function() {
             if (!draftMotherOpsTpl) return;
             const n = (draftMotherOpsTpl.days || []).length + 1;
-            draftMotherOpsTpl.days.push({ title: `第${n}天`, itinerary: "", mealsHotel: "", rows: [] });
+            draftMotherOpsTpl.days.push({
+                title: `第${n}天`,
+                itinerary: "",
+                mealsHotel: "",
+                rows: [
+                    { item: "餐食", vendor: "", estCost: "0", detail: MOTHER_OPS_MEAL_TPL },
+                    { item: "景點", vendor: "", estCost: "0", detail: MOTHER_OPS_ATTR_TPL }
+                ]
+            });
+            renderMotherOpsEditor();
+        };
+
+        window.delMotherOpsDay = function(dIdx) {
+            if (!draftMotherOpsTpl || !confirm("確定刪除此天行程？")) return;
+            draftMotherOpsTpl.days.splice(dIdx, 1);
+            renderMotherOpsEditor();
+        };
+
+        window.addMotherOpsDayRow = function(dIdx) {
+            if (!draftMotherOpsTpl) return;
+            draftMotherOpsTpl.days[dIdx].rows.push({ item: "餐食", vendor: "", estCost: "0", detail: MOTHER_OPS_MEAL_TPL });
+            renderMotherOpsEditor();
+        };
+
+        window.delMotherOpsDayRow = function(dIdx, rIdx) {
+            if (!draftMotherOpsTpl) return;
+            draftMotherOpsTpl.days[dIdx].rows.splice(rIdx, 1);
+            renderMotherOpsEditor();
+        };
+
+        window.moveMotherOpsDayRow = function(dIdx, rIdx, delta) {
+            if (!draftMotherOpsTpl) return;
+            const rows = draftMotherOpsTpl.days[dIdx].rows;
+            const t = rIdx + delta;
+            if (t < 0 || t >= rows.length) return;
+            const [p] = rows.splice(rIdx, 1);
+            rows.splice(t, 0, p);
+            renderMotherOpsEditor();
+        };
+
+        window.changeMotherOpsDayItem = function(dIdx, rIdx, val) {
+            if (!draftMotherOpsTpl) return;
+            let nextVal = val;
+            if (val === "__CUSTOM__") {
+                const p = prompt("輸入自訂項目名稱：", draftMotherOpsTpl.days[dIdx].rows[rIdx].item || "");
+                if (!p || !p.trim()) { renderMotherOpsEditor(); return; }
+                nextVal = p.trim();
+            }
+            const row = draftMotherOpsTpl.days[dIdx].rows[rIdx];
+            row.item = nextVal;
+            const tpl = MOTHER_OPS_ITEM_TPL_MAP[nextVal];
+            const cur = String(row.detail || "").trim();
+            const isKnown = !cur || Object.values(MOTHER_OPS_ITEM_TPL_MAP).some(t => t.trim() === cur);
+            if (isKnown && tpl) row.detail = tpl;
             renderMotherOpsEditor();
         };
 
         window.saveMotherOpsTemplate = async function() {
             const code = (document.getElementById("motherOpsTplCode")?.value || "").trim().toUpperCase();
             if (!code || !draftMotherOpsTpl) return;
-            draftMotherOpsTpl.mode = document.getElementById("motherOpsTplMode")?.value || "DOMESTIC";
-            draftMotherOpsTpl.leaderTip = document.getElementById("motherOpsTplLeaderTip")?.value || "0";
-            draftMotherOpsTpl.driverTip = document.getElementById("motherOpsTplDriverTip")?.value || "0";
-            draftMotherOpsTpl.announcement = document.getElementById("motherOpsTplAnnouncement")?.value || "";
-
             if (!appState.opsMotherTemplates || typeof appState.opsMotherTemplates !== "object") {
                 appState.opsMotherTemplates = {};
             }
             appState.opsMotherTemplates[code] = JSON.parse(JSON.stringify(draftMotherOpsTpl));
             await persistState();
             closeMotherOpsTemplateModal();
-            showToast(`✅ 已儲存母團【${code}】操作書公版並同步雲端！`);
+            showToast(`✅ 已儲存母團【${code}】每日行程公版並同步雲端！`);
         };
 
         bootstrap();
     </script>
 
     <!-- ==========================================
-         📘 母團操作書公版編輯器 Modal（S 開頭系列團引用・同步雲端）
+         📘 母團操作書公版編輯器 Modal（僅呈現每日行程・同步雲端）
     =========================================== -->
     <div id="motherOpsTemplateModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs">
+        <div class="bg-slate-100 rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 overflow-hidden text-xs">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
                 <div>
                     <h3 class="text-base font-black flex items-center gap-2">
                         <i class="fa-solid fa-book-bookmark text-emerald-400"></i>
-                        <span>母團操作書公版（S 開頭系列團引用）</span>
+                        <span>母團每日行程公版（S 開頭系列團引用）</span>
                     </h3>
-                    <p id="motherOpsTplSubtitle" class="text-[11px] text-slate-300 mt-0.5">儲存後同步雲端，未來新開同母團 S 團會自動引用；已開出單團不受覆蓋</p>
+                    <p id="motherOpsTplSubtitle" class="text-[11px] text-slate-300 mt-0.5">儲存後同步雲端，未來新開或手動套用母團公版時會深拷貝至單團；已開出單團不受覆蓋</p>
                 </div>
                 <button type="button" onclick="closeMotherOpsTemplateModal()" class="text-slate-300 hover:text-white">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <div class="p-6 overflow-y-auto space-y-4 flex-1">
+            <div class="p-5 overflow-y-auto space-y-4 flex-1">
                 <input type="hidden" id="motherOpsTplCode">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">版型</label>
-                        <select id="motherOpsTplMode" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold">
-                            <option value="DOMESTIC">🚌 國內版</option>
-                            <option value="ISLAND">✈️ 離島版</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">領隊小費</label>
-                        <input type="text" id="motherOpsTplLeaderTip" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">司機小費</label>
-                        <input type="text" id="motherOpsTplDriverTip" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono">
-                    </div>
-                </div>
-
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-black text-slate-900">領隊與車輛公版明細</span>
-                        <button type="button" onclick="addMotherOpsLvRow()" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-bold">+ 新增一列</button>
-                    </div>
-                    <div id="motherOpsLvRowsBox" class="space-y-2"></div>
-                </div>
-
-                <div class="space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-black text-slate-900">每日行程與供應商公版</span>
-                        <button type="button" onclick="addMotherOpsDay()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">+ 新增一天</button>
-                    </div>
-                    <div id="motherOpsDaysBox" class="space-y-3"></div>
-                </div>
-
-                <div class="space-y-1">
-                    <label class="block font-black text-slate-800">公版公告與出團須知</label>
-                    <textarea id="motherOpsTplAnnouncement" rows="4" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 font-mono text-[11px]"></textarea>
+                <div id="motherOpsDaysBox" class="space-y-4"></div>
+                <div class="flex justify-center pt-1">
+                    <button type="button" onclick="addMotherOpsDay()" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black shadow-xs transition">
+                        ＋ 新增一天行程
+                    </button>
                 </div>
             </div>
-            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0">
+            <div class="px-6 py-3.5 bg-white border-t border-slate-200 flex justify-end gap-2 shrink-0">
                 <button type="button" onclick="closeMotherOpsTemplateModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-bold">取消</button>
                 <button type="button" onclick="saveMotherOpsTemplate()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xs">儲存母團公版並同步雲端</button>
             </div>

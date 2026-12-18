@@ -10076,9 +10076,91 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             document.body.classList.toggle("ops-standalone-active", activeOpsIsLeaderView);
             document.getElementById("opsModeSwitchGroup")?.classList.toggle("hidden", activeOpsIsLeaderView);
             document.getElementById("opsCopyLeaderLinkBtn")?.classList.toggle("hidden", activeOpsIsLeaderView);
+            document.getElementById("opsApplyMotherTplBtn")?.classList.toggle("hidden", activeOpsIsLeaderView);
             document.getElementById("opsCloseModalBtn")?.classList.toggle("hidden", activeOpsIsLeaderView);
             document.getElementById("opsSheetModal")?.classList.remove("hidden");
             renderOpsSheetView();
+        };
+
+
+        window.openApplyMotherOpsTemplateModal = function() {
+            const pair = getActiveOpsPair();
+            if (!pair || activeOpsIsLeaderView) return;
+            const tplKeys = Object.keys(opsCloudMotherTemplates || {}).sort();
+            const sel = document.getElementById("opsApplyMotherSelect");
+            const sub = document.getElementById("opsApplyMotherSubtitle");
+            if (sub) sub.textContent = `目標單團：${pair.group.groupCode} ${pair.group.tourName || ""}（深拷貝至本團，不影響母團公版）`;
+
+            if (sel) {
+                if (tplKeys.length === 0) {
+                    sel.innerHTML = `<option value="">（目前雲端尚未建立任何母團公版，請先至中台設定）</option>`;
+                } else {
+                    const codeUpper = String(pair.group.groupCode || "").trim().toUpperCase();
+                    const tourTypeUpper = String(pair.group.tourType || "").trim().toUpperCase();
+                    const ganttProd = (Array.isArray(ganttAllProducts) ? ganttAllProducts : []).find(
+                        gp => codeUpper.startsWith(String(gp?.motherCode || "").trim().toUpperCase())
+                    );
+                    const autoMatchCode = (ganttProd?.motherCode || tourTypeUpper || "").toUpperCase();
+                    sel.innerHTML = `<option value="">-- 請選擇母團公版（共 ${tplKeys.length} 份）--</option>` +
+                        tplKeys.map(k => {
+                            const gp = (Array.isArray(ganttAllProducts) ? ganttAllProducts : []).find(
+                                x => String(x?.motherCode || "").trim().toUpperCase() === k
+                            );
+                            const label = gp ? `${k}｜${gp.tourName}` : k;
+                            const selected = (k === autoMatchCode) ? "selected" : "";
+                            return `<option value="${escapeHtml(k)}" ${selected}>${escapeHtml(label)}</option>`;
+                        }).join("");
+                }
+            }
+            document.getElementById("opsApplyMotherTplModal")?.classList.remove("hidden");
+        };
+
+        window.closeApplyMotherOpsTemplateModal = function() {
+            document.getElementById("opsApplyMotherTplModal")?.classList.add("hidden");
+        };
+
+        window.confirmApplyMotherOpsTemplate = function() {
+            const pair = getActiveOpsPair();
+            if (!pair || activeOpsIsLeaderView) return;
+            const code = (document.getElementById("opsApplyMotherSelect")?.value || "").trim().toUpperCase();
+            if (!code || !opsCloudMotherTemplates[code]) {
+                showToast("請先選擇有效的母團公版！");
+                return;
+            }
+            const tpl = opsCloudMotherTemplates[code];
+            const useMode = document.getElementById("opsApplyChkMode")?.checked;
+            const useLv = document.getElementById("opsApplyChkLv")?.checked;
+            const useDays = document.getElementById("opsApplyChkDays")?.checked;
+            const useAnn = document.getElementById("opsApplyChkAnn")?.checked;
+
+            const appliedParts = [];
+            if (useMode) {
+                pair.st.mode = tpl.mode || pair.st.mode;
+                pair.st.leaderTip = tpl.leaderTip ?? pair.st.leaderTip;
+                pair.st.driverTip = tpl.driverTip ?? pair.st.driverTip;
+                appliedParts.push("版型/小費");
+            }
+            if (useLv && Array.isArray(tpl.leaderVehicleRows)) {
+                pair.st.leaderVehicleRows = JSON.parse(JSON.stringify(tpl.leaderVehicleRows));
+                appliedParts.push("領隊與車輛明細");
+            }
+            if (useDays && Array.isArray(tpl.days)) {
+                pair.st.days = JSON.parse(JSON.stringify(tpl.days));
+                appliedParts.push("每日行程與供應商");
+            }
+            if (useAnn) {
+                pair.st.announcement = tpl.announcement || "";
+                appliedParts.push("公版公告");
+            }
+
+            if (appliedParts.length === 0) {
+                showToast("請至少勾選一項要套用的內容！");
+                return;
+            }
+            addOpsHistory(`手動套用母團公版【${code}】（${appliedParts.join("、")}）`);
+            closeApplyMotherOpsTemplateModal();
+            renderOpsSheetView();
+            showToast(`✅ 已成功套用母團公版【${code}】至本團！`);
         };
 
         window.closeOpsSheetModal = function() {
@@ -11165,6 +11247,9 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     <button type="button" id="opsCopyLeaderLinkBtn" onclick="copyOpsLeaderShareLink()" class="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold flex items-center gap-1">
                         <i class="fa-solid fa-link"></i><span>複製領隊連結</span>
                     </button>
+                    <button type="button" id="opsApplyMotherTplBtn" onclick="openApplyMotherOpsTemplateModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black flex items-center gap-1" title="選擇並套用母團操作書公版到本團">
+                        <i class="fa-solid fa-book-bookmark"></i><span>套用母團公版</span>
+                    </button>
                     <button type="button" id="opsHistBtn" onclick="toggleOpsHistoryDrawer()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1">
                         <i class="fa-solid fa-clock-rotate-left"></i><span>紀錄 (<span id="opsHistCountBadge">0</span>)</span>
                     </button>
@@ -11261,6 +11346,54 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
                 <button type="button" onclick="closeOpsAnnouncementTemplateModal()" class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">取消</button>
                 <button type="button" onclick="saveOpsAnnouncementTemplate()" class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black">儲存並同步雲端</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 操作書：套用母團公版選擇 Modal -->
+    <div id="opsApplyMotherTplModal" class="ops-no-print hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-black flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-bookmark text-amber-400"></i>
+                        <span>套用母團操作書公版至本團</span>
+                    </h3>
+                    <p id="opsApplyMotherSubtitle" class="text-[11px] text-slate-300 mt-0.5">套用後會深拷貝至本團副本，後續修改不影響母團公版</p>
+                </div>
+                <button type="button" onclick="closeApplyMotherOpsTemplateModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block font-black text-slate-800 mb-1.5">選擇要套用的母團公版</label>
+                    <select id="opsApplyMotherSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 font-bold bg-slate-50 focus:bg-white">
+                        <option value="">-- 請選擇母團公版 --</option>
+                    </select>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5 text-[11px] text-amber-950">
+                    <div class="font-black">將套用以下欄位（保留本團團號、團名、出發日與核准狀態）：</div>
+                    <label class="flex items-center gap-2 cursor-pointer font-bold">
+                        <input type="checkbox" id="opsApplyChkMode" checked class="rounded text-amber-600">
+                        <span>版型（國內版／離島版）與領隊／司機小費</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer font-bold">
+                        <input type="checkbox" id="opsApplyChkLv" checked class="rounded text-amber-600">
+                        <span>領隊與車輛公版明細（覆蓋目前表格）</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer font-bold">
+                        <input type="checkbox" id="opsApplyChkDays" checked class="rounded text-amber-600">
+                        <span>每日行程與供應商明細（覆蓋目前天數）</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer font-bold">
+                        <input type="checkbox" id="opsApplyChkAnn" checked class="rounded text-amber-600">
+                        <span>公版公告與出團須知</span>
+                    </label>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeApplyMotherOpsTemplateModal()" class="px-4 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">取消</button>
+                <button type="button" onclick="confirmApplyMotherOpsTemplate()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black">確認套用並儲存</button>
             </div>
         </div>
     </div>
