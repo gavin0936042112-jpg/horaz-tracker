@@ -2171,6 +2171,16 @@ https://www.horaz.com/dm/`;
 🔥 即將成團的團體（差 10 席以內）：
 {即將成團清單}`;
 
+        const SLACK_FORMATION_DEFAULT_CHANNEL_ID = "C03MTPJ9XLJ";
+        const SLACK_MEMBER_ID_MAP = {
+            "楊凱翔": "U035VUAE1NE",
+            "楊凱翔（卡卡）": "U035VUAE1NE",
+            "卡卡": "U035VUAE1NE",
+            "張仟汶": "U09JH90NM34",
+            "譚珍": "U08FW3GFCUC",
+            "譚　珍": "U08FW3GFCUC"
+        };
+
         let dispatchState = {
             groups: [],
             productData: [],
@@ -2185,6 +2195,7 @@ https://www.horaz.com/dm/`;
             surveyTemplate: DEFAULT_SURVEY_TEMPLATE,
             mondaySlackReportTemplate: DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
             mondaySlackChannelId: "C02L1AYKU65",
+            formationSlackChannelId: "C03MTPJ9XLJ",
             mondaySlackWeeklySentLog: {},
             leaderAnnouncement: null,
             lastImportAt: "",
@@ -2693,6 +2704,7 @@ https://www.horaz.com/dm/`;
                             surveyTemplate: parsed.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             mondaySlackReportTemplate: parsed.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
                             mondaySlackChannelId: (parsed.mondaySlackChannelId || "C02L1AYKU65").trim() || "C02L1AYKU65",
+                            formationSlackChannelId: (parsed.formationSlackChannelId || "C03MTPJ9XLJ").trim() || "C03MTPJ9XLJ",
                             mondaySlackWeeklySentLog: (parsed.mondaySlackWeeklySentLog && typeof parsed.mondaySlackWeeklySentLog === "object") ? parsed.mondaySlackWeeklySentLog : {},
                             leaderAnnouncement: (parsed.leaderAnnouncement && typeof parsed.leaderAnnouncement === "object") ? parsed.leaderAnnouncement : null,
                             lastImportAt: parsed.lastImportAt || "",
@@ -3462,6 +3474,7 @@ await buildCoreUsers();
                             surveyTemplate: d.surveyTemplate || DEFAULT_SURVEY_TEMPLATE,
                             mondaySlackReportTemplate: d.mondaySlackReportTemplate || DEFAULT_MONDAY_SLACK_REPORT_TEMPLATE,
                             mondaySlackChannelId: (d.mondaySlackChannelId || "C02L1AYKU65").trim() || "C02L1AYKU65",
+                            formationSlackChannelId: (d.formationSlackChannelId || "C03MTPJ9XLJ").trim() || "C03MTPJ9XLJ",
                             mondaySlackWeeklySentLog: (d.mondaySlackWeeklySentLog && typeof d.mondaySlackWeeklySentLog === "object") ? d.mondaySlackWeeklySentLog : {},
                             leaderAnnouncement: (d.leaderAnnouncement && typeof d.leaderAnnouncement === "object") ? d.leaderAnnouncement : null,
                             lastImportAt: d.lastImportAt || "",
@@ -3734,6 +3747,131 @@ await buildCoreUsers();
             }).join("");
         }
 
+        function isPetOrSpecialTourForSlack(group) {
+            const code = String(group?.groupCode || "").trim().toUpperCase();
+            if (!code.startsWith("S")) return true; // 非 S 開頭特別團不自動發送
+            const tName = String(group?.tourName || "");
+            const sNote = String(group?.staffNote || "");
+            const cat = resolveThemeCategoryForGroup(group);
+            if (cat === "寵物旅遊") return true;
+            if (tName.includes("【寵物旅遊】") || tName.includes("寵物") || tName.includes("旺旅趣")) return true;
+            if (sNote.includes("寵物") || sNote.includes("旺旅趣")) return true;
+            return false;
+        }
+
+        function resolveSlackMemberMention(nameStr) {
+            const clean = String(nameStr || "").replace(/[\s\u3000]/g, "");
+            const uid = SLACK_MEMBER_ID_MAP[nameStr] || SLACK_MEMBER_ID_MAP[clean];
+            if (uid) return `<@${uid}>`;
+            return nameStr ? `@${nameStr}` : "";
+        }
+
+        async function sendFormationSlackNotificationIfEligible(group) {
+            if (!group || !group.groupCode) return false;
+            if (group.slackFormationSent || group.slackFormationUrl) return false;
+            const f = evaluateGroupFormation(group);
+            if (f.isCancelled || !f.isFormed) return false;
+            if (isPetOrSpecialTourForSlack(group)) return false;
+
+            const channelId = (dispatchState.formationSlackChannelId || SLACK_FORMATION_DEFAULT_CHANNEL_ID || "C03MTPJ9XLJ").trim().toUpperCase();
+            if (!channelId) return false;
+
+            const dateRangeText = buildGroupDateRangeText(group) || group.departureDate || "";
+            const mainText = `團號：${group.groupCode}\n團名：${group.tourName || ""}\n日期：${dateRangeText}`;
+            const ctrlNameClean = String(f.controller || "").replace(/[\s\u3000]/g, "");
+            const kakaMention = resolveSlackMemberMention("楊凱翔");
+            const ctrlMention = resolveSlackMemberMention(ctrlNameClean);
+            const threadText = `請協助派領隊 ${kakaMention}\n請協助後續作業 ${ctrlMention}`;
+            const proxyUrl = "https://horaz-slack-proxy.gavin0936042112.workers.dev";
+
+            try {
+                // 1. 發送主訊息
+                const resp = await fetch(proxyUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json; charset=utf-8" },
+                    body: JSON.stringify({
+                        channel: channelId,
+                        text: mainText,
+                        unfurl_links: false,
+                        action: "formation_notify",
+                        thread_text: threadText
+                    })
+                });
+                const data = await resp.json();
+                if (!data || !data.ok) {
+                    console.warn("Slack formation notify failed:", data?.error);
+                    return false;
+                }
+
+                // 若 Worker 已一併發討論串則直接使用；若 Worker 只發了主訊息並回傳 ts，前端再補發一次 thread_ts
+                const msgTs = data.ts || "";
+                const msgChannel = data.channel || channelId;
+                if (msgTs && !data.thread_sent) {
+                    try {
+                        await fetch(proxyUrl, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json; charset=utf-8" },
+                            body: JSON.stringify({
+                                channel: msgChannel,
+                                text: threadText,
+                                thread_ts: msgTs,
+                                unfurl_links: false
+                            })
+                        });
+                    } catch (te) {
+                        console.warn("Thread reply fallback error:", te);
+                    }
+                }
+
+                let permalink = data.permalink || "";
+                if (!permalink && msgTs) {
+                    const tsNoDot = String(msgTs).replace(".", "");
+                    permalink = `https://shallweogo.slack.com/archives/${msgChannel}/p${tsNoDot}`;
+                }
+
+                group.slackFormationSent = true;
+                group.slackFormationChannel = msgChannel;
+                group.slackFormationTs = msgTs;
+                group.slackFormationUrl = permalink;
+                group.slackFormationSentAt = formatNowStr();
+
+                if (!Array.isArray(group.memoLogs)) group.memoLogs = [];
+                group.memoLogs.push({
+                    id: "LOG_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                    category: "Slack開團通知",
+                    content: `📣 已自動發布成團開團通知至 Slack 頻道（${msgChannel}），並於討論串標記 @楊凱翔 與 @${ctrlNameClean}`,
+                    operator: "系統自動通知",
+                    createdAt: formatNowStr()
+                });
+                return true;
+            } catch (err) {
+                console.error("Slack formation notification error:", err);
+                return false;
+            }
+        }
+
+        window.openEditFormationSlackUrlModal = function(groupCode) {
+            if (isOpUser()) return;
+            const g = (dispatchState.groups || []).find(item => String(item.groupCode || "").trim().toUpperCase() === String(groupCode || "").trim().toUpperCase());
+            if (!g) return;
+            const currentUrl = String(g.slackFormationUrl || "").trim();
+            const isManualOnly = isPetOrSpecialTourForSlack(g);
+            const promptMsg = isManualOnly
+                ? `【${g.groupCode}】${g.tourName}\n此團為寵物團或非 S 開頭特別團（不自動發布 Slack），請貼上人工開好的 Slack 對話串網址（留空可清除）：`
+                : `【${g.groupCode}】${g.tourName}\n請輸入或修改 Slack 開團通知對話串網址（留空可清除）：`;
+            const nextUrl = window.prompt(promptMsg, currentUrl);
+            if (nextUrl === null) return;
+            const trimmed = String(nextUrl).trim();
+            g.slackFormationUrl = trimmed;
+            if (trimmed && !g.slackFormationSent) {
+                g.slackFormationSent = true;
+                g.slackFormationSentAt = formatNowStr();
+            }
+            renderAll();
+            persistDispatchState();
+            showToast(trimmed ? `✅ 已儲存【${g.groupCode}】Slack 連結，點擊「成團」即可直達對話串！` : `已清除【${g.groupCode}】Slack 連結。`);
+        };
+
         window.confirmDualImportMerge = async function() {
             if (tempImportFile1Map.size === 0 && tempImportFile2Map.size === 0) {
                 showToast("請先上傳「團體銷售動態表」或「團體預計銷售報表」！");
@@ -3741,6 +3879,10 @@ await buildCoreUsers();
             }
 
             const existingMap = new Map((dispatchState.groups || []).map(g => [g.groupCode.toUpperCase(), g]));
+            const previouslyFormedSet = new Set();
+            existingMap.forEach((grp, k) => {
+                if (evaluateGroupFormation(grp).isFormed) previouslyFormedSet.add(k);
+            });
             let addedCount = 0;
             let updatedCount = 0;
 
@@ -3791,10 +3933,36 @@ await buildCoreUsers();
             );
             dispatchState.lastImportAt = formatNowStr();
 
+            // 偵測本次匯入新跳成團且未發送過之 S 系列非寵物團，自動發布 Slack 開團通知並回寫連結
+            const newlyFormedForSlack = (dispatchState.groups || []).filter(g => {
+                const codeKey = String(g.groupCode || "").trim().toUpperCase();
+                const f = evaluateGroupFormation(g);
+                if (!f.isFormed || f.isCancelled) return false;
+                if (isPetOrSpecialTourForSlack(g)) return false;
+                if (g.slackFormationSent || g.slackFormationUrl) return false;
+                return !previouslyFormedSet.has(codeKey);
+            });
+
             closeDualImportModal();
             renderAll();
-            showToast(`✅ 雙報表合併匯入完成！新增 ${addedCount} 團、更新 ${updatedCount} 團。`);
             persistDispatchState();
+
+            if (newlyFormedForSlack.length > 0) {
+                let sentOk = 0;
+                for (const nfGrp of newlyFormedForSlack) {
+                    const ok = await sendFormationSlackNotificationIfEligible(nfGrp);
+                    if (ok) sentOk++;
+                }
+                if (sentOk > 0) {
+                    renderAll();
+                    persistDispatchState();
+                    showToast(`✅ 雙報表匯入完成（新增 ${addedCount}／更新 ${updatedCount}）｜已自動發布 ${sentOk} 則 Slack 開團通知！`);
+                } else {
+                    showToast(`✅ 雙報表合併匯入完成！新增 ${addedCount} 團、更新 ${updatedCount} 團。（Slack 通知發送未成功，請確認 Worker 設定）`);
+                }
+            } else {
+                showToast(`✅ 雙報表合併匯入完成！新增 ${addedCount} 團、更新 ${updatedCount} 團。`);
+            }
         };
 
         // ==========================================
@@ -4888,16 +5056,31 @@ await buildCoreUsers();
                 const decisionAlertHtml = getDepartureDecisionAlertHtml(g, f);
 
                 let formationBadge = "";
+                const slackUrl = String(g.slackFormationUrl || "").trim();
+                const isExcludedAutoSlack = isPetOrSpecialTourForSlack(g);
                 if (f.isCancelled) {
                     formationBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[11px] whitespace-nowrap">❌ 取消</span>`;
                 } else if (f.isManualGuaranteed) {
-                    formationBadge = `<span title="手動衝團保證｜確認 ${f.confirmedPax} 人${f.minPax > 0 ? ` / 門檻 ${f.minPax} 人` : ""}" class="inline-flex flex-col items-center justify-center px-2 py-0.5 rounded-xl bg-orange-100 text-orange-950 border border-orange-300 font-black text-[11px] leading-tight whitespace-nowrap"><span>🎉 成團</span><span class="text-[10px] font-bold text-orange-800">（手動）</span></span>`;
+                    const innerHtml = `<span>🎉 成團</span><span class="text-[10px] font-bold text-orange-800">（手動）</span>`;
+                    if (slackUrl) {
+                        formationBadge = `<a href="${escapeHtml(slackUrl)}" target="_blank" rel="noopener noreferrer" title="點擊前往 Slack 開團通知對話串" class="inline-flex flex-col items-center justify-center px-2 py-0.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-950 border border-orange-300 font-black text-[11px] leading-tight whitespace-nowrap underline decoration-orange-500">${innerHtml}</a>`;
+                    } else {
+                        formationBadge = `<span title="手動衝團保證｜確認 ${f.confirmedPax} 人${f.minPax > 0 ? ` / 門檻 ${f.minPax} 人` : ""}" class="inline-flex flex-col items-center justify-center px-2 py-0.5 rounded-xl bg-orange-100 text-orange-950 border border-orange-300 font-black text-[11px] leading-tight whitespace-nowrap">${innerHtml}</span>`;
+                    }
                 } else if (f.isFormed) {
-                    formationBadge = `<span title="${escapeHtml(f.reasonLabel)}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-[11px] whitespace-nowrap">🎉 成團</span>`;
+                    if (slackUrl) {
+                        formationBadge = `<a href="${escapeHtml(slackUrl)}" target="_blank" rel="noopener noreferrer" title="點擊前往 Slack 開團通知對話串" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-400 font-black text-[11px] whitespace-nowrap underline decoration-emerald-600">🎉 成團 <i class="fa-brands fa-slack text-[10px]"></i></a>`;
+                    } else {
+                        formationBadge = `<span title="${escapeHtml(f.reasonLabel)}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-[11px] whitespace-nowrap">🎉 成團</span>`;
+                    }
                 } else if (f.reasonLabel === "未設門檻") {
                     formationBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] whitespace-nowrap">未設門檻</span>`;
                 } else {
                     formationBadge = `<span title="確認 ${f.confirmedPax} / 門檻 ${f.minPax}" class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] whitespace-nowrap">${escapeHtml(f.reasonLabel)}</span>`;
+                }
+                if (!f.isCancelled && f.isFormed && !readOnlyOp) {
+                    const editIconTitle = slackUrl ? "修改回寫的 Slack 對話串連結" : (isExcludedAutoSlack ? "寵物團／特別團：手動貼上 Slack 對話串連結" : "手動補填／修改 Slack 開團通知連結");
+                    formationBadge = `<div class="inline-flex flex-col items-center gap-1">${formationBadge}<button type="button" onclick="openEditFormationSlackUrlModal('${escapeHtml(g.groupCode)}')" title="${editIconTitle}" class="text-[10px] font-bold ${slackUrl ? "text-slate-500 hover:text-indigo-700" : "text-indigo-600 hover:text-indigo-800 underline"} whitespace-nowrap">${slackUrl ? "✏️ 改連結" : "🔗 貼連結"}</button></div>`;
                 }
 
                 // 車輛調度儲存格（OP 僅唯讀展示，不可點擊派車；支援徵詢中狀態與一鍵複製給車行 LINE 文案）
@@ -5990,6 +6173,15 @@ await buildCoreUsers();
             renderAll();
             showToast(`🔥 已將【${g.groupCode}】設為「🎉 成團（手動衝團保證）」並同步至保證成團頁面與統計！`);
             persistDispatchState();
+            if (!isPetOrSpecialTourForSlack(g) && !g.slackFormationSent && !g.slackFormationUrl) {
+                sendFormationSlackNotificationIfEligible(g).then(ok => {
+                    if (ok) {
+                        renderAll();
+                        persistDispatchState();
+                        showToast(`📣 已自動將【${g.groupCode}】成團通知發布至 Slack 並回寫連結！`);
+                    }
+                });
+            }
         };
 
         window.cancelManualGuaranteeGroup = function(groupCode) {
