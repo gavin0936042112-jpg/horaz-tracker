@@ -1021,11 +1021,14 @@
                                 <option value="sales">💼 業務人員</option>
                             </select>
                         </div>
-                        <div class="sm:col-span-3">
+                        <div class="sm:col-span-2">
                             <input type="text" id="newSalesNameInput" required placeholder="人員姓名" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
                         </div>
-                        <div class="sm:col-span-4">
-                            <input type="text" id="newSalesIdCardInput" required maxlength="12" placeholder="身分證字號（自動加密）" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        <div class="sm:col-span-3">
+                            <input type="tel" id="newSalesPhoneInput" placeholder="聯絡電話（如 0912-345-678）" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <input type="text" id="newSalesIdCardInput" required maxlength="12" placeholder="身分證字號" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:ring-2 focus:ring-teal-500 focus:outline-none">
                         </div>
                         <div class="sm:col-span-2">
                             <button type="submit" class="w-full h-full py-2 px-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition">
@@ -1479,9 +1482,9 @@
 
         // 2. 四位產品部核心人員 ＋ 首批業務名單權限定義（SHA-256 單向不可逆雜湊指紋，原始碼不留存任何明文個資）
         const AUTH_USERS_META = [
-            { id: "MGR_KAKA", name: "楊凱翔（卡卡）", role: "manager",    roleLabel: "主管審核權限", codeSeq: [70,49,50,57,55,56,51,56,53,49] },
-            { id: "CTRL_1",   name: "張仟汶",         role: "controller", roleLabel: "團控執行權限", codeSeq: [75,50,50,51,49,53,54,57,50,55] },
-            { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", codeSeq: [70,50,51,48,56,48,54,52,52,55] }
+            { id: "MGR_KAKA", name: "楊凱翔（卡卡）", role: "manager",    roleLabel: "主管審核權限", phone: "0934-083110", codeSeq: [70,49,50,57,55,56,51,56,53,49] },
+            { id: "CTRL_1",   name: "張仟汶",         role: "controller", roleLabel: "團控執行權限", phone: "", codeSeq: [75,50,50,51,49,53,54,57,50,55] },
+            { id: "CTRL_2",   name: "譚　珍",         role: "controller", roleLabel: "團控執行權限", phone: "0902-200768", codeSeq: [70,50,51,48,56,48,54,52,52,55] }
         ];
 
         // 首批業務授權名單清空，改由管理員於後台自由新增與刪除異動
@@ -1546,6 +1549,7 @@
                     name: u.name,
                     role: u.role,
                     roleLabel: u.roleLabel,
+                    phone: (appState.staffPhones && appState.staffPhones[u.id] !== undefined) ? appState.staffPhones[u.id] : (u.phone || ""),
                     hash,
                     isCore: true
                 };
@@ -2130,7 +2134,8 @@
                             weeklyReportLog: parsed.weeklyReportLog || {},
                             customSalesUsers: Array.isArray(parsed.customSalesUsers) ? parsed.customSalesUsers : [],
                             customStaffUsers: Array.isArray(parsed.customStaffUsers) ? parsed.customStaffUsers : [],
-                            disabledSalesIds: Array.isArray(parsed.disabledSalesIds) ? parsed.disabledSalesIds : []
+                            disabledSalesIds: Array.isArray(parsed.disabledSalesIds) ? parsed.disabledSalesIds : [],
+                            staffPhones: (parsed.staffPhones && typeof parsed.staffPhones === "object") ? parsed.staffPhones : {}
                         };
                         return true;
                     }
@@ -2152,6 +2157,7 @@
                         customSalesUsers: appState.customSalesUsers || [],
                         customStaffUsers: appState.customStaffUsers || [],
                         disabledSalesIds: appState.disabledSalesIds || [],
+                        staffPhones: appState.staffPhones || {},
                         updatedAt: new Date().toISOString()
                     });
                 } catch (err) {
@@ -2211,6 +2217,7 @@
                             appState.customSalesUsers = Array.isArray(data.customSalesUsers) ? data.customSalesUsers : [];
                             appState.customStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
                             appState.disabledSalesIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
+                            appState.staffPhones = (data.staffPhones && typeof data.staffPhones === "object") ? data.staffPhones : {};
                             await buildHashedDirectory();
                             saveToLocalCache();
 
@@ -4900,7 +4907,12 @@
                                 <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 text-[10px]">${u.source}</span>
                                 ${isDisabled ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">已停用</span>` : `<span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">啟用中</span>`}
                             </div>
-                            <div class="text-[10px] font-mono text-slate-400">SHA-256 指紋：${u.hash.slice(0, 16)}...</div>
+                            <div class="flex flex-wrap items-center gap-2 mt-1">
+                                <input type="tel" value="${escapeHtml(u.phone || "")}" placeholder="尚未填寫電話..."
+                                       onchange="updateStaffPhone('${u.id}', this.value)"
+                                       class="bg-slate-50 focus:bg-white border border-slate-300 rounded-lg px-2 py-0.5 text-[11px] font-mono text-slate-800 w-36 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                                <span class="text-[10px] font-mono text-slate-400">SHA-256：${u.hash.slice(0, 12)}...</span>
+                            </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5">
@@ -4917,6 +4929,20 @@
             }).join("");
         }
 
+        window.updateStaffPhone = async function(userId, newPhone) {
+            if (!isManager()) return;
+            const cleanPhone = String(newPhone || "").trim();
+            if (!appState.staffPhones || typeof appState.staffPhones !== "object") appState.staffPhones = {};
+            const customSale = (appState.customSalesUsers || []).find(u => u.id === userId);
+            const customStaff = (appState.customStaffUsers || []).find(u => u.id === userId);
+            if (customSale) customSale.phone = cleanPhone;
+            else if (customStaff) customStaff.phone = cleanPhone;
+            else appState.staffPhones[userId] = cleanPhone;
+            await buildHashedDirectory();
+            await persistState();
+            showToast("✅ 已更新人員聯絡電話並同步雲端！");
+        };
+
         window.setRosterRoleTab = function(tabKey) {
             rosterRoleFilterTab = tabKey;
             renderSalesRosterList();
@@ -4927,9 +4953,11 @@
             if (!isManager()) return;
             const roleSelect = document.getElementById("newStaffRoleSelect");
             const nameInput = document.getElementById("newSalesNameInput");
+            const phoneInput = document.getElementById("newSalesPhoneInput");
             const idInput = document.getElementById("newSalesIdCardInput");
             const selectedRole = roleSelect?.value || "controller";
             const cleanName = (nameInput.value || "").trim();
+            const cleanPhone = (phoneInput?.value || "").trim();
             const rawId = (idInput.value || "").replace(/\s+/g, "").toUpperCase();
             if (!cleanName || !rawId) return;
 
@@ -4947,6 +4975,7 @@
                 appState.customSalesUsers.push({
                     id: "SLS_CUSTOM_" + Date.now(),
                     name: cleanName,
+                    phone: cleanPhone,
                     hash
                 });
             } else {
@@ -4954,12 +4983,14 @@
                 appState.customStaffUsers.push({
                     id: (selectedRole === "op" ? "OP_CUSTOM_" : "CTRL_CUSTOM_") + Date.now(),
                     name: cleanName,
+                    phone: cleanPhone,
                     role: selectedRole,
                     hash
                 });
             }
 
             nameInput.value = "";
+            if (phoneInput) phoneInput.value = "";
             idInput.value = "";
             await buildHashedDirectory();
             await persistState();

@@ -42,6 +42,131 @@
         .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
         .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* ===== 操作書 A4 版型與列印樣式 ===== */
+        .ops-a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto 20px auto;
+            background: #ffffff;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+            padding: 9mm 10mm 11mm 10mm;
+            box-sizing: border-box;
+        }
+        .ops-table { width: 100%; border-collapse: collapse; }
+        .ops-table th, .ops-table td {
+            border: 1px solid #cbd5e1;
+            padding: 5px 7px;
+            vertical-align: top;
+            font-size: 11.5px;
+            line-height: 1.45;
+        }
+        .ops-table th {
+            background-color: #f1f5f9;
+            font-weight: 800;
+            color: #0f172a;
+            text-align: left;
+        }
+        .ops-editable-field {
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 1px 4px;
+            width: 100%;
+            transition: all 0.15s;
+        }
+        .ops-editable-field:hover { border-color: #94a3b8; background: #f8fafc; }
+        .ops-editable-field:focus { outline: none; border-color: #0284c7; background: #f0f9ff; }
+        textarea.ops-auto-expand { overflow: hidden; resize: none; min-height: 24px; }
+        .ops-dual-chk {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            cursor: pointer;
+            user-select: none;
+        }
+        .ops-dual-chk.on-ctrl { background: #dbeafe; border-color: #3b82f6; color: #1e3a8a; }
+        .ops-dual-chk.on-guide { background: #dcfce7; border-color: #22c55e; color: #14532d; }
+        .ops-sig-canvas {
+            width: 100%;
+            height: 76px;
+            border: 1.5px dashed #64748b;
+            border-radius: 8px;
+            background: #f8fafc;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .ops-print-only-text { display: none; }
+        body.ops-leader-view .ops-accounting-note-block,
+        body.ops-leader-view .ops-accounting-note-block * { display: none !important; }
+        body.ops-standalone-active > header,
+        body.ops-standalone-active > main,
+        body.ops-standalone-active > #authGateOverlay { display: none !important; }
+        @media print {
+            body.ops-print-active > header,
+            body.ops-print-active > main,
+            body.ops-print-active > #authGateOverlay,
+            .ops-no-print,
+            .ops-screen-only-edit { display: none !important; }
+            .ops-print-only-text {
+                display: block !important;
+                white-space: pre-wrap;
+                word-break: break-word;
+                font-size: 11px;
+                line-height: 1.5;
+                color: #0f172a;
+            }
+            #opsSheetModal {
+                position: static !important;
+                inset: auto !important;
+                background: #fff !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            #opsSheetModalDialog {
+                max-width: none !important;
+                max-height: none !important;
+                box-shadow: none !important;
+                border: none !important;
+                overflow: visible !important;
+            }
+            #opsSheetModalScroll {
+                overflow: visible !important;
+                padding: 0 !important;
+                background: #fff !important;
+            }
+            .ops-a4-sheet {
+                width: 100% !important;
+                min-height: auto !important;
+                margin: 0 !important;
+                padding: 5mm 6mm !important;
+                box-shadow: none !important;
+            }
+            .ops-table { table-layout: fixed !important; width: 100% !important; }
+            .ops-table th, .ops-table td {
+                word-break: break-word !important;
+                overflow-wrap: anywhere !important;
+                white-space: normal !important;
+            }
+            .ops-editable-field, textarea {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            .ops-sig-canvas { border: 1px solid #334155 !important; background: #fff !important; }
+            .ops-avoid-break { page-break-inside: avoid; }
+            body.ops-leader-view .ops-accounting-note-block,
+            body.ops-leader-view .ops-accounting-note-block * { display: none !important; }
+        }
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
@@ -426,6 +551,18 @@
                             <button type="button" onclick="closeTemplateSettingsDropdown(); openMondaySlackReportModal();"
                                     class="w-full px-3.5 py-2.5 text-left hover:bg-indigo-50 text-slate-800 hover:text-indigo-950 font-bold flex items-center gap-2 border-t border-slate-100 transition">
                                 <span>📢 週一Slack成團表</span>
+                            </button>
+                            <button type="button" onclick="closeTemplateSettingsDropdown(); openOpsChecklistTemplateModal();"
+                                    class="w-full px-3.5 py-2.5 text-left hover:bg-amber-50 text-slate-800 hover:text-amber-950 font-bold flex items-center gap-2 border-t border-slate-200 transition">
+                                <span>📋 操作書物品清單公版</span>
+                            </button>
+                            <button type="button" onclick="closeTemplateSettingsDropdown(); openOpsItemTemplateModal();"
+                                    class="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50 text-slate-800 hover:text-emerald-950 font-bold flex items-center gap-2 border-t border-slate-100 transition">
+                                <span>📝 操作書項目公版</span>
+                            </button>
+                            <button type="button" onclick="closeTemplateSettingsDropdown(); openOpsAnnouncementTemplateModal();"
+                                    class="w-full px-3.5 py-2.5 text-left hover:bg-sky-50 text-slate-800 hover:text-sky-950 font-bold flex items-center gap-2 border-t border-slate-100 transition">
+                                <span>📢 操作書公版公告</span>
                             </button>
                         </div>
                     </div>
@@ -3314,6 +3451,8 @@ async function initFirebaseSync() {
                         if (data) {
                             cloudCustomStaffUsers = Array.isArray(data.customStaffUsers) ? data.customStaffUsers : [];
                             cloudDisabledStaffIds = Array.isArray(data.disabledSalesIds) ? data.disabledSalesIds : [];
+                            opsCloudCustomSales = Array.isArray(data.customSalesUsers) ? data.customSalesUsers : [];
+                            opsCloudStaffPhones = (data.staffPhones && typeof data.staffPhones === "object") ? data.staffPhones : {};
                                     let draftAnnouncementItems = [];
 
         function getOrdinalChineseLabel(idx) {
@@ -5418,11 +5557,18 @@ await buildCoreUsers();
                     <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold whitespace-nowrap">${escapeHtml(g.statusText || "-")}</span></td>
                     <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(g.tourType || "-")}</td>
                     <td class="py-2.5 px-3 text-center bg-rose-50/20 whitespace-nowrap">
-                        <button type="button" onclick="copyFeedbackSurveyMessage('${escapeHtml(g.groupCode)}')"
-                                title="一鍵複製意見調查表公版訊息（自動帶入出發日與團名）"
-                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 font-black text-[11px] whitespace-nowrap transition">
-                            <span>🌟 意調表</span>
-                        </button>
+                        <div class="inline-flex items-center gap-1 whitespace-nowrap">
+                            <button type="button" onclick="openOpsSheetModal('${escapeHtml(g.groupCode)}')"
+                                    title="開啟此團操作書（國內版／離島版）"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black text-[11px] whitespace-nowrap transition">
+                                <span>📋 操作書</span>
+                            </button>
+                            <button type="button" onclick="copyFeedbackSurveyMessage('${escapeHtml(g.groupCode)}')"
+                                    title="一鍵複製意見調查表公版訊息（自動帶入出發日與團名）"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 font-black text-[11px] whitespace-nowrap transition">
+                                <span>🌟 意調表</span>
+                            </button>
+                        </div>
                     </td>
                 </tr>`;
             }).join("");
@@ -5534,6 +5680,9 @@ await buildCoreUsers();
                         <div class="flex items-center justify-between gap-2 pt-1 text-[11px]">
                             ${g.staffNote ? `<button type="button" onclick="openStaffNoteModal('${escapeHtml(g.groupCode)}')" class="text-brand-700 font-bold underline truncate max-w-[42%]">📝 員工備註</button>` : `<span></span>`}
                             <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="openOpsSheetModal('${escapeHtml(g.groupCode)}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">
+                                    📋 操作書
+                                </button>
                                 <button type="button" onclick="copyFeedbackSurveyMessage('${escapeHtml(g.groupCode)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-800 border border-rose-300 font-black">
                                     🌟 意調表
                                 </button>
@@ -9673,11 +9822,786 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             persistDispatchState();
         };
 
+
+        // ==========================================
+        // 📋 操作書核心引擎（整合國內版／離島版／公版管理／獨立領隊網址／A4無滾軸列印）
+        // ==========================================
+        const OPS_DEFAULT_CHECKLIST = [
+            "派車單／無肇事車籍資料", "座位表", "分房表／房號表", "旅責保單",
+            "旅平保單", "無單據簽收單／回團報帳表", "勞務申報單", "遊覽車檢查表",
+            "行程變更1／放棄切結2", "QR code 車條", "行程說資・手冊", "藍皮／環島之星憑證",
+            "合照布條", "領隊團包・旗桿", "何時制服", "醫藥包",
+            "茶壺茶包", "客人名牌", "行李吊牌・束帶・拉鍊袋", "相片紙／相框／拍立得",
+            "寵物生日禮／安全帶／防水墊／濕紙巾"
+        ];
+        const OPS_MEAL_TPL = "餐標：$0000/桌，退0成，素套$0，飲料$0，司領$0\n預訂：葷食0位，素食0位，飲料每桌0瓶，司領0位\n地址：\n憑證：匯款訂金$(/)，開收據/稅外加/含稅發票";
+        const OPS_ATTR_TPL = "費用：全票$000/人，半票$0/人，領隊$0/人(有證免費)\n預訂：全票0人，半票0人，領隊0人。\n地址：\n憑證：匯款訂金$(/)，開收據/稅外加/含稅發票";
+        const OPS_LODG_TPL = "預訂：\n地址：\n其他：發票彌封請協助帶回";
+        const OPS_LAYOVER_TPL = "預訂：\n地址：";
+        const OPS_GATHER_TPL = "00:00 XXXXX集合出發";
+        const OPS_DEFAULT_ITEM_TPLS = [
+            { item: "集合", detail: OPS_GATHER_TPL },
+            { item: "餐食", detail: OPS_MEAL_TPL },
+            { item: "早餐", detail: OPS_MEAL_TPL },
+            { item: "午餐", detail: OPS_MEAL_TPL },
+            { item: "晚餐", detail: OPS_MEAL_TPL },
+            { item: "景點", detail: OPS_ATTR_TPL },
+            { item: "門票", detail: OPS_ATTR_TPL },
+            { item: "住宿", detail: OPS_LODG_TPL },
+            { item: "寄鋪", detail: OPS_LAYOVER_TPL }
+        ];
+        const OPS_LEADER_FIXED = "影片製作(一日$300/團；多日$500/團)\n補助接隊+送隊台鐵費用(若自行開車前往可補油金上限500元)\n交團+回團的交通費無法補助，建議領隊改成線上交團。\n線上交團郵資，寄出由何時支付，寄回由領隊支付(不可請款)\n加各店社團，照片、影片上傳NAS雲端，回團時檢查完成領小費。";
+        const OPS_VEHICLE_FIXED_BASE = (spec) => `司機小費:$2500/天(小費未包含預估團支)\n車輛規格:${spec || "出廠5內，四排椅"} (若是5內請領隊確認車籍是否為5內)\n停車費、過路費、水費$100、實報實銷\n請務必出發前聯繫司機，如果聯繫不到司機請通知OP，我們會通知車行\n不要聯絡不上，只傳簡訊，避免派單司機沒有接收到，當天沒到現場。\n若是寵物團每團須加給清潔費$500元/團`;
+        const OPS_DEFAULT_ANN = {
+            DOMESTIC: "【活動照片上傳 NAS 說明】手機下載 DS File，IP：60.251.127.252／帳號：F001／密碼：11111，資料夾命名：出發日期＋團名＋天數＋領隊全名。\n【勞報與憑證規範】停車費打統編 54995659；過路費／水費($100/箱)／誤餐費(早$100、午晚$150) 現場結清並填無單據收據。用車上限 11 小時，超時請回報線控。\n【客訴應變與日報】入住前主動核對房號避免親友拆散；上車點變更請私下確認並回報；停班停課一律由線控卡卡公告。每日填寫領隊日報檢查表並隨單據繳回 OP。",
+            ISLAND: "【活動照片上傳 NAS 說明】手機下載 DS File，IP：60.251.127.252／帳號：F001／密碼：11111，資料夾命名：出發日期＋團名＋天數＋領隊全名。\n【離島注意事項】出團前 3 日確認 LOCAL 導遊名單與接機時間，回團時所有單據依天數排序交回 OP。停班停課與航班異動請第一時間聯繫線控卡卡。"
+        };
+        const OPS_SIG_NOTICE = "＊領隊如經確認無誤並交接好團體事宜後請簽名以示負責。(資料/物品/團支)";
+
+        let activeOpsGroupCode = "";
+        let activeOpsIsLeaderView = false;
+        let opsCurrentAnnTplMode = "DOMESTIC";
+        let opsIsDrawingSig = false;
+        let opsSigLastPt = null;
+        let opsCloudCustomSales = [];
+        let opsCloudStaffPhones = {};
+
+        function getOpsChecklistMaster() {
+            return Array.isArray(dispatchState.opsChecklistTemplate) && dispatchState.opsChecklistTemplate.length > 0
+                ? dispatchState.opsChecklistTemplate
+                : OPS_DEFAULT_CHECKLIST;
+        }
+        function getOpsItemMaster() {
+            return Array.isArray(dispatchState.opsItemTemplates) && dispatchState.opsItemTemplates.length > 0
+                ? dispatchState.opsItemTemplates
+                : OPS_DEFAULT_ITEM_TPLS;
+        }
+        function getOpsAnnMaster(mode) {
+            const obj = dispatchState.opsAnnouncementTemplates || {};
+            return obj[mode] || OPS_DEFAULT_ANN[mode] || OPS_DEFAULT_ANN.DOMESTIC;
+        }
+        function getOpsStaffDirectory() {
+            const map = new Map();
+            hashedCoreUsers.forEach(u => {
+                const clean = String(u.name || "").replace(/[\s\u3000]/g, "");
+                const ph = opsCloudStaffPhones[u.id] || (u.id === "MGR_KAKA" ? "0934-083110" : (clean.includes("譚珍") ? "0902-200768" : ""));
+                map.set(clean, { name: u.name, phone: ph, role: u.role });
+            });
+            (opsCloudCustomSales || []).forEach(s => {
+                const clean = String(s.name || "").replace(/[\s\u3000]/g, "");
+                if (!map.has(clean)) map.set(clean, { name: s.name, phone: s.phone || "", role: "sales" });
+            });
+            return Array.from(map.values());
+        }
+
+        function buildOpsLeaderVehicleRowsFromGroup(group) {
+            const rows = [];
+            const vCount = group.vehicleCount || parseVehicleCountFromTourName(group.tourName);
+            const leadersArr = Array.isArray(group.leaders) ? group.leaders : [];
+            const rolesArr = Array.isArray(group.leaderRoles) ? group.leaderRoles : [];
+            const lmList = Array.isArray(dispatchState.leaderMaster) ? dispatchState.leaderMaster : [];
+            const internRows = [];
+
+            const maxL = Math.max(vCount, leadersArr.filter(Boolean).length);
+            for (let i = 0; i < maxL; i++) {
+                const rawL = String(leadersArr[i] || "").trim();
+                const isIntern = rolesArr[i] === "INTERN";
+                const cleanName = rawL.replace(/[（(].*$/, "").trim();
+                const matchedLm = cleanName ? lmList.find(lm => lm.name === cleanName || lm.nickname === cleanName) : null;
+                const phone = matchedLm?.phone || "";
+                const lv = matchedLm?.currentLevel ? String(matchedLm.currentLevel).toUpperCase() : "C";
+                const rate = getLeaderDailyRateByLevel(lv);
+                const vendorTxt = rawL ? `${cleanName}${phone ? "\n" + phone : ""}` : "（待派領隊）";
+                const rowObj = {
+                    item: isIntern ? "實習領隊" : `${i + 1}車領隊`,
+                    vendor: vendorTxt,
+                    estCost: "0",
+                    detail: `級距：${lv}級（$${rate.toLocaleString()}/天）(小費未包含預估團支)\n${OPS_LEADER_FIXED}`
+                };
+                if (isIntern) internRows.push(rowObj);
+                else rows.push(rowObj);
+            }
+
+            const vArr = Array.isArray(group.vehicles) ? group.vehicles : [];
+            const maxV = Math.max(vCount, vArr.filter(Boolean).length);
+            for (let i = 0; i < maxV; i++) {
+                const rawV = String(vArr[i] || "").trim();
+                const comp = rawV ? rawV.replace(/[（(].*$/, "").trim() : "（待派車）";
+                const specMatch = rawV.match(/[（(]([^）)]+)[）)]/);
+                const specStr = specMatch ? specMatch[1] : "出廠5內，四排椅";
+                rows.push({
+                    item: `${i + 1}車資訊`,
+                    vendor: `${comp}\n司機姓名/電話/車號：`,
+                    estCost: "0",
+                    detail: OPS_VEHICLE_FIXED_BASE(specStr)
+                });
+            }
+            return [...rows, ...internRows];
+        }
+
+        function ensureGroupOpsSheet(group) {
+            if (!group) return null;
+            if (!group.opsSheet || typeof group.opsSheet !== "object") {
+                const f = evaluateGroupFormation(group);
+                const vCount = group.vehicleCount || parseVehicleCountFromTourName(group.tourName);
+                const staffDir = getOpsStaffDirectory();
+                const kaka = staffDir.find(s => s.name.includes("楊凱翔")) || { name: "楊凱翔", phone: "0934-083110" };
+                const ctrl = staffDir.find(s => s.name.replace(/[\s\u3000]/g, "") === String(f.controller || "").replace(/[\s\u3000]/g, "")) || { name: f.controller || "團控", phone: "" };
+                const isIslandDefault = /金門|馬祖|澎湖|小琉球|綠島|蘭嶼/.test(String(group.tourName || ""));
+                const mode = isIslandDefault ? "ISLAND" : "DOMESTIC";
+                const dateRange = buildGroupDateRangeText(group) || group.departureDate || "";
+                group.opsSheet = {
+                    mode,
+                    groupCode: group.groupCode,
+                    tourName: group.tourName || "",
+                    dateRange,
+                    paxText: `${vCount} 車｜確認 ${Number(group.confirmedPax || 0)} 人`,
+                    lineCtrlName: kaka.name,
+                    lineCtrlPhone: kaka.phone || "0934-083110",
+                    lineCtrlApproved: false,
+                    lineCtrlApprovedAt: "",
+                    tourCtrlName: ctrl.name,
+                    tourCtrlPhone: ctrl.phone || "",
+                    tourCtrlApproved: false,
+                    tourCtrlApprovedAt: "",
+                    vehicleCount: vCount,
+                    selectedSales: [],
+                    checklist: getOpsChecklistMaster().map(label => ({ label, ctrlChecked: false, guideChecked: false })),
+                    leaderVehicleRows: buildOpsLeaderVehicleRowsFromGroup(group),
+                    days: [{
+                        title: "第一天",
+                        itinerary: "",
+                        mealsHotel: "",
+                        rows: [
+                            { item: "集合", vendor: "", estCost: "0", detail: OPS_GATHER_TPL },
+                            { item: "餐食", vendor: "", estCost: "0", detail: OPS_MEAL_TPL },
+                            { item: "景點", vendor: "", estCost: "0", detail: OPS_ATTR_TPL }
+                        ]
+                    }],
+                    islandInfo: { localInfo: "", localGuide: "", outboundFlight: "", inboundFlight: "", groupInfo: "", inflightMeal: "", mealsSummary: "", spotNote: "", guestLodging: "", tipNote: "", guideLayover: "", otherNote: "" },
+                    leaderTip: "0",
+                    driverTip: "0",
+                    pettyCash: "0",
+                    estBudgetOverride: "",
+                    accountingNote: "",
+                    specialNote: "",
+                    announcement: getOpsAnnMaster(mode),
+                    guideSignatureData: "",
+                    guideSignedAt: "",
+                    guideSignatureLocked: false,
+                    historyLogs: [{ user: "系統", time: formatNowStr(), desc: "建立操作書初版" }]
+                };
+            }
+            return group.opsSheet;
+        }
+
+        function getActiveOpsPair() {
+            const g = (dispatchState.groups || []).find(item => String(item.groupCode || "").trim().toUpperCase() === activeOpsGroupCode);
+            if (!g) return null;
+            return { group: g, st: ensureGroupOpsSheet(g) };
+        }
+
+        function addOpsHistory(desc) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            const user = activeOpsIsLeaderView ? "領隊（獨立檢視）" : (currentUser ? currentUser.name : "內部人員");
+            if (!Array.isArray(pair.st.historyLogs)) pair.st.historyLogs = [];
+            pair.st.historyLogs.unshift({ user, time: formatNowStr(), desc });
+            const badge = document.getElementById("opsHistCountBadge");
+            if (badge) badge.textContent = String(pair.st.historyLogs.length);
+            persistDispatchState();
+        }
+
+        window.openOpsSheetModal = function(groupCode, leaderMode = false) {
+            activeOpsGroupCode = String(groupCode || "").trim().toUpperCase();
+            activeOpsIsLeaderView = Boolean(leaderMode);
+            const pair = getActiveOpsPair();
+            if (!pair) {
+                showToast("找不到對應團號的操作書資料");
+                return;
+            }
+            document.body.classList.toggle("ops-leader-view", activeOpsIsLeaderView);
+            document.body.classList.toggle("ops-standalone-active", activeOpsIsLeaderView);
+            document.getElementById("opsModeSwitchGroup")?.classList.toggle("hidden", activeOpsIsLeaderView);
+            document.getElementById("opsCopyLeaderLinkBtn")?.classList.toggle("hidden", activeOpsIsLeaderView);
+            document.getElementById("opsCloseModalBtn")?.classList.toggle("hidden", activeOpsIsLeaderView);
+            document.getElementById("opsSheetModal")?.classList.remove("hidden");
+            renderOpsSheetView();
+        };
+
+        window.closeOpsSheetModal = function() {
+            document.getElementById("opsSheetModal")?.classList.add("hidden");
+            document.body.classList.remove("ops-print-active");
+        };
+
+        window.switchOpsDocMode = function(mode) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            pair.st.mode = mode;
+            addOpsHistory(`切換操作書版型為「${mode === "ISLAND" ? "離島版" : "國內版"}」`);
+            renderOpsSheetView();
+        };
+
+        window.copyOpsLeaderShareLink = function() {
+            if (!activeOpsGroupCode) return;
+            const urlObj = new URL(window.location.href);
+            urlObj.search = `?view=ops&code=${encodeURIComponent(activeOpsGroupCode)}`;
+            copyTextToClipboardSafe(urlObj.toString());
+            showToast("🔗 已複製領隊獨立操作書網址（固定連結・隱藏會計備註）！");
+        };
+
+        window.printCurrentOpsSheet = function() {
+            syncAllOpsPrintMirrors();
+            document.body.classList.add("ops-print-active");
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => document.body.classList.remove("ops-print-active"), 500);
+            }, 80);
+        };
+
+        window.toggleOpsHistoryDrawer = function() {
+            const pair = getActiveOpsPair();
+            const box = document.getElementById("opsHistoryListBox");
+            if (pair && box) {
+                const logs = Array.isArray(pair.st.historyLogs) ? pair.st.historyLogs : [];
+                box.innerHTML = logs.map(l => `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1"><div class="flex justify-between font-bold text-slate-900"><span>${escapeHtml(l.user)}</span><span class="font-mono text-slate-500">${escapeHtml(l.time)}</span></div><div class="text-slate-600">${escapeHtml(l.desc)}</div></div>`).join("") || `<div class="text-slate-400 text-center py-6">尚無紀錄</div>`;
+            }
+            document.getElementById("opsHistoryDrawer")?.classList.toggle("hidden");
+        };
+
+        function opsIsAllDualChecked(st) {
+            return Array.isArray(st.checklist) && st.checklist.length > 0 && st.checklist.every(it => Boolean(it.ctrlChecked) && Boolean(it.guideChecked));
+        }
+        function opsParseCost(v) {
+            const n = parseFloat(String(v || "").replace(/,/g, ""));
+            return Number.isFinite(n) ? n : 0;
+        }
+        function opsIsExcludedBudget(r) {
+            return /領隊|車輛|實習|車資|司機/.test(String(r?.item || ""));
+        }
+        function opsCalcEstBudget(st) {
+            let total = 0;
+            (st.leaderVehicleRows || []).forEach(r => { if (!opsIsExcludedBudget(r)) total += opsParseCost(r.estCost); });
+            (st.days || []).forEach(d => (d.rows || []).forEach(r => { if (!opsIsExcludedBudget(r)) total += opsParseCost(r.estCost); }));
+            return total;
+        }
+        window.syncOpsPrintSibling = function(el) {
+            const next = el?.nextElementSibling;
+            if (next && next.classList?.contains("ops-print-only-text")) next.textContent = el.value;
+        };
+        function syncAllOpsPrintMirrors() {
+            document.querySelectorAll("#opsSheetRenderContainer .ops-screen-only-edit").forEach(el => {
+                if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") syncOpsPrintSibling(el);
+            });
+        }
+        function opsAutoResizeTextareas() {
+            document.querySelectorAll("#opsSheetRenderContainer textarea.ops-auto-expand").forEach(ta => {
+                ta.style.overflow = "hidden";
+                ta.style.height = "0px";
+                const lc = (ta.value || "").split("\n").length;
+                ta.style.height = Math.max(24, ta.scrollHeight, lc * 17) + "px";
+                if (!ta.dataset.opsBound) {
+                    ta.dataset.opsBound = "1";
+                    ta.addEventListener("input", () => {
+                        ta.style.height = "0px";
+                        const l = (ta.value || "").split("\n").length;
+                        ta.style.height = Math.max(24, ta.scrollHeight, l * 17) + "px";
+                        syncOpsPrintSibling(ta);
+                    });
+                }
+            });
+        }
+        window.addEventListener("beforeprint", syncAllOpsPrintMirrors);
+
+        window.opsToggleApproval = function(role) {
+            const pair = getActiveOpsPair();
+            if (!pair || activeOpsIsLeaderView) return;
+            if (role === "LINE") {
+                if (!isManagerUser()) { showToast("🔒 只有「線控主管」可以點擊線控核准！"); return; }
+                pair.st.lineCtrlApproved = !pair.st.lineCtrlApproved;
+                pair.st.lineCtrlApprovedAt = pair.st.lineCtrlApproved ? formatNowStr() : "";
+                addOpsHistory(pair.st.lineCtrlApproved ? `線控主管完成核准` : `取消線控核准`);
+            } else {
+                if (isOpUser()) { showToast("🔒 只有「團控」可以點擊團控核准！"); return; }
+                pair.st.tourCtrlApproved = !pair.st.tourCtrlApproved;
+                pair.st.tourCtrlApprovedAt = pair.st.tourCtrlApproved ? formatNowStr() : "";
+                addOpsHistory(pair.st.tourCtrlApproved ? `團控完成核准` : `取消團控核准`);
+            }
+            renderOpsSheetView();
+        };
+
+        window.opsToggleChecklist = function(idx, side) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            const item = pair.st.checklist[idx];
+            if (!item) return;
+            if (side === "CTRL") {
+                if (activeOpsIsLeaderView) { showToast("領隊端僅可勾選「領隊」確認欄位"); return; }
+                item.ctrlChecked = !item.ctrlChecked;
+                addOpsHistory(`OP${item.ctrlChecked ? "確認" : "取消"}物品：${item.label}`);
+            } else {
+                item.guideChecked = !item.guideChecked;
+                addOpsHistory(`領隊${item.guideChecked ? "確認" : "取消"}物品：${item.label}`);
+            }
+            renderOpsSheetView();
+        };
+
+        window.opsAddGroupChecklistItem = function() {
+            const pair = getActiveOpsPair();
+            if (!pair || activeOpsIsLeaderView) return;
+            const name = prompt("新增本團專屬物品：");
+            if (!name || !name.trim()) return;
+            pair.st.checklist.push({ label: name.trim(), ctrlChecked: false, guideChecked: false });
+            addOpsHistory(`新增本團物品：${name.trim()}`);
+            renderOpsSheetView();
+        };
+
+        window.opsAddSales = function(val) {
+            const pair = getActiveOpsPair();
+            if (!pair || !val) return;
+            if (pair.st.selectedSales.length >= 10) return;
+            if (pair.st.selectedSales.some(s => s.name === val)) { renderOpsSheetView(); return; }
+            const found = getOpsStaffDirectory().find(s => s.name === val);
+            if (found) {
+                pair.st.selectedSales.push({ name: found.name, phone: found.phone || "" });
+                addOpsHistory(`新增負責業務：${found.name}`);
+                renderOpsSheetView();
+            }
+        };
+        window.opsRemoveSales = function(idx) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            const removed = pair.st.selectedSales.splice(idx, 1)[0];
+            if (removed) addOpsHistory(`移除負責業務：${removed.name}`);
+            renderOpsSheetView();
+        };
+
+        window.opsAddLvRow = function() {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            pair.st.leaderVehicleRows.push({ item: "新項目", vendor: "", estCost: "0", detail: "" });
+            addOpsHistory("新增一列領隊與車輛資訊");
+            renderOpsSheetView();
+        };
+        window.opsMoveLvRow = function(idx, delta) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            const t = idx + delta;
+            if (t < 0 || t >= pair.st.leaderVehicleRows.length) return;
+            const [p] = pair.st.leaderVehicleRows.splice(idx, 1);
+            pair.st.leaderVehicleRows.splice(t, 0, p);
+            persistDispatchState();
+            renderOpsSheetView();
+        };
+        window.opsDelLvRow = function(idx) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            pair.st.leaderVehicleRows.splice(idx, 1);
+            persistDispatchState();
+            renderOpsSheetView();
+        };
+
+        window.opsAddDay = function() {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            const n = pair.st.days.length + 1;
+            pair.st.days.push({
+                title: `第${n}天`,
+                itinerary: "",
+                mealsHotel: "早餐 -   午餐 -   晚餐 - \n【住宿飯店】",
+                rows: [
+                    { item: "餐食", vendor: "", estCost: "0", detail: OPS_MEAL_TPL },
+                    { item: "景點", vendor: "", estCost: "0", detail: OPS_ATTR_TPL }
+                ]
+            });
+            addOpsHistory(`新增第 ${n} 天行程`);
+            renderOpsSheetView();
+        };
+        window.opsDelDay = function(dIdx) {
+            const pair = getActiveOpsPair();
+            if (!pair || !confirm("確定刪除此天行程？")) return;
+            pair.st.days.splice(dIdx, 1);
+            persistDispatchState();
+            renderOpsSheetView();
+        };
+        window.opsAddDayRow = function(dIdx) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            pair.st.days[dIdx].rows.push({ item: "餐食", vendor: "", estCost: "0", detail: OPS_MEAL_TPL });
+            persistDispatchState();
+            renderOpsSheetView();
+        };
+        window.opsMoveDayRow = function(dIdx, rIdx, delta) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            const rows = pair.st.days[dIdx].rows;
+            const t = rIdx + delta;
+            if (t < 0 || t >= rows.length) return;
+            const [p] = rows.splice(rIdx, 1);
+            rows.splice(t, 0, p);
+            persistDispatchState();
+            renderOpsSheetView();
+        };
+        window.opsDelDayRow = function(dIdx, rIdx) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            pair.st.days[dIdx].rows.splice(rIdx, 1);
+            persistDispatchState();
+            renderOpsSheetView();
+        };
+        window.opsChangeDayItem = function(dIdx, rIdx, val) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            let nextVal = val;
+            if (val === "__CUSTOM__") {
+                const p = prompt("輸入自訂項目名稱：", pair.st.days[dIdx].rows[rIdx].item || "");
+                if (!p || !p.trim()) { renderOpsSheetView(); return; }
+                nextVal = p.trim();
+            }
+            const row = pair.st.days[dIdx].rows[rIdx];
+            row.item = nextVal;
+            const templates = getOpsItemMaster();
+            const found = templates.find(t => t.item === nextVal);
+            const cur = String(row.detail || "").trim();
+            const isKnown = !cur || templates.some(t => String(t.detail || "").trim() === cur);
+            if (isKnown && found) row.detail = found.detail;
+            persistDispatchState();
+            renderOpsSheetView();
+        };
+
+        // 線上簽名板控制（簽名前確認提示＋簽完鎖定不可取消）
+        function opsGetSigCanvas() { return document.getElementById("opsGuideSigCanvas"); }
+        function opsInitSigCanvas() {
+            const pair = getActiveOpsPair();
+            const canvas = opsGetSigCanvas();
+            if (!pair || !canvas) return;
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (pair.st.guideSignatureData) {
+                const img = new Image();
+                img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                img.src = pair.st.guideSignatureData;
+            }
+        }
+        function opsCanvasPt(e, canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const cx = e.touches?.[0]?.clientX ?? e.clientX;
+            const cy = e.touches?.[0]?.clientY ?? e.clientY;
+            return { x: ((cx - rect.left) / rect.width) * canvas.width, y: ((cy - rect.top) / rect.height) * canvas.height };
+        }
+        window.opsStartSig = function(e) {
+            const pair = getActiveOpsPair();
+            if (!pair) return;
+            if (pair.st.guideSignatureLocked) { showToast("簽名已完成並鎖定，無法取消或重簽。"); return; }
+            if (!opsIsAllDualChecked(pair.st)) { alert("請先讓「OP」與「領隊」皆完成雙向打勾確認，才可進行線上簽名！"); return; }
+            if (!pair.st._sigConfirmed) {
+                if (!confirm(OPS_SIG_NOTICE + "\n\n確定要開始簽名嗎？（簽完後即鎖定不可取消）")) return;
+                pair.st._sigConfirmed = true;
+            }
+            const canvas = opsGetSigCanvas();
+            if (!canvas) return;
+            e.preventDefault();
+            opsIsDrawingSig = true;
+            opsSigLastPt = opsCanvasPt(e, canvas);
+        };
+        window.opsMoveSig = function(e) {
+            if (!opsIsDrawingSig) return;
+            const canvas = opsGetSigCanvas();
+            if (!canvas) return;
+            e.preventDefault();
+            const ctx = canvas.getContext("2d");
+            const pt = opsCanvasPt(e, canvas);
+            ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(opsSigLastPt.x, opsSigLastPt.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+            opsSigLastPt = pt;
+        };
+        window.opsEndSig = function() {
+            if (!opsIsDrawingSig) return;
+            opsIsDrawingSig = false;
+            const pair = getActiveOpsPair();
+            const canvas = opsGetSigCanvas();
+            if (pair && canvas) {
+                pair.st.guideSignatureData = canvas.toDataURL("image/png");
+                pair.st.guideSignedAt = formatNowStr();
+                pair.st.guideSignatureLocked = true;
+                pair.st._sigConfirmed = false;
+                addOpsHistory("領隊完成線上簽名並鎖定");
+                renderOpsSheetView();
+            }
+        };
+
+        window.renderOpsSheetView = function() {
+            const pair = getActiveOpsPair();
+            const container = document.getElementById("opsSheetRenderContainer");
+            if (!pair || !container) return;
+            const { st } = pair;
+            const isIsland = st.mode === "ISLAND";
+            const themeColor = isIsland ? "bg-sky-900" : "bg-emerald-900";
+            const badgeText = isIsland ? "離島版・操作書" : "國內版・操作書";
+            const topTitle = document.getElementById("opsModalTopTitle");
+            if (topTitle) topTitle.textContent = `操作書｜${st.groupCode} ${st.tourName}`;
+            const histBadge = document.getElementById("opsHistCountBadge");
+            if (histBadge) histBadge.textContent = String((st.historyLogs || []).length);
+
+            const bD = document.getElementById("opsBtnDomestic");
+            const bI = document.getElementById("opsBtnIsland");
+            if (bD && bI) {
+                bD.className = !isIsland ? "px-2.5 py-1 rounded-lg text-[11px] font-black bg-emerald-500 text-slate-950" : "px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300";
+                bI.className = isIsland ? "px-2.5 py-1 rounded-lg text-[11px] font-black bg-sky-400 text-slate-950" : "px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300";
+            }
+
+            const ro = activeOpsIsLeaderView;
+            const autoEst = opsCalcEstBudget(st);
+            const estTotal = st.estBudgetOverride !== "" ? opsParseCost(st.estBudgetOverride) : autoEst;
+            const grandTotal = estTotal + opsParseCost(st.pettyCash);
+            const staffOpts = getOpsStaffDirectory().map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}${s.phone ? `（${escapeHtml(s.phone)}）` : ""}</option>`).join("");
+            const salesBadges = (st.selectedSales || []).map((s, idx) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-950 font-bold text-[11px]">${escapeHtml(s.name)} ${escapeHtml(s.phone || "")}${!ro ? `<button type="button" onclick="opsRemoveSales(${idx})" class="ops-no-print text-rose-500 font-black ml-0.5">×</button>` : ""}</span>`).join("") || `<span class="text-slate-400 text-[11px]">尚未選取業務</span>`;
+
+            const info = st.islandInfo || {};
+            const infF = (k, r = 1) => ro ? `<div class="whitespace-pre-wrap">${escapeHtml(info[k] || "")}</div>` : `<textarea rows="${r}" oninput="getActiveOpsPair().st.islandInfo['${k}']=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit w-full">${escapeHtml(info[k] || "")}</textarea><div class="ops-print-only-text">${escapeHtml(info[k] || "")}</div>`;
+            const islandTableHtml = isIsland ? `
+            <div class="mb-3 ops-avoid-break rounded-md overflow-hidden border border-slate-300">
+                <div class="bg-sky-900 text-white text-xs font-black px-3 py-1.5">領隊團體資訊表：</div>
+                <table class="ops-table border-0 text-xs"><tbody>
+                    <tr><th class="w-[16%]">LOCAL資訊</th><td class="w-[34%]">${infF("localInfo")}</td><th class="w-[16%]">當地導遊</th><td class="w-[34%]">${infF("localGuide")}</td></tr>
+                    <tr><th>去程航班</th><td colspan="3">${infF("outboundFlight")}</td></tr>
+                    <tr><th>回程航班</th><td colspan="3">${infF("inboundFlight")}</td></tr>
+                    <tr><th>團體資訊</th><td colspan="3">${infF("groupInfo", 2)}</td></tr>
+                    <tr><th>機上餐食</th><td colspan="3">${infF("inflightMeal")}</td></tr>
+                    <tr><th>行程餐食</th><td colspan="3">${infF("mealsSummary", 4)}</td></tr>
+                    <tr><th>景點備註</th><td colspan="3">${infF("spotNote")}</td></tr>
+                    <tr><th>客人住宿</th><td colspan="3">${infF("guestLodging", 3)}</td></tr>
+                    <tr><th>小費</th><td colspan="3">${infF("tipNote")}</td></tr>
+                    <tr><th>領隊寄鋪</th><td colspan="3">${infF("guideLayover")}</td></tr>
+                    <tr><th>其他資訊</th><td colspan="3">${infF("otherNote", 2)}</td></tr>
+                </tbody></table>
+            </div>` : "";
+
+            const itemOpts = [...new Set(getOpsItemMaster().map(x => x.item))];
+            const lvRowsHtml = (st.leaderVehicleRows || []).map((r, i) => `
+                <tr>
+                    <td class="font-bold">${ro ? escapeHtml(r.item) : `<input type="text" value="${escapeHtml(r.item)}" onchange="getActiveOpsPair().st.leaderVehicleRows[${i}].item=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-bold"><div class="ops-print-only-text font-bold">${escapeHtml(r.item)}</div>`}</td>
+                    <td>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(r.vendor)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.leaderVehicleRows[${i}].vendor=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit font-bold">${escapeHtml(r.vendor)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(r.vendor)}</div>`}</td>
+                    <td class="text-right font-mono">${ro ? escapeHtml(r.estCost || "0") : `<input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="getActiveOpsPair().st.leaderVehicleRows[${i}].estCost=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono text-right"><div class="ops-print-only-text font-mono text-right">${escapeHtml(r.estCost || "0")}</div>`}</td>
+                    <td><div class="flex items-start gap-1">${ro ? `<div class="whitespace-pre-wrap flex-1">${escapeHtml(r.detail)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.leaderVehicleRows[${i}].detail=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit flex-1">${escapeHtml(r.detail)}</textarea><div class="ops-print-only-text flex-1">${escapeHtml(r.detail)}</div><div class="ops-no-print flex flex-col gap-0.5 shrink-0"><button type="button" onclick="opsMoveLvRow(${i},-1)" ${i===0?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▲</button><button type="button" onclick="opsMoveLvRow(${i},1)" ${i===st.leaderVehicleRows.length-1?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▼</button><button type="button" onclick="opsDelLvRow(${i})" class="text-rose-500 font-black px-1">×</button></div>`}</div></td>
+                </tr>`).join("");
+
+            const daysHtml = (st.days || []).map((d, dIdx) => `
+            <div class="mb-3 ops-avoid-break rounded-md overflow-hidden border border-slate-300">
+                <div class="${isIsland ? "bg-sky-800" : "bg-emerald-800"} text-white text-xs font-black px-3 py-1.5 flex items-center justify-between gap-2">
+                    ${ro ? `<span>${escapeHtml(d.title)}</span>` : `<input type="text" value="${escapeHtml(d.title)}" onchange="getActiveOpsPair().st.days[${dIdx}].title=this.value; persistDispatchState();" class="bg-transparent border border-transparent hover:border-white/40 rounded px-1 font-black text-white w-60 focus:outline-none"><div class="ops-no-print flex gap-1.5"><button type="button" onclick="opsAddDayRow(${dIdx})" class="px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">+ 新增明細列</button><button type="button" onclick="opsDelDay(${dIdx})" class="px-2 py-0.5 rounded bg-rose-600 text-[10px] font-bold">刪除此天</button></div>`}
+                </div>
+                <div class="p-2.5 bg-slate-50 border-b border-slate-300 space-y-1.5 text-[11.5px]">
+                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">行程路線資訊</div>${ro ? `<div class="whitespace-pre-wrap">${escapeHtml(d.itinerary)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.days[${dIdx}].itinerary=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5">${escapeHtml(d.itinerary)}</textarea><div class="ops-print-only-text">${escapeHtml(d.itinerary)}</div>`}</div>
+                    <div><div class="text-[10px] font-black text-slate-500 mb-0.5">早午晚餐與住宿飯店</div>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(d.mealsHotel)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.days[${dIdx}].mealsHotel=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-1.5 font-bold">${escapeHtml(d.mealsHotel)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(d.mealsHotel)}</div>`}</div>
+                </div>
+                <table class="ops-table border-0">
+                    <thead><tr><th class="w-[10%]">項目</th><th class="w-[20%]">廠商資訊</th><th class="w-[12%]">預估團支</th><th class="w-[58%]">詳細內容說明</th></tr></thead>
+                    <tbody>${(d.rows || []).map((r, rIdx) => `
+                        <tr>
+                            <td>${ro ? `<strong>${escapeHtml(r.item)}</strong>` : `<select onchange="opsChangeDayItem(${dIdx},${rIdx},this.value)" class="ops-screen-only-edit w-full border border-slate-300 rounded px-1 py-1 text-[11px] font-bold bg-white">${itemOpts.map(o => `<option value="${escapeHtml(o)}" ${r.item===o?"selected":""}>${escapeHtml(o)}</option>`).join("")}${!itemOpts.includes(r.item)?`<option value="${escapeHtml(r.item)}" selected>${escapeHtml(r.item)}</option>`:""}<option value="__CUSTOM__">自訂...</option></select><div class="ops-print-only-text font-bold">${escapeHtml(r.item)}</div>`}</td>
+                            <td>${ro ? `<div class="whitespace-pre-wrap font-bold">${escapeHtml(r.vendor)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.days[${dIdx}].rows[${rIdx}].vendor=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit font-bold">${escapeHtml(r.vendor)}</textarea><div class="ops-print-only-text font-bold">${escapeHtml(r.vendor)}</div>`}</td>
+                            <td class="text-right font-mono">${ro ? escapeHtml(r.estCost || "0") : `<input type="text" value="${escapeHtml(r.estCost || "0")}" onchange="getActiveOpsPair().st.days[${dIdx}].rows[${rIdx}].estCost=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono text-right"><div class="ops-print-only-text font-mono text-right">${escapeHtml(r.estCost || "0")}</div>`}</td>
+                            <td><div class="flex items-start gap-1">${ro ? `<div class="whitespace-pre-wrap flex-1">${escapeHtml(r.detail)}</div>` : `<textarea rows="1" oninput="getActiveOpsPair().st.days[${dIdx}].rows[${rIdx}].detail=this.value; syncOpsPrintSibling(this);" onchange="persistDispatchState();" class="ops-editable-field ops-auto-expand ops-screen-only-edit flex-1">${escapeHtml(r.detail)}</textarea><div class="ops-print-only-text flex-1">${escapeHtml(r.detail)}</div><div class="ops-no-print flex flex-col gap-0.5 shrink-0"><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},-1)" ${rIdx===0?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▲</button><button type="button" onclick="opsMoveDayRow(${dIdx},${rIdx},1)" ${rIdx===d.rows.length-1?"disabled":""} class="text-[10px] px-1 border rounded disabled:opacity-30">▼</button><button type="button" onclick="opsDelDayRow(${dIdx},${rIdx})" class="text-rose-500 font-black px-1">×</button></div>`}</div></td>
+                        </tr>`).join("")}
+                    </tbody>
+                </table>
+            </div>`).join("");
+
+            container.innerHTML = `
+            <div class="ops-a4-sheet">
+                <div class="rounded-lg overflow-hidden border border-slate-300 mb-3">
+                    <div class="${themeColor} text-white px-4 py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-base font-black tracking-wide">何時旅行社有限公司｜${badgeText}</div>
+                            <div class="text-[11px] opacity-90">統編：54995659 ｜ 電話：02-2585-1606 ｜ 傳真：02-2585-1600</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-black shrink-0">※ 請勿讓客人看到此份資料</span>
+                    </div>
+                    <div class="bg-amber-50 border-b border-amber-200 px-3 py-1.5 text-[11px] font-bold text-amber-950 text-center">
+                        ☆★☆ 團體若有緊急狀況請聯繫線控卡卡；行程、飯店、訂團、保險相關請找團控；客人問題請直接找業務 ☆★☆
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 px-3 py-2 bg-slate-50 text-xs border-b border-slate-200">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div><strong>線控：</strong>${escapeHtml(st.lineCtrlName)} <span class="font-mono ml-1">${escapeHtml(st.lineCtrlPhone)}</span></div>
+                            <button type="button" onclick="opsToggleApproval('LINE')" class="px-2.5 py-1 rounded-lg text-[11px] font-black ${st.lineCtrlApproved ? "bg-emerald-600 text-white" : "bg-white border border-slate-400 text-slate-700"}">${st.lineCtrlApproved ? `✅ 已核准 ${st.lineCtrlApprovedAt.slice(5,16)}` : "○ 線控線上核准"}</button>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div><strong>團控：</strong>${escapeHtml(st.tourCtrlName)} <span class="font-mono ml-1">${escapeHtml(st.tourCtrlPhone)}</span></div>
+                            <button type="button" onclick="opsToggleApproval('TOUR')" class="px-2.5 py-1 rounded-lg text-[11px] font-black ${st.tourCtrlApproved ? "bg-emerald-600 text-white" : "bg-white border border-slate-400 text-slate-700"}">${st.tourCtrlApproved ? `✅ 已核准 ${st.tourCtrlApprovedAt.slice(5,16)}` : "○ 團控線上核准"}</button>
+                        </div>
+                    </div>
+                    <div class="px-3 py-2 bg-white border-b border-slate-200 text-xs flex flex-wrap items-center gap-2">
+                        <strong class="shrink-0">業務：</strong>
+                        <div class="flex flex-wrap items-center gap-1.5 flex-1">${salesBadges}</div>
+                        ${!ro ? `<select onchange="opsAddSales(this.value)" class="ops-no-print border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold bg-slate-50"><option value="">＋ 從名單新增業務...</option>${staffOpts}</select>` : ""}
+                    </div>
+                    <table class="ops-table border-0 text-xs"><tbody>
+                        <tr><th class="w-[10%] text-center align-middle bg-slate-100">團號</th><td class="w-[28%] text-center align-middle font-mono font-black">${escapeHtml(st.groupCode)}</td><th class="w-[10%] text-center align-middle bg-slate-100">團名</th><td class="w-[52%] text-center align-middle font-black">${escapeHtml(st.tourName)}</td></tr>
+                        <tr><th class="text-center align-middle bg-slate-100">日期</th><td class="text-center align-middle font-bold whitespace-nowrap">${escapeHtml(st.dateRange)}</td><th class="text-center align-middle bg-slate-100">人數</th><td class="text-center align-middle">${ro ? escapeHtml(st.paxText) : `<input type="text" value="${escapeHtml(st.paxText)}" onchange="getActiveOpsPair().st.paxText=this.value; addOpsHistory('修改人數資訊');" class="ops-editable-field font-bold text-center">`}</td></tr>
+                    </tbody></table>
+                </div>
+
+                ${islandTableHtml}
+
+                <div class="mb-3 ops-avoid-break">
+                    <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5 rounded-t-md flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2"><span>領隊出團前請確認以下物品與單據</span><span class="px-2 py-0.5 rounded text-[10px] ${opsIsAllDualChecked(st)?"bg-emerald-500 text-slate-950":"bg-amber-400 text-slate-950"}">${opsIsAllDualChecked(st)?"✅ 雙向確認完成（可線上簽名）":"⏳ 需OP＋領隊皆打V才可簽名"}</span></div>
+                        ${!ro ? `<button type="button" onclick="opsAddGroupChecklistItem()" class="ops-no-print px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">＋ 本團新增物品</button>` : ""}
+                    </div>
+                    <div class="border border-t-0 border-slate-300 rounded-b-md p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] bg-white">
+                        ${(st.checklist || []).map((item, idx) => `<div class="flex items-center gap-1.5 border-b border-slate-100 pb-1"><button type="button" onclick="opsToggleChecklist(${idx},'CTRL')" class="ops-dual-chk shrink-0 ${item.ctrlChecked?"on-ctrl":""}">${item.ctrlChecked?"✓OP":"OP"}</button><button type="button" onclick="opsToggleChecklist(${idx},'GUIDE')" class="ops-dual-chk shrink-0 ${item.guideChecked?"on-guide":""}">${item.guideChecked?"✓領隊":"領隊"}</button><span class="leading-tight break-words">${escapeHtml(item.label)}</span></div>`).join("")}
+                    </div>
+                </div>
+
+                <div class="mb-3 ops-avoid-break">
+                    <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5 rounded-t-md flex items-center justify-between"><strong class="font-black">領隊與車輛資訊</strong>${!ro?`<button type="button" onclick="opsAddLvRow()" class="ops-no-print px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold">＋ 新增一列</button>`:""}</div>
+                    <table class="ops-table"><thead><tr><th class="w-[10%]">項目</th><th class="w-[20%]">廠商資訊</th><th class="w-[12%]">預估團支</th><th class="w-[58%]">詳細內容說明</th></tr></thead><tbody>${lvRowsHtml}</tbody></table>
+                </div>
+
+                <div class="space-y-2 mb-3">${daysHtml}${!ro?`<div class="ops-no-print flex justify-center pt-1"><button type="button" onclick="opsAddDay()" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black">＋ 新增一天行程</button></div>`:""}</div>
+
+                <div class="mb-3 ops-avoid-break">
+                    <div class="grid grid-cols-2 sm:grid-cols-5 border border-slate-300 rounded-md overflow-hidden text-xs">
+                        <div class="p-2 border-r border-slate-200 bg-slate-50"><div class="text-[10px] font-bold text-slate-600 leading-tight">領隊小費<br><span class="text-slate-400">(回團後結)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.leaderTip||"0")}" onchange="getActiveOpsPair().st.leaderTip=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.leaderTip||"0")}</div></div>
+                        <div class="p-2 border-r border-slate-200 bg-slate-50"><div class="text-[10px] font-bold text-slate-600 leading-tight">司機小費<br><span class="text-slate-400">(和團支一起)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.driverTip||"0")}" onchange="getActiveOpsPair().st.driverTip=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.driverTip||"0")}</div></div>
+                        <div class="p-2 border-r border-slate-200 bg-white"><div class="text-[10px] font-bold text-slate-600 leading-tight">預估團支<br><span class="text-slate-400">(自動加總・可改)</span></div><input type="text" ${ro?"readonly":""} value="${estTotal.toLocaleString()}" onchange="getActiveOpsPair().st.estBudgetOverride=this.value; addOpsHistory('手動修改預估團支'); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${estTotal.toLocaleString()}</div></div>
+                        <div class="p-2 border-r border-slate-200 bg-white"><div class="text-[10px] font-bold text-slate-600 leading-tight">零用金<br><span class="text-slate-400">(可修改)</span></div><input type="text" ${ro?"readonly":""} value="${escapeHtml(st.pettyCash||"0")}" onchange="getActiveOpsPair().st.pettyCash=this.value; persistDispatchState(); renderOpsSheetView();" class="ops-editable-field ops-screen-only-edit font-mono font-black p-0 mt-1"><div class="ops-print-only-text font-mono font-black mt-1">${escapeHtml(st.pettyCash||"0")}</div></div>
+                        <div class="p-2 bg-amber-50"><div class="text-[10px] font-black text-amber-900 leading-tight">團支總計<br><span class="text-amber-700/80">(務必與OP點清)</span></div><div class="font-mono font-black text-base text-amber-950 mt-1">${grandTotal.toLocaleString()}</div></div>
+                    </div>
+                    <div class="ops-accounting-note-block mt-2 border border-slate-300 rounded-md overflow-hidden bg-white">
+                        <div class="bg-amber-50 px-3 py-1 text-[11px] font-black text-amber-950 border-b border-amber-200">會計備註（該團請款備註）</div>
+                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} oninput="getActiveOpsPair().st.accountingNote=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新會計備註');" placeholder="輸入該團請款備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.accountingNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.accountingNote||"")}</div></div>
+                    </div>
+                    <div class="mt-2 border border-slate-300 rounded-md overflow-hidden bg-white">
+                        <div class="bg-slate-100 px-3 py-1 text-[11px] font-black text-slate-800 border-b border-slate-200">備註（該團特殊備註）</div>
+                        <div class="p-2"><textarea rows="1" ${ro?"readonly":""} oninput="getActiveOpsPair().st.specialNote=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新團體特殊備註');" placeholder="輸入該團特殊備註..." class="ops-editable-field ops-auto-expand ops-screen-only-edit text-xs w-full">${escapeHtml(st.specialNote||"")}</textarea><div class="ops-print-only-text text-xs">${escapeHtml(st.specialNote||"")}</div></div>
+                    </div>
+                </div>
+
+                <div class="border border-slate-300 rounded-md overflow-hidden">
+                    <div class="bg-slate-800 text-white text-xs font-black px-3 py-1.5">公版公告與出團須知（可直接於下方格子修改）</div>
+                    <div class="p-2.5 bg-slate-50">${ro?`<div class="text-[11.5px] leading-relaxed whitespace-pre-wrap">${escapeHtml(st.announcement||"")}</div>`:`<textarea rows="1" oninput="getActiveOpsPair().st.announcement=this.value; syncOpsPrintSibling(this);" onchange="addOpsHistory('更新公版公告');" class="ops-editable-field ops-auto-expand ops-screen-only-edit bg-white border border-slate-200 rounded p-2 text-[11.5px] leading-relaxed w-full">${escapeHtml(st.announcement||"")}</textarea><div class="ops-print-only-text text-[11.5px] leading-relaxed">${escapeHtml(st.announcement||"")}</div>`}</div>
+                </div>
+
+                <div class="mt-3 flex justify-end ops-avoid-break">
+                    <div class="w-full sm:w-80 border border-slate-300 rounded-md p-2.5 bg-white space-y-1.5">
+                        <div class="flex items-center justify-between text-xs"><span class="font-black text-slate-900">領隊線上簽名${(st.vehicleCount||1)>=2?"（1車代表）":""}</span>${st.guideSignatureLocked?`<span class="text-[10px] font-black text-emerald-700">🔒 已鎖定</span>`:""}</div>
+                        <div class="text-[10px] leading-snug text-slate-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">${OPS_SIG_NOTICE}</div>
+                        <canvas id="opsGuideSigCanvas" width="320" height="80" onmousedown="opsStartSig(event)" onmousemove="opsMoveSig(event)" onmouseup="opsEndSig()" onmouseleave="opsEndSig()" ontouchstart="opsStartSig(event)" ontouchmove="opsMoveSig(event)" ontouchend="opsEndSig()" class="ops-sig-canvas ${st.guideSignatureLocked?"opacity-90 cursor-not-allowed":(opsIsAllDualChecked(st)?"":"opacity-50")}"></canvas>
+                        <div class="flex items-center justify-between text-[10px] text-slate-500"><span>${st.guideSignatureLocked?"🔒 簽名完成已鎖定（無法取消）":(opsIsAllDualChecked(st)?"已解鎖，點擊開始簽名":"🔒 雙向打V後解鎖簽名")}</span><span class="font-mono">${escapeHtml(st.guideSignedAt||"年　　月　　日")}</span></div>
+                    </div>
+                </div>
+            </div>`;
+            opsAutoResizeTextareas();
+            opsInitSigCanvas();
+        };
+
+        // 3 個公版 Modal 邏輯
+        window.openOpsChecklistTemplateModal = function() {
+            const list = [...getOpsChecklistMaster()];
+            dispatchState._draftOpsChecklistTpl = list;
+            renderOpsChecklistTplModal();
+            document.getElementById("opsChecklistTemplateModal")?.classList.remove("hidden");
+        };
+        window.closeOpsChecklistTemplateModal = function() { document.getElementById("opsChecklistTemplateModal")?.classList.add("hidden"); };
+        function renderOpsChecklistTplModal() {
+            const box = document.getElementById("opsTplChecklistItemsContainer");
+            const list = dispatchState._draftOpsChecklistTpl || [];
+            if (box) box.innerHTML = list.map((it, i) => `<div class="px-3 py-2 flex items-center justify-between"><span class="font-bold">${i+1}. ${escapeHtml(it)}</span><button type="button" onclick="dispatchState._draftOpsChecklistTpl.splice(${i},1); renderOpsChecklistTplModal();" class="text-rose-600 font-bold">刪除</button></div>`).join("");
+        }
+        window.addOpsTemplateChecklistItem = function() {
+            const inp = document.getElementById("opsNewTplItemInput");
+            const v = (inp?.value || "").trim();
+            if (!v) return;
+            dispatchState._draftOpsChecklistTpl.push(v);
+            inp.value = "";
+            renderOpsChecklistTplModal();
+        };
+        window.saveOpsChecklistTemplate = function() {
+            dispatchState.opsChecklistTemplate = [...(dispatchState._draftOpsChecklistTpl || OPS_DEFAULT_CHECKLIST)];
+            persistDispatchState();
+            closeOpsChecklistTemplateModal();
+            showToast("✅ 已儲存「操作書物品清單公版」並同步雲端！");
+        };
+
+        window.openOpsItemTemplateModal = function() {
+            dispatchState._draftOpsItemTpls = JSON.parse(JSON.stringify(getOpsItemMaster()));
+            renderOpsItemTplModal();
+            document.getElementById("opsItemTemplateModal")?.classList.remove("hidden");
+        };
+        window.closeOpsItemTemplateModal = function() { document.getElementById("opsItemTemplateModal")?.classList.add("hidden"); };
+        function renderOpsItemTplModal() {
+            const box = document.getElementById("opsItemTplListBox");
+            const list = dispatchState._draftOpsItemTpls || [];
+            if (box) box.innerHTML = list.map((e, i) => `<div class="p-3 rounded-xl border bg-slate-50 space-y-1.5"><div class="flex justify-between"><input type="text" value="${escapeHtml(e.item)}" onchange="dispatchState._draftOpsItemTpls[${i}].item=this.value.trim();" class="border rounded px-2 py-1 font-black bg-white w-36"><button type="button" onclick="dispatchState._draftOpsItemTpls.splice(${i},1); renderOpsItemTplModal();" class="text-rose-600 font-bold">刪除</button></div><textarea rows="3" onchange="dispatchState._draftOpsItemTpls[${i}].detail=this.value;" class="w-full border rounded px-2.5 py-1.5 font-mono text-[11px] bg-white">${escapeHtml(e.detail)}</textarea></div>`).join("");
+        }
+        window.addOpsItemTemplateEntry = function() {
+            const n = (document.getElementById("opsNewItemTplName")?.value || "").trim();
+            const d = document.getElementById("opsNewItemTplDetail")?.value || "";
+            if (!n) return;
+            dispatchState._draftOpsItemTpls.push({ item: n, detail: d });
+            document.getElementById("opsNewItemTplName").value = "";
+            document.getElementById("opsNewItemTplDetail").value = "";
+            renderOpsItemTplModal();
+        };
+        window.saveOpsItemTemplate = function() {
+            dispatchState.opsItemTemplates = dispatchState._draftOpsItemTpls || OPS_DEFAULT_ITEM_TPLS;
+            persistDispatchState();
+            closeOpsItemTemplateModal();
+            showToast("✅ 已儲存「操作書項目公版」並同步雲端！");
+        };
+
+        window.openOpsAnnouncementTemplateModal = function() {
+            opsCurrentAnnTplMode = "DOMESTIC";
+            dispatchState._draftOpsAnnTpls = {
+                DOMESTIC: getOpsAnnMaster("DOMESTIC"),
+                ISLAND: getOpsAnnMaster("ISLAND")
+            };
+            syncOpsAnnTplBtns();
+            document.getElementById("opsAnnTplTextarea").value = dispatchState._draftOpsAnnTpls.DOMESTIC;
+            document.getElementById("opsAnnouncementTemplateModal")?.classList.remove("hidden");
+        };
+        window.closeOpsAnnouncementTemplateModal = function() { document.getElementById("opsAnnouncementTemplateModal")?.classList.add("hidden"); };
+        window.switchOpsAnnTplMode = function(m) {
+            dispatchState._draftOpsAnnTpls[opsCurrentAnnTplMode] = document.getElementById("opsAnnTplTextarea").value;
+            opsCurrentAnnTplMode = m;
+            syncOpsAnnTplBtns();
+            document.getElementById("opsAnnTplTextarea").value = dispatchState._draftOpsAnnTpls[m] || "";
+        };
+        function syncOpsAnnTplBtns() {
+            const d = document.getElementById("opsBtnAnnTplDom"), i = document.getElementById("opsBtnAnnTplIsl");
+            if (d && i) {
+                d.className = opsCurrentAnnTplMode === "DOMESTIC" ? "px-3 py-1 rounded-lg font-black bg-emerald-600 text-white" : "px-3 py-1 rounded-lg font-bold bg-slate-200 text-slate-700";
+                i.className = opsCurrentAnnTplMode === "ISLAND" ? "px-3 py-1 rounded-lg font-black bg-sky-600 text-white" : "px-3 py-1 rounded-lg font-bold bg-slate-200 text-slate-700";
+            }
+        }
+        window.saveOpsAnnouncementTemplate = function() {
+            dispatchState._draftOpsAnnTpls[opsCurrentAnnTplMode] = document.getElementById("opsAnnTplTextarea").value;
+            dispatchState.opsAnnouncementTemplates = dispatchState._draftOpsAnnTpls;
+            persistDispatchState();
+            closeOpsAnnouncementTemplateModal();
+            showToast("✅ 已儲存「操作書公版公告」並同步雲端！");
+        };
+
+        // 偵測網址參數 ?view=ops&code=團號 -> 直接開啟領隊獨立檢視模式
+        function checkStandaloneOpsUrl() {
+            const p = new URLSearchParams(window.location.search);
+            if (p.get("view") === "ops" && p.get("code")) {
+                const targetCode = p.get("code").trim().toUpperCase();
+                if ((dispatchState.groups || []).some(g => String(g.groupCode || "").trim().toUpperCase() === targetCode)) {
+                    openOpsSheetModal(targetCode, true);
+                }
+            }
+        }
+
+
         async function bootstrap() {
             await buildCoreUsers();
             restoreSessionUser();
             renderAll();
             initFirebaseSync();
+            setTimeout(checkStandaloneOpsUrl, 1200);
         }
 
         // ==========================================
@@ -10160,6 +11084,131 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                         <tfoot id="lmsTableTfoot" class="bg-slate-900 text-white font-black whitespace-nowrap"></tfoot>
                     </table>
                 </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==========================================
+         📋 操作書主視窗 Modal（國內版／離島版 ＋ 獨立領隊檢視模式）
+    =========================================== -->
+    <div id="opsSheetModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-0 sm:p-3">
+        <div id="opsSheetModalDialog" class="bg-slate-200 w-full max-w-[1160px] h-full sm:h-[96vh] sm:rounded-2xl shadow-2xl border border-slate-400 flex flex-col overflow-hidden">
+            <!-- 操作書頂部工具列（列印時自動隱藏） -->
+            <div class="ops-no-print bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 border-b border-slate-700">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shrink-0">
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div id="opsModalTopTitle" class="text-xs sm:text-sm font-black truncate">操作書</div>
+                        <div class="text-[10px] text-slate-300 truncate">自動同步團控表領隊與車輛資訊・雙向打勾・線上簽名鎖定・A4無滾軸列印</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <div id="opsModeSwitchGroup" class="inline-flex bg-slate-800 p-0.5 rounded-xl border border-slate-700">
+                        <button type="button" id="opsBtnDomestic" onclick="switchOpsDocMode('DOMESTIC')" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-emerald-500 text-slate-950">🚌 國內版</button>
+                        <button type="button" id="opsBtnIsland" onclick="switchOpsDocMode('ISLAND')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white">✈️ 離島版</button>
+                    </div>
+                    <button type="button" id="opsCopyLeaderLinkBtn" onclick="copyOpsLeaderShareLink()" class="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-link"></i><span>複製領隊連結</span>
+                    </button>
+                    <button type="button" id="opsHistBtn" onclick="toggleOpsHistoryDrawer()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-clock-rotate-left"></i><span>紀錄 (<span id="opsHistCountBadge">0</span>)</span>
+                    </button>
+                    <button type="button" onclick="printCurrentOpsSheet()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-[11px] font-black flex items-center gap-1">
+                        <i class="fa-solid fa-print"></i><span>A4 列印</span>
+                    </button>
+                    <button type="button" id="opsCloseModalBtn" onclick="closeOpsSheetModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black">
+                        ✕ 關閉
+                    </button>
+                </div>
+            </div>
+            <!-- 紙本捲動容器 -->
+            <div id="opsSheetModalScroll" class="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-200">
+                <div id="opsSheetRenderContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作書編輯紀錄側欄 -->
+    <div id="opsHistoryDrawer" class="ops-no-print hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex justify-end" onclick="if(event.target===this) toggleOpsHistoryDrawer()">
+        <div class="w-full max-w-md bg-white h-full shadow-2xl p-5 flex flex-col gap-4 overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 class="text-sm font-black text-slate-900"><i class="fa-solid fa-clock-rotate-left text-indigo-600 mr-1.5"></i>本團操作書文字編輯紀錄</h3>
+                <button type="button" onclick="toggleOpsHistoryDrawer()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="opsHistoryListBox" class="space-y-2.5 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- 公版 1：操作書物品清單公版 Modal -->
+    <div id="opsChecklistTemplateModal" class="ops-no-print hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-black">操作書物品清單公版（不覆蓋已開出舊團）</h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5">在此調整僅影響未來新開出的操作書</p>
+                </div>
+                <button type="button" onclick="closeOpsChecklistTemplateModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
+                <div class="flex gap-2">
+                    <input id="opsNewTplItemInput" type="text" placeholder="輸入要新增至公版的物品名稱..." class="flex-1 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                    <button type="button" onclick="addOpsTemplateChecklistItem()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">+ 加入公版</button>
+                </div>
+                <div id="opsTplChecklistItemsContainer" class="divide-y divide-slate-200 border border-slate-200 rounded-xl"></div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="saveOpsChecklistTemplate()" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white font-black">儲存並同步雲端</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 公版 2：操作書項目公版 Modal -->
+    <div id="opsItemTemplateModal" class="ops-no-print hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-black">操作書項目公版（不覆蓋已開出舊團）</h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5">自行維護項目與對應詳細內容說明範本</p>
+                </div>
+                <button type="button" onclick="closeOpsItemTemplateModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 max-h-[70vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input id="opsNewItemTplName" type="text" placeholder="項目名稱（如：船班、接送）" class="sm:col-span-4 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                    <textarea id="opsNewItemTplDetail" rows="2" placeholder="對應預設詳細內容說明..." class="sm:col-span-6 border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]"></textarea>
+                    <button type="button" onclick="addOpsItemTemplateEntry()" class="sm:col-span-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">+ 新增</button>
+                </div>
+                <div id="opsItemTplListBox" class="space-y-2.5"></div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="saveOpsItemTemplate()" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white font-black">儲存並同步雲端</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 公版 3：操作書公版公告 Modal -->
+    <div id="opsAnnouncementTemplateModal" class="ops-no-print hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-black">操作書公版公告（不覆蓋已開出舊團）</h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5">儲存後作為未來新開團預設公告，已開出操作書維持原內容</p>
+                </div>
+                <button type="button" onclick="closeOpsAnnouncementTemplateModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="flex gap-2">
+                    <button type="button" id="opsBtnAnnTplDom" onclick="switchOpsAnnTplMode('DOMESTIC')" class="px-3 py-1 rounded-lg font-black bg-emerald-600 text-white">國內版公版公告</button>
+                    <button type="button" id="opsBtnAnnTplIsl" onclick="switchOpsAnnTplMode('ISLAND')" class="px-3 py-1 rounded-lg font-bold bg-slate-200 text-slate-700">離島版公版公告</button>
+                </div>
+                <textarea id="opsAnnTplTextarea" rows="10" class="w-full border border-slate-300 rounded-xl p-3 font-mono text-[11.5px] leading-relaxed bg-slate-50"></textarea>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeOpsAnnouncementTemplateModal()" class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">取消</button>
+                <button type="button" onclick="saveOpsAnnouncementTemplate()" class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black">儲存並同步雲端</button>
             </div>
         </div>
     </div>
