@@ -1817,6 +1817,11 @@
         }
 
         function renderGlobalNotificationCenter(triggerPopup = false) {
+            if (isOpUser()) {
+                document.getElementById("unreadLoginBannerPopup")?.classList.add("hidden");
+                document.getElementById("globalNotifDropdown")?.classList.add("hidden");
+                return;
+            }
             const bellBtn = document.getElementById("globalNotifBellBtn");
             const bellIcon = document.getElementById("globalNotifBellIcon");
             const badge = document.getElementById("globalNotifBadge");
@@ -2293,6 +2298,7 @@
                             const incomingMotherMap = (data.opsMotherTemplates && typeof data.opsMotherTemplates === "object") ? data.opsMotherTemplates : {};
                             appState.opsMotherTemplates = { ...(appState.opsMotherTemplates || {}), ...incomingMotherMap };
                             await buildHashedDirectory();
+                            if (!currentUser) restoreSessionUser();
                             saveToLocalCache();
 
                             const simInput = document.getElementById("simDateInput");
@@ -2525,9 +2531,11 @@
             inputEl.value = "";
             applyLoggedInUserUI();
             renderAll();
-            if (!isSalesViewActive()) {
+            if (!isSalesViewActive() && !isOpUser()) {
                 renderGlobalNotificationCenter(true);
                 startBackgroundSlackPolling();
+            } else if (isOpUser()) {
+                document.getElementById("unreadLoginBannerPopup")?.classList.add("hidden");
             }
             showToast(`歡迎回來，${matched.name}！`);
         };
@@ -6225,7 +6233,7 @@ ${shareUrl}
 
             renderAll();
             initFirebaseSync();
-            if (currentUser) startBackgroundSlackPolling();
+            if (currentUser && !isOpUser()) startBackgroundSlackPolling();
         }
 
         document.getElementById("formMotherCode").addEventListener("input", (e) => {

@@ -3529,6 +3529,7 @@ async function initFirebaseSync() {
                             opsCloudMotherTemplates = (data.opsMotherTemplates && typeof data.opsMotherTemplates === "object") ? data.opsMotherTemplates : {};
 
                             await buildCoreUsers();
+                            if (!currentUser) restoreSessionUser();
                         }
                         if (data && Array.isArray(data.products)) {
                             ganttAllProducts = data.products;
