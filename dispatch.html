@@ -2993,11 +2993,16 @@ https://www.horaz.com/dm/`;
             if (!code || !opsSheetObj || !isCloudConnected || !db) return false;
             try {
                 const opsDocRef = doc(db, "horaz_ops_sheets", code);
+                const newUpdatedAt = new Date().toISOString();
                 await setDoc(opsDocRef, sanitizeFirestorePayload({
                     ...opsSheetObj,
                     groupCode: code,
-                    updatedAt: new Date().toISOString()
+                    updatedAt: newUpdatedAt
                 }));
+                opsSheetObj.updatedAt = newUpdatedAt;
+                if (code === activeOpsGroupCode) {
+                    opsLoadedUpdatedAt = newUpdatedAt;
+                }
                 return true;
             } catch (err) {
                 console.error("saveOpsSheetToCloud error:", code, err);
@@ -9956,6 +9961,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
         }
 
         let opsPendingEditMeta = null;
+        let opsLoadedUpdatedAt = "";
 
         window.opsRecordFieldChange = function(fieldLabel, newVal, oldVal = "") {
             const cleanNew = String(newVal ?? "").trim();
@@ -9987,10 +9993,41 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             }
         }
 
-        window.saveOpsSheetNow = async function(silentSuccess = false) {
+        window.saveOpsSheetNow = async function(silentSuccess = false, forceOverwrite = false) {
             clearTimeout(opsAutoSaveTimer);
             const pair = getActiveOpsPairInternal();
             if (!pair || !pair.group || !pair.st) return false;
+            if (!forceOverwrite && isCloudConnected && db && opsLoadedUpdatedAt) {
+                try {
+                    const latestCloudOps = await loadOpsSheetFromCloud(pair.group.groupCode);
+                    const cloudUpdatedAt = String(latestCloudOps?.updatedAt || "");
+                    if (cloudUpdatedAt && cloudUpdatedAt > opsLoadedUpdatedAt) {
+                        const latestLogObj = Array.isArray(latestCloudOps.historyLogs) ? latestCloudOps.historyLogs[0] : null;
+                        const lastLog = latestLogObj
+                            ? `（最後異動：${latestLogObj.user || "其他同仁"} ${latestLogObj.time || ""}）`
+                            : "";
+                        const lastDescLine = latestLogObj && latestLogObj.desc
+                            ? `
+最後異動內容：${latestLogObj.desc}
+`
+                            : "";
+                        const confirmOverwrite = window.confirm(
+                            `⚠️ 偵測到這份操作書已被其他同仁更新${lastLog}！${lastDescLine}
+` +
+                            `• 按「確定」：仍以您目前的畫面覆蓋雲端
+` +
+                            `• 按「取消」：先不覆蓋（建議重新開啟查看最新內容）`
+                        );
+                        if (!confirmOverwrite) {
+                            updateOpsSyncBadge("error", "版本衝突未覆蓋");
+                            showToast("⚠️ 已取消覆蓋，雲端保留其他同仁的最新內容。");
+                            return false;
+                        }
+                    }
+                } catch (err) {
+                    console.warn("ops updatedAt conflict check skipped:", err);
+                }
+            }
             saveLocalCache();
             if (!activeOpsIsLeaderView && opsPendingEditMeta) {
                 const user = currentUser ? currentUser.name : "內部人員";
@@ -10093,7 +10130,9 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             const cloudOps = await loadOpsSheetFromCloud(activeOpsGroupCode);
             if (cloudOps && typeof cloudOps === "object") {
                 targetGroup.opsSheet = cloudOps;
+                opsLoadedUpdatedAt = String(cloudOps.updatedAt || "");
             } else {
+                opsLoadedUpdatedAt = "";
                 await loadAllMotherOpsTemplatesMerged();
             }
             const pair = getActiveOpsPair();
