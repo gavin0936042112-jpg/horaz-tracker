@@ -6961,14 +6961,14 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             if (!badge || !dot || !textEl) return;
             textEl.textContent = text;
             if (status === "saving") {
-                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-800";
-                dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-950/80 border border-amber-500/60 text-[11px] font-bold text-amber-300";
+                dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
             } else if (status === "error") {
-                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 border border-rose-300 text-xs font-bold text-rose-700";
-                dot.className = "w-2 h-2 rounded-full bg-rose-500";
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-950/80 border border-rose-500/60 text-[11px] font-bold text-rose-300";
+                dot.className = "w-2 h-2 rounded-full bg-rose-400";
             } else {
-                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-emerald-700";
-                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-600 text-[11px] font-bold text-emerald-300";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400";
             }
         }
 
@@ -7166,17 +7166,27 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
     =========================================== -->
     <div id="motherOpsTemplateModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-100 rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 overflow-hidden text-xs">
-            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
-                <div>
+            <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-start justify-between gap-3 shrink-0">
+                <div class="min-w-0">
                     <h3 class="text-base font-black flex items-center gap-2">
                         <i class="fa-solid fa-book-bookmark text-emerald-400"></i>
                         <span>母團每日行程公版（S 開頭系列團引用）</span>
                     </h3>
                     <p id="motherOpsTplSubtitle" class="text-[11px] text-slate-300 mt-0.5">儲存後同步雲端，未來新開或手動套用母團公版時會深拷貝至單團；已開出單團不受覆蓋</p>
                 </div>
-                <button type="button" onclick="closeMotherOpsTemplateModal()" class="text-slate-300 hover:text-white">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="motherOpsSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-600 text-[11px] font-bold text-emerald-300">
+                        <span id="motherOpsSyncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="motherOpsSyncText">已同步雲端</span>
+                    </span>
+                    <button type="button" id="motherOpsSaveNowBtn" onclick="saveMotherOpsTemplate()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black shadow-xs flex items-center gap-1 transition">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>立即儲存並同步雲端</span>
+                    </button>
+                    <button type="button" onclick="closeMotherOpsTemplateModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black transition">
+                        ✕ 關閉
+                    </button>
+                </div>
             </div>
             <div class="p-5 overflow-y-auto space-y-4 flex-1">
                 <input type="hidden" id="motherOpsTplCode">
@@ -7184,19 +7194,6 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                 <div class="flex justify-center pt-1">
                     <button type="button" onclick="addMotherOpsDay()" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black shadow-xs transition">
                         ＋ 新增一天行程
-                    </button>
-                </div>
-            </div>
-            <div class="px-6 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <span id="motherOpsSyncBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-emerald-700">
-                    <span id="motherOpsSyncDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span id="motherOpsSyncText">已同步雲端</span>
-                </span>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="closeMotherOpsTemplateModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-bold">取消</button>
-                    <button type="button" id="motherOpsSaveNowBtn" onclick="saveMotherOpsTemplate()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xs flex items-center gap-1.5">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
-                        <span>立即儲存並同步雲端</span>
                     </button>
                 </div>
             </div>
