@@ -10228,11 +10228,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             showToast(`✅ 已成功套用母團公版【${code}】至本團！`);
         };
 
-        window.closeOpsSheetModal = async function() {
-            const pair = getActiveOpsPairInternal();
-            if (pair && pair.group && pair.st) {
-                await window.saveOpsSheetNow(true);
-            }
+        window.closeOpsSheetModal = function() {
             document.getElementById("opsSheetModal")?.classList.add("hidden");
             document.body.classList.remove("ops-print-active");
         };

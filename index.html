@@ -6988,12 +6988,8 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             }
         }
 
-        window.closeMotherOpsTemplateModal = async function() {
-            const code = (document.getElementById("motherOpsTplCode")?.value || "").trim().toUpperCase();
-            if (code && window.draftMotherOpsTpl) {
-                await window.saveMotherOpsTemplate(true);
-                return;
-            }
+        window.closeMotherOpsTemplateModal = function() {
+            window.draftMotherOpsTpl = null;
             document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
         };
 
