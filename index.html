@@ -2398,10 +2398,7 @@
             const salesToDispatchBtn = document.getElementById("salesToDispatchBackBtn");
 
             if (currentUser) {
-                if (isOpUser() && !isSalesUrlMode) {
-                    window.location.href = "./dispatch.html";
-                    return;
-                }
+                // OP 登入產品順產中台：允許進入，但僅顯示「已上架開團甘特圖」（隱藏 12 項 SOP、上方新增/設定工具列與通知中心）
                 if (gate) gate.classList.add("hidden");
                 if (label) {
                     label.textContent = `${currentUser.name}（${currentUser.roleLabel}）`;
@@ -2437,6 +2434,19 @@
                     if (brandIconBox) brandIconBox.className = "w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center shadow-sm shrink-0 p-1";
 
                     const slackBtn = document.getElementById("slackSettingsNavBtn");
+                    const secBar = document.getElementById("secondaryActionBar");
+                    const notifWrap = document.getElementById("globalNotificationWrapper");
+                    const preLaunchSec = document.getElementById("preLaunchTableBody")?.closest("section");
+                    const mgrReviewEl = document.getElementById("managerReviewAlertContainer");
+                    const halfAlertEl = document.getElementById("halfwayAlertContainer");
+                    const opMode = isOpUser();
+                    if (secBar) secBar.classList.toggle("hidden", opMode);
+                    if (notifWrap) notifWrap.classList.toggle("hidden", opMode);
+                    if (preLaunchSec) preLaunchSec.classList.toggle("hidden", opMode);
+                    if (opMode) {
+                        mgrReviewEl?.classList.add("hidden");
+                        halfAlertEl?.classList.add("hidden");
+                    }
                     const mgrVisible = isManager();
                     [batchBtn, scheduleBtn, copySalesBtn, salesManageBtn, slackBtn].forEach(btn => {
                         if (!btn) return;
@@ -2655,7 +2665,7 @@
             // 2. 半期加開評估提醒橫幅
             const halfContainer = document.getElementById("halfwayAlertContainer");
             if (halfContainer) {
-                if (halfwayTriggeredItems.length > 0) {
+                if (halfwayTriggeredItems.length > 0 && !isOpUser()) {
                     halfContainer.classList.remove("hidden");
                     halfContainer.innerHTML = halfwayTriggeredItems.map(p => {
                         const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
@@ -3284,9 +3294,9 @@
                                 ${isLaunchedProductDelisted(p) ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-black">📦 已下架（無有效日期）</span>` : ""}
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
-                                ${p.motherCode ? `<button type="button" onclick="openMotherOpsTemplateModal('${escapeHtml(p.motherCode)}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-black" title="編輯此母團操作書公版（S開頭系列團引用）">📘 母團公版</button>` : ""}<button type="button" onclick="openProductModal('${p.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 text-xs" title="編輯行程與團期">
+                                ${p.motherCode ? `<button type="button" onclick="openMotherOpsTemplateModal('${escapeHtml(p.motherCode)}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-black" title="編輯此母團操作書公版（S開頭系列團引用）">📘 母團公版</button>` : ""}${!isOpUser() ? `<button type="button" onclick="openProductModal('${p.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 text-xs" title="編輯行程與團期">
                                     <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
+                                </button>` : ""}
                                 ${isManager() ? `
                                 <button type="button" onclick="openDeleteConfirmModal('${p.id}')" class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 text-xs" title="僅主管卡卡可刪除">
                                     <i class="fa-solid fa-trash-can"></i>
@@ -3298,22 +3308,22 @@
 
                         <div class="flex flex-wrap items-center gap-1.5">
                             ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold transition"><i class="fa-solid fa-globe text-sky-600"></i>官網網址</a>` : ""}
-                            ${p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold transition"><i class="fa-brands fa-slack text-purple-600"></i>SLACK籌備</a>` : ""}
-                            ${p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition"><i class="fa-solid fa-rocket text-indigo-600"></i>SLACK開團</a>` : ""}
-                            <button type="button" onclick="openMessageHistoryModal('${p.id}')" class="${ganttBoardBtnClass}">
+                            ${!isOpUser() && p.slackUrl ? `<a href="${escapeHtml(p.slackUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold transition"><i class="fa-brands fa-slack text-purple-600"></i>SLACK籌備</a>` : ""}
+                            ${!isOpUser() && p.slackLaunchUrl ? `<a href="${escapeHtml(p.slackLaunchUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition"><i class="fa-solid fa-rocket text-indigo-600"></i>SLACK開團</a>` : ""}
+                            ${!isOpUser() ? `<button type="button" onclick="openMessageHistoryModal('${p.id}')" class="${ganttBoardBtnClass}">
                                 ${ganttBoardBtnInner}
-                            </button>
-                            ${ganttReadReceipts.badgeHtml}
+                            </button>` : ""}
+                            ${!isOpUser() ? ganttReadReceipts.badgeHtml : ""}
                             <button type="button" onclick="openPricingViewModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold transition">
                                 <span>💰 報價資訊</span>
                             </button>
                             ${p.motherCode ? `<button type="button" onclick="copyHotelStatusShareUrl('${escapeHtml(p.motherCode)}', '${escapeHtml(p.tourName)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-300 text-[11px] font-bold transition" title="一鍵複製給飯店的專屬免登入賣況連結">
                                 <span>🔗 賣況連結</span>
                             </button>` : ""}
-                            <button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
+                            ${!isOpUser() ? `<button type="button" onclick="openExtraBatchModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition">
                                 <i class="fa-solid fa-plus"></i>加開梯次
-                            </button>
-                            <span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-black">共開 ${sortedDates.length} 團${dateRangeText}</span>
+                            </button>` : ""}
+                            ${!isOpUser() ? `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-black">共開 ${sortedDates.length} 團${dateRangeText}</span>` : ""}
                         </div>
                     </div>
 
