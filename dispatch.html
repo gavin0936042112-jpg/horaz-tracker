@@ -3528,6 +3528,7 @@ async function initFirebaseSync() {
                             opsCloudStaffPhones = (data.staffPhones && typeof data.staffPhones === "object") ? data.staffPhones : {};
                             opsCloudMotherTemplates = (data.opsMotherTemplates && typeof data.opsMotherTemplates === "object") ? data.opsMotherTemplates : {};
 
+                            await buildCoreUsers();
                         }
                         if (data && Array.isArray(data.products)) {
                             ganttAllProducts = data.products;
