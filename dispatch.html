@@ -9969,8 +9969,65 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             opsScheduleAutoSave(detail);
         };
 
+        function updateOpsSyncBadge(status, text) {
+            const badge = document.getElementById("opsCloudSyncBadge");
+            const dot = document.getElementById("opsCloudSyncDot");
+            const textEl = document.getElementById("opsCloudSyncText");
+            if (!badge || !dot || !textEl) return;
+            textEl.textContent = text;
+            if (status === "saving") {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-950/80 border border-amber-500/60 text-[11px] font-bold text-amber-300";
+                dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+            } else if (status === "error") {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-950/80 border border-rose-500/60 text-[11px] font-bold text-rose-300";
+                dot.className = "w-2 h-2 rounded-full bg-rose-400";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-600 text-[11px] font-bold text-emerald-300";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+            }
+        }
+
+        window.saveOpsSheetNow = async function(silentSuccess = false) {
+            clearTimeout(opsAutoSaveTimer);
+            const pair = getActiveOpsPairInternal();
+            if (!pair || !pair.group || !pair.st) return false;
+            saveLocalCache();
+            if (!activeOpsIsLeaderView && opsPendingEditMeta) {
+                const user = currentUser ? currentUser.name : "內部人員";
+                if (!Array.isArray(pair.st.historyLogs)) pair.st.historyLogs = [];
+                pair.st.historyLogs.unshift({
+                    user,
+                    time: formatNowStr(),
+                    desc: opsPendingEditMeta.detail || "手動儲存操作書",
+                    fieldLabel: opsPendingEditMeta.fieldLabel || "",
+                    oldVal: opsPendingEditMeta.oldVal || "",
+                    newVal: opsPendingEditMeta.newVal || ""
+                });
+                opsPendingEditMeta = null;
+                const hBadge = document.getElementById("opsHistCountBadge");
+                if (hBadge) hBadge.textContent = String(pair.st.historyLogs.length);
+                if (!document.getElementById("opsHistoryDrawer")?.classList.contains("hidden")) {
+                    renderOpsHistoryListBox();
+                }
+            }
+            const btn = document.getElementById("opsSaveNowBtn");
+            if (btn) btn.disabled = true;
+            updateOpsSyncBadge("saving", "儲存中...");
+            const ok = await saveOpsSheetToCloud(pair.group.groupCode, pair.st);
+            if (btn) btn.disabled = false;
+            if (ok) {
+                updateOpsSyncBadge("online", "已同步雲端");
+                if (!silentSuccess) showToast("✅ 操作書已儲存並同步至雲端！");
+            } else {
+                updateOpsSyncBadge("error", "寫入失敗");
+                showToast("❌ 操作書雲端寫入失敗，請確認網路或稍後再點「立即儲存」！");
+            }
+            return ok;
+        };
+
         window.opsScheduleAutoSave = function(desc = "編輯操作書內容") {
             saveLocalCache();
+            updateOpsSyncBadge("saving", "儲存中...");
             clearTimeout(opsAutoSaveTimer);
             opsAutoSaveTimer = setTimeout(async () => {
                 const pair = getActiveOpsPairInternal();
@@ -9994,7 +10051,13 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
                     }
                 }
                 if (pair && pair.group && pair.st) {
-                    await saveOpsSheetToCloud(pair.group.groupCode, pair.st);
+                    const ok = await saveOpsSheetToCloud(pair.group.groupCode, pair.st);
+                    if (ok) {
+                        updateOpsSyncBadge("online", "已同步雲端");
+                    } else {
+                        updateOpsSyncBadge("error", "寫入失敗");
+                        showToast("❌ 操作書自動同步失敗，請點擊上方「立即儲存並同步雲端」重試！");
+                    }
                 }
             }, 450);
         };
@@ -10041,6 +10104,7 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             document.getElementById("opsCopyLeaderLinkBtn")?.classList.toggle("hidden", activeOpsIsLeaderView);
             document.getElementById("opsApplyMotherTplBtn")?.classList.toggle("hidden", activeOpsIsLeaderView);
             document.getElementById("opsCloseModalBtn")?.classList.toggle("hidden", activeOpsIsLeaderView);
+            updateOpsSyncBadge("online", "已同步雲端");
             document.getElementById("opsSheetModal")?.classList.remove("hidden");
             renderOpsSheetView();
         };
@@ -10125,7 +10189,11 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             showToast(`✅ 已成功套用母團公版【${code}】至本團！`);
         };
 
-        window.closeOpsSheetModal = function() {
+        window.closeOpsSheetModal = async function() {
+            const pair = getActiveOpsPairInternal();
+            if (pair && pair.group && pair.st) {
+                await window.saveOpsSheetNow(true);
+            }
             document.getElementById("opsSheetModal")?.classList.add("hidden");
             document.body.classList.remove("ops-print-active");
         };
@@ -11580,6 +11648,13 @@ await buildCoreUsers();
                     </button>
                     <button type="button" id="opsApplyMotherTplBtn" onclick="openApplyMotherOpsTemplateModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black flex items-center gap-1" title="選擇並套用母團操作書公版到本團">
                         <i class="fa-solid fa-book-bookmark"></i><span>套用母團公版</span>
+                    </button>
+                    <span id="opsCloudSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-600 text-[11px] font-bold text-emerald-300">
+                        <span id="opsCloudSyncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="opsCloudSyncText">已同步雲端</span>
+                    </span>
+                    <button type="button" id="opsSaveNowBtn" onclick="saveOpsSheetNow()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black flex items-center gap-1 shadow-xs transition" title="立即儲存並強制寫入雲端">
+                        <i class="fa-solid fa-cloud-arrow-up"></i><span>立即儲存並同步雲端</span>
                     </button>
                     <button type="button" id="opsHistBtn" onclick="toggleOpsHistoryDrawer()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1">
                         <i class="fa-solid fa-clock-rotate-left"></i><span>紀錄 (<span id="opsHistCountBadge">0</span>)</span>
