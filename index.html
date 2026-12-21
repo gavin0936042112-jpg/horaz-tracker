@@ -7002,15 +7002,44 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             });
         }
 
+        function syncMotherOpsEditorFromDom() {
+            if (!window.draftMotherOpsTpl || !Array.isArray(window.draftMotherOpsTpl.days)) return;
+            const dayCards = document.querySelectorAll("#motherOpsDaysBox > [data-day-idx]");
+            dayCards.forEach(card => {
+                const dIdx = Number(card.dataset.dayIdx);
+                const dayObj = window.draftMotherOpsTpl.days[dIdx];
+                if (!dayObj) return;
+                const titleInp = card.querySelector("[data-mops-title]");
+                const itinTa = card.querySelector("[data-mops-itinerary]");
+                const mealsTa = card.querySelector("[data-mops-meals]");
+                if (titleInp) dayObj.title = titleInp.value;
+                if (itinTa) dayObj.itinerary = itinTa.value;
+                if (mealsTa) dayObj.mealsHotel = mealsTa.value;
+
+                const rowEls = card.querySelectorAll("tbody > tr[data-row-idx]");
+                rowEls.forEach(tr => {
+                    const rIdx = Number(tr.dataset.rowIdx);
+                    const rowObj = (dayObj.rows || [])[rIdx];
+                    if (!rowObj) return;
+                    const vendorTa = tr.querySelector("[data-mops-vendor]");
+                    const costInp = tr.querySelector("[data-mops-cost]");
+                    const detailTa = tr.querySelector("[data-mops-detail]");
+                    if (vendorTa) rowObj.vendor = vendorTa.value;
+                    if (costInp) rowObj.estCost = costInp.value;
+                    if (detailTa) rowObj.detail = detailTa.value;
+                });
+            });
+        }
+
         function renderMotherOpsEditor() {
             if (!window.draftMotherOpsTpl) return;
             const daysBox = document.getElementById("motherOpsDaysBox");
             if (!daysBox) return;
 
             daysBox.innerHTML = (window.draftMotherOpsTpl.days || []).map((d, dIdx) => `
-                <div class="rounded-lg overflow-hidden border border-slate-300 bg-white shadow-xs">
+                <div data-day-idx="${dIdx}" class="rounded-lg overflow-hidden border border-slate-300 bg-white shadow-xs">
                     <div class="bg-emerald-900 text-white text-xs font-black px-3 py-2 flex items-center justify-between gap-2">
-                        <input type="text" value="${escapeHtml(d.title || "")}" oninput="window.draftMotherOpsTpl.days[${dIdx}].title=this.value"
+                        <input type="text" data-mops-title value="${escapeHtml(d.title || "")}" oninput="window.draftMotherOpsTpl.days[${dIdx}].title=this.value"
                                class="bg-transparent border border-transparent hover:border-white/40 focus:border-white rounded px-1.5 py-0.5 font-black text-white w-56 focus:outline-none">
                         <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button" onclick="addMotherOpsDayRow(${dIdx})" class="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">+ 新增明細列</button>
@@ -7020,12 +7049,12 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                     <div class="p-3 bg-slate-50 border-b border-slate-300 space-y-2.5">
                         <div>
                             <div class="text-[11px] font-black text-slate-600 mb-1">行程路線資訊</div>
-                            <textarea rows="1" oninput="window.draftMotherOpsTpl.days[${dIdx}].itinerary=this.value; this.style.height='0px'; this.style.height=Math.max(32, this.scrollHeight)+'px';"
+                            <textarea rows="1" data-mops-itinerary oninput="window.draftMotherOpsTpl.days[${dIdx}].itinerary=this.value; this.style.height='0px'; this.style.height=Math.max(32, this.scrollHeight)+'px';"
                                       class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-600 resize-none">${escapeHtml(d.itinerary || "")}</textarea>
                         </div>
                         <div>
                             <div class="text-[11px] font-black text-slate-600 mb-1">早午晚餐與住宿飯店</div>
-                            <textarea rows="1" oninput="window.draftMotherOpsTpl.days[${dIdx}].mealsHotel=this.value; this.style.height='0px'; this.style.height=Math.max(32, this.scrollHeight)+'px';"
+                            <textarea rows="1" data-mops-meals oninput="window.draftMotherOpsTpl.days[${dIdx}].mealsHotel=this.value; this.style.height='0px'; this.style.height=Math.max(32, this.scrollHeight)+'px';"
                                       class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:border-emerald-600 resize-none">${escapeHtml(d.mealsHotel || "")}</textarea>
                         </div>
                     </div>
@@ -7042,7 +7071,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                             ${(d.rows || []).map((r, rIdx) => {
                                 const opts = MOTHER_OPS_ITEM_LIST.includes(r.item) ? MOTHER_OPS_ITEM_LIST : [...MOTHER_OPS_ITEM_LIST, r.item].filter(Boolean);
                                 return `
-                                <tr class="align-top">
+                                <tr data-row-idx="${rIdx}" class="align-top">
                                     <td class="border border-slate-300 p-2">
                                         <select onchange="changeMotherOpsDayItem(${dIdx}, ${rIdx}, this.value)"
                                                 class="w-full border border-slate-300 rounded-md px-1.5 py-1 font-bold bg-white focus:outline-none focus:border-emerald-600">
@@ -7051,16 +7080,16 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                                         </select>
                                     </td>
                                     <td class="border border-slate-300 p-2">
-                                        <textarea rows="1" oninput="window.draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].vendor=this.value; this.style.height='0px'; this.style.height=Math.max(28, this.scrollHeight)+'px';"
+                                        <textarea rows="1" data-mops-vendor oninput="window.draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].vendor=this.value; this.style.height='0px'; this.style.height=Math.max(28, this.scrollHeight)+'px';"
                                                   class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-sky-50/40 rounded px-1.5 py-1 font-bold focus:outline-none resize-none">${escapeHtml(r.vendor || "")}</textarea>
                                     </td>
                                     <td class="border border-slate-300 p-2">
-                                        <input type="text" value="${escapeHtml(r.estCost || "0")}" oninput="window.draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].estCost=this.value"
+                                        <input type="text" data-mops-cost value="${escapeHtml(r.estCost || "0")}" oninput="window.draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].estCost=this.value"
                                                class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-sky-50/40 rounded px-1.5 py-1 font-mono text-right focus:outline-none">
                                     </td>
                                     <td class="border border-slate-300 p-2">
                                         <div class="flex items-start gap-1.5">
-                                            <textarea rows="1" oninput="window.draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].detail=this.value; this.style.height='0px'; this.style.height=Math.max(28, this.scrollHeight)+'px';"
+                                            <textarea rows="1" data-mops-detail oninput="window.draftMotherOpsTpl.days[${dIdx}].rows[${rIdx}].detail=this.value; this.style.height='0px'; this.style.height=Math.max(28, this.scrollHeight)+'px';"
                                                       class="flex-1 bg-transparent border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-sky-50/40 rounded px-1.5 py-1 leading-relaxed focus:outline-none resize-none">${escapeHtml(r.detail || "")}</textarea>
                                             <div class="flex flex-col items-center gap-0.5 shrink-0">
                                                 <button type="button" onclick="moveMotherOpsDayRow(${dIdx}, ${rIdx}, -1)" ${rIdx === 0 ? "disabled" : ""} class="w-5 h-5 flex items-center justify-center rounded border border-slate-300 bg-white hover:bg-slate-100 text-[9px] disabled:opacity-30">▲</button>
@@ -7124,6 +7153,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
 
         window.changeMotherOpsDayItem = function(dIdx, rIdx, val) {
             if (!window.draftMotherOpsTpl) return;
+            syncMotherOpsEditorFromDom();
             let nextVal = val;
             if (val === "__CUSTOM__") {
                 const p = prompt("輸入自訂項目名稱：", window.draftMotherOpsTpl.days[dIdx].rows[rIdx].item || "");
@@ -7145,6 +7175,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                 document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
                 return false;
             }
+            syncMotherOpsEditorFromDom();
             const btn = document.getElementById("motherOpsSaveNowBtn");
             if (btn) btn.disabled = true;
             updateMotherOpsSyncBadge("saving", "儲存中...");
