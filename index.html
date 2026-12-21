@@ -6894,6 +6894,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
         // 📘 母團操作書公版管理（僅呈現每日行程・同步雲端 main_board_v1.opsMotherTemplates）
         // ==========================================
         window.draftMotherOpsTpl = null;
+        let motherOpsLoadedUpdatedAt = "";
 
         const MOTHER_OPS_MEAL_TPL = "餐標：$0000/桌，退0成，素套$0，飲料$0，司領$0\n預訂：葷食0位，素食0位，飲料每桌0瓶，司領0位\n地址：\n憑證：匯款訂金$(/)，開收據/稅外加/含稅發票";
         const MOTHER_OPS_ATTR_TPL = "費用：全票$000/人，半票$0/人，領隊$0/人(有證免費)\n預訂：全票0人，半票0人，領隊0人。\n地址：\n憑證：匯款訂金$(/)，開收據/稅外加/含稅發票";
@@ -6941,6 +6942,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             const map = (appState.opsMotherTemplates && typeof appState.opsMotherTemplates === "object") ? appState.opsMotherTemplates : {};
             const cloudTpl = await loadMotherOpsTemplateFromCloud(cleanCode);
             const existing = cloudTpl || map[cleanCode] || loadMotherOpsLocalCache(cleanCode);
+            motherOpsLoadedUpdatedAt = String((cloudTpl && cloudTpl.updatedAt) || (existing && existing.updatedAt) || "");
             window.draftMotherOpsTpl = JSON.parse(JSON.stringify(existing && Array.isArray(existing.days) && existing.days.length > 0 ? existing : getDefaultMotherOpsTpl(prod)));
             if (existing) {
                 appState.opsMotherTemplates = { ...map, [cleanCode]: window.draftMotherOpsTpl };
@@ -7140,13 +7142,62 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             if (!appState.opsMotherTemplates || typeof appState.opsMotherTemplates !== "object") {
                 appState.opsMotherTemplates = {};
             }
-            const cloned = JSON.parse(JSON.stringify(window.draftMotherOpsTpl));
+            let baseHistoryLogs = Array.isArray(window.draftMotherOpsTpl.historyLogs)
+                ? [...window.draftMotherOpsTpl.historyLogs]
+                : [];
+            if (isCloudConnected && db && motherOpsLoadedUpdatedAt) {
+                try {
+                    const latestCloudTpl = await loadMotherOpsTemplateFromCloud(code);
+                    const cloudUpdatedAt = String(latestCloudTpl?.updatedAt || "");
+                    if (Array.isArray(latestCloudTpl?.historyLogs) && latestCloudTpl.historyLogs.length > baseHistoryLogs.length) {
+                        baseHistoryLogs = [...latestCloudTpl.historyLogs];
+                    }
+                    if (cloudUpdatedAt && cloudUpdatedAt > motherOpsLoadedUpdatedAt) {
+                        const latestLogObj = Array.isArray(latestCloudTpl?.historyLogs) ? latestCloudTpl.historyLogs[0] : null;
+                        const lastLog = latestLogObj
+                            ? `（最後異動：${latestLogObj.user || "其他同仁"} ${latestLogObj.time || ""}）`
+                            : `（雲端更新時間：${cloudUpdatedAt.slice(0, 19).replace("T", " ")}）`;
+                        const lastDescLine = latestLogObj && latestLogObj.desc
+                            ? `\n最後異動內容：${latestLogObj.desc}\n`
+                            : "";
+                        const confirmOverwrite = window.confirm(
+                            `⚠️ 偵測到母團【${code}】操作書公版已被其他同仁更新${lastLog}！${lastDescLine}\n` +
+                            `• 按「確定」：仍以您目前的畫面覆蓋雲端公版\n` +
+                            `• 按「取消」：先不覆蓋（建議重新開啟查看最新公版）`
+                        );
+                        if (!confirmOverwrite) {
+                            if (btn) btn.disabled = false;
+                            updateMotherOpsSyncBadge("error", "版本衝突未覆蓋");
+                            showToast(`⚠️ 已取消覆蓋，雲端保留母團【${code}】的最新公版。`);
+                            return false;
+                        }
+                    }
+                } catch (err) {
+                    console.warn("mother ops updatedAt conflict check skipped:", err);
+                }
+            }
+            const nowIso = new Date().toISOString();
+            const operatorName = currentUser ? currentUser.name : "內部人員";
+            const dayCount = Array.isArray(window.draftMotherOpsTpl.days) ? window.draftMotherOpsTpl.days.length : 0;
+            const newLogEntry = {
+                user: operatorName,
+                time: formatNowStr(),
+                desc: `更新母團【${code}】每日行程公版（共 ${dayCount} 天）`
+            };
+            const nextHistoryLogs = [newLogEntry, ...baseHistoryLogs].slice(0, 50);
+            const cloned = {
+                ...JSON.parse(JSON.stringify(window.draftMotherOpsTpl)),
+                historyLogs: nextHistoryLogs,
+                updatedAt: nowIso
+            };
+            window.draftMotherOpsTpl.historyLogs = nextHistoryLogs;
             appState.opsMotherTemplates[code] = cloned;
             saveToLocalCache();
             const ok = await saveMotherOpsTemplateToCloud(code, cloned);
 
             if (btn) btn.disabled = false;
             if (ok) {
+                motherOpsLoadedUpdatedAt = cloned.updatedAt || new Date().toISOString();
                 updateMotherOpsSyncBadge("online", "已同步雲端");
                 document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
                 if (!silentClose) showToast(`✅ 已儲存母團【${code}】每日行程公版並同步雲端！`);
