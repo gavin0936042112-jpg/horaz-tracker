@@ -2164,6 +2164,16 @@
             }
         }
 
+        function formatNowFullStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, "0");
+            const d = String(now.getDate()).padStart(2, "0");
+            const hh = String(now.getHours()).padStart(2, "0");
+            const mm = String(now.getMinutes()).padStart(2, "0");
+            return `${y}-${m}-${d} ${hh}:${mm}`;
+        }
+
         async function saveMotherOpsTemplateToCloud(motherCode, tplObj) {
             const code = String(motherCode || "").trim().toUpperCase();
             if (!code || !tplObj) return false;
@@ -2171,11 +2181,15 @@
             if (!isCloudConnected || !db) return false;
             try {
                 const ref = doc(db, "horaz_ops_mother_templates", code);
-                await setDoc(ref, {
+                const writePromise = setDoc(ref, {
                     ...tplObj,
                     motherCode: code,
                     updatedAt: new Date().toISOString()
                 });
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error("Firestore write timeout")), 10000)
+                );
+                await Promise.race([writePromise, timeoutPromise]);
                 return true;
             } catch (err) {
                 console.error("saveMotherOpsTemplateToCloud error:", code, err);
@@ -7181,7 +7195,7 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             const dayCount = Array.isArray(window.draftMotherOpsTpl.days) ? window.draftMotherOpsTpl.days.length : 0;
             const newLogEntry = {
                 user: operatorName,
-                time: formatNowStr(),
+                time: formatNowFullStr(),
                 desc: `更新母團【${code}】每日行程公版（共 ${dayCount} 天）`
             };
             const nextHistoryLogs = [newLogEntry, ...baseHistoryLogs].slice(0, 50);
@@ -7193,18 +7207,26 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             window.draftMotherOpsTpl.historyLogs = nextHistoryLogs;
             appState.opsMotherTemplates[code] = cloned;
             saveToLocalCache();
-            const ok = await saveMotherOpsTemplateToCloud(code, cloned);
-
-            if (btn) btn.disabled = false;
-            if (ok) {
-                motherOpsLoadedUpdatedAt = cloned.updatedAt || new Date().toISOString();
-                updateMotherOpsSyncBadge("online", "已同步雲端");
-                document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
-                if (!silentClose) showToast(`✅ 已儲存母團【${code}】每日行程公版並同步雲端！`);
-            } else {
+            let ok = false;
+            try {
+                ok = await saveMotherOpsTemplateToCloud(code, cloned);
+                if (ok) {
+                    motherOpsLoadedUpdatedAt = cloned.updatedAt || new Date().toISOString();
+                    updateMotherOpsSyncBadge("online", "已同步雲端");
+                    document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
+                    if (!silentClose) showToast(`✅ 已儲存母團【${code}】每日行程公版並同步雲端！`);
+                } else {
+                    updateMotherOpsSyncBadge("error", "寫入失敗");
+                    document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
+                    showToast(`⚠️ 已暫存本機【${code}】公版，雲端同步待重試`);
+                }
+            } catch (err) {
+                console.error("saveMotherOpsTemplate error:", err);
                 updateMotherOpsSyncBadge("error", "寫入失敗");
                 document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
-                showToast(`⚠️ 已暫存本機【${code}】公版，雲端同步待重試`);
+                showToast(`⚠️ 已暫存本機【${code}】公版，雲端同步逾時`);
+            } finally {
+                if (btn) btn.disabled = false;
             }
             return ok;
         };
