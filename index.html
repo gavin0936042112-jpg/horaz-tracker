@@ -6949,11 +6949,35 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             document.getElementById("motherOpsTplCode").value = cleanCode;
             document.getElementById("motherOpsTplSubtitle").textContent = `母團團號：${cleanCode} ${prod ? "｜ " + prod.tourName : ""}（S 開頭系列團引用・僅維護每日行程）`;
 
+            updateMotherOpsSyncBadge("online", "已同步雲端");
             renderMotherOpsEditor();
             document.getElementById("motherOpsTemplateModal")?.classList.remove("hidden");
         };
 
-        window.closeMotherOpsTemplateModal = function() {
+        function updateMotherOpsSyncBadge(status, text) {
+            const badge = document.getElementById("motherOpsSyncBadge");
+            const dot = document.getElementById("motherOpsSyncDot");
+            const textEl = document.getElementById("motherOpsSyncText");
+            if (!badge || !dot || !textEl) return;
+            textEl.textContent = text;
+            if (status === "saving") {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-800";
+                dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+            } else if (status === "error") {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 border border-rose-300 text-xs font-bold text-rose-700";
+                dot.className = "w-2 h-2 rounded-full bg-rose-500";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-emerald-700";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+            }
+        }
+
+        window.closeMotherOpsTemplateModal = async function() {
+            const code = (document.getElementById("motherOpsTplCode")?.value || "").trim().toUpperCase();
+            if (code && window.draftMotherOpsTpl) {
+                await window.saveMotherOpsTemplate(true);
+                return;
+            }
             document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
         };
 
@@ -7103,9 +7127,16 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             renderMotherOpsEditor();
         };
 
-        window.saveMotherOpsTemplate = async function() {
+        window.saveMotherOpsTemplate = async function(silentClose = false) {
             const code = (document.getElementById("motherOpsTplCode")?.value || "").trim().toUpperCase();
-            if (!code || !window.draftMotherOpsTpl) return;
+            if (!code || !window.draftMotherOpsTpl) {
+                document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
+                return false;
+            }
+            const btn = document.getElementById("motherOpsSaveNowBtn");
+            if (btn) btn.disabled = true;
+            updateMotherOpsSyncBadge("saving", "儲存中...");
+
             if (!appState.opsMotherTemplates || typeof appState.opsMotherTemplates !== "object") {
                 appState.opsMotherTemplates = {};
             }
@@ -7113,12 +7144,18 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             appState.opsMotherTemplates[code] = cloned;
             saveToLocalCache();
             const ok = await saveMotherOpsTemplateToCloud(code, cloned);
-            closeMotherOpsTemplateModal();
+
+            if (btn) btn.disabled = false;
             if (ok) {
-                showToast(`✅ 已儲存母團【${code}】每日行程公版並同步雲端！`);
+                updateMotherOpsSyncBadge("online", "已同步雲端");
+                document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
+                if (!silentClose) showToast(`✅ 已儲存母團【${code}】每日行程公版並同步雲端！`);
             } else {
+                updateMotherOpsSyncBadge("error", "寫入失敗");
+                document.getElementById("motherOpsTemplateModal")?.classList.add("hidden");
                 showToast(`⚠️ 已暫存本機【${code}】公版，雲端同步待重試`);
             }
+            return ok;
         };
 
         bootstrap();
@@ -7150,9 +7187,18 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                     </button>
                 </div>
             </div>
-            <div class="px-6 py-3.5 bg-white border-t border-slate-200 flex justify-end gap-2 shrink-0">
-                <button type="button" onclick="closeMotherOpsTemplateModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-bold">取消</button>
-                <button type="button" onclick="saveMotherOpsTemplate()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xs">儲存母團公版並同步雲端</button>
+            <div class="px-6 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span id="motherOpsSyncBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-emerald-700">
+                    <span id="motherOpsSyncDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="motherOpsSyncText">已同步雲端</span>
+                </span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeMotherOpsTemplateModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-bold">取消</button>
+                    <button type="button" id="motherOpsSaveNowBtn" onclick="saveMotherOpsTemplate()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>立即儲存並同步雲端</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
