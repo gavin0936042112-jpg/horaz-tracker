@@ -7088,12 +7088,73 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                             return false;
                         }
                     }
+
+                    // 先抓最新雲端快照並做單筆合併寫入，避免多人/多分頁覆蓋其他欄位或被舊快照洗掉
+                    let mergedProducts = appState.products.map(normalizeProduct);
+                    let cloudData = null;
+                    if (isCloudConnected && boardDocRef) {
+                        updateSyncBadge("syncing", "☁️ 合併同步中...");
+                        updatePricingSyncBadge("saving", "合併同步中...");
+                        try {
+                            const latestSnap = await getDoc(boardDocRef);
+                            if (latestSnap.exists()) {
+                                cloudData = latestSnap.data() || {};
+                                if (Array.isArray(cloudData.products)) {
+                                    mergedProducts = cloudData.products.map(normalizeProduct);
+                                }
+                            }
+                        } catch (err) {
+                            console.warn("Pricing merge getDoc fallback to local state:", err);
+                        }
+                    }
+
+                    const targetIdx = mergedProducts.findIndex(p => p.id === productId);
+                    if (targetIdx !== -1) {
+                        mergedProducts[targetIdx].pricingInfo = payload;
+                    } else {
+                        mergedProducts.unshift({ ...normalizeProduct(prod), pricingInfo: payload });
+                    }
+
+                    appState.products = mergedProducts;
                     prod.pricingInfo = payload;
-                    const ok = await persistStateNow();
-                    renderAll();
-                    if (btn) btn.disabled = false;
-                    showToast(ok ? "✅ 已立即儲存報價資訊並同步雲端！" : "⚠️ 雲端同步失敗，已暫存本機，請稍後再按一次");
-                    return ok;
+                    saveToLocalCache();
+
+                    if (!isCloudConnected || !boardDocRef) {
+                        updateSyncBadge("error", "單機離線（已暫存本機）");
+                        updatePricingSyncBadge("error", "未連線（已暫存本機）");
+                        if (btn) btn.disabled = false;
+                        showToast("⚠️ 雲端未連線，已暫存本機");
+                        return false;
+                    }
+
+                    try {
+                        await setDoc(boardDocRef, {
+                            ...(cloudData || {}),
+                            simDate: appState.simDate,
+                            products: appState.products,
+                            slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
+                            weeklyReportLog: appState.weeklyReportLog || {},
+                            customSalesUsers: appState.customSalesUsers || [],
+                            customStaffUsers: appState.customStaffUsers || [],
+                            disabledSalesIds: appState.disabledSalesIds || [],
+                            staffPhones: appState.staffPhones || {},
+                            updatedAt: new Date().toISOString()
+                        });
+                        updateSyncBadge("online", "☁️ 雲端即時同步中");
+                        updatePricingSyncBadge("online", "已同步雲端");
+                        renderAll();
+                        if (btn) btn.disabled = false;
+                        showToast("✅ 已合併儲存報價資訊並同步雲端！");
+                        return true;
+                    } catch (err) {
+                        console.error("Firestore pricing merge write error:", err);
+                        updateSyncBadge("error", "雲端寫入異常（已暫存本機）");
+                        updatePricingSyncBadge("error", "寫入失敗（已暫存本機）");
+                        renderAll();
+                        if (btn) btn.disabled = false;
+                        showToast("⚠️ 雲端同步失敗，已暫存本機，請稍後再按一次");
+                        return false;
+                    }
                 }
             } else {
                 window._pendingNewProductPricingInfo = payload;
