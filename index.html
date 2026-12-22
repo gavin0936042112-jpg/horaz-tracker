@@ -776,14 +776,24 @@
     =========================================== -->
     <div id="pricingInfoModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50/80 via-white to-amber-50/70 flex items-center justify-between shrink-0">
+            <div class="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50/80 via-white to-amber-50/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div class="min-w-0">
                     <h3 class="text-base font-black text-slate-900">💰 行程報價與飯店住宿資訊設定</h3>
                     <p id="pricingModalTourSubtitle" class="text-[11px] text-slate-600 truncate mt-0.5"></p>
                 </div>
-                <button type="button" onclick="closePricingInfoModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="pricingCloudSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-[11px] font-bold text-emerald-300">
+                        <span id="pricingCloudSyncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="pricingCloudSyncText">已同步雲端</span>
+                    </span>
+                    <button type="button" id="pricingSaveNowBtn" onclick="savePricingInfoNow()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-xs flex items-center gap-1 transition">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>立即儲存並同步雲端</span>
+                    </button>
+                    <button type="button" onclick="closePricingInfoModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
             </div>
 
             <form id="pricingInfoForm" onsubmit="handleSavePricingInfo(event)" class="p-6 overflow-y-auto space-y-5 flex-1 text-xs">
@@ -2221,27 +2231,59 @@
             return loadMotherOpsLocalCache(code);
         }
 
-        async function persistState() {
+        function updatePricingSyncBadge(status, text) {
+            const badge = document.getElementById("pricingCloudSyncBadge");
+            const dot = document.getElementById("pricingCloudSyncDot");
+            const textEl = document.getElementById("pricingCloudSyncText");
+            if (!badge || !dot || !textEl) return;
+            textEl.textContent = text;
+            if (status === "saving") {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-950 border border-amber-500/70 text-[11px] font-bold text-amber-300";
+                dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+            } else if (status === "error") {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-950 border border-rose-500/70 text-[11px] font-bold text-rose-300";
+                dot.className = "w-2 h-2 rounded-full bg-rose-400";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-[11px] font-bold text-emerald-300";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+            }
+        }
+
+        async function persistStateNow() {
             appState.products = appState.products.map(normalizeProduct);
             saveToLocalCache();
-            if (isCloudConnected && boardDocRef) {
-                try {
-                    await setDoc(boardDocRef, {
-                        simDate: appState.simDate,
-                        products: appState.products,
-                        slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
-                        weeklyReportLog: appState.weeklyReportLog || {},
-                        customSalesUsers: appState.customSalesUsers || [],
-                        customStaffUsers: appState.customStaffUsers || [],
-                        disabledSalesIds: appState.disabledSalesIds || [],
-                        staffPhones: appState.staffPhones || {},
-                        updatedAt: new Date().toISOString()
-                    });
-                } catch (err) {
-                    console.error("Firestore write error:", err);
-                    updateSyncBadge("error", "雲端寫入異常（已暫存本機）");
-                }
+            if (!isCloudConnected || !boardDocRef) {
+                updateSyncBadge("error", "單機離線（已暫存本機）");
+                updatePricingSyncBadge("error", "未連線（已暫存本機）");
+                return false;
             }
+            updateSyncBadge("syncing", "☁️ 同步中...");
+            updatePricingSyncBadge("saving", "儲存中...");
+            try {
+                await setDoc(boardDocRef, {
+                    simDate: appState.simDate,
+                    products: appState.products,
+                    slackConfig: appState.slackConfig || DEFAULT_SLACK_CONFIG,
+                    weeklyReportLog: appState.weeklyReportLog || {},
+                    customSalesUsers: appState.customSalesUsers || [],
+                    customStaffUsers: appState.customStaffUsers || [],
+                    disabledSalesIds: appState.disabledSalesIds || [],
+                    staffPhones: appState.staffPhones || {},
+                    updatedAt: new Date().toISOString()
+                });
+                updateSyncBadge("online", "☁️ 雲端即時同步中");
+                updatePricingSyncBadge("online", "已同步雲端");
+                return true;
+            } catch (err) {
+                console.error("Firestore write error:", err);
+                updateSyncBadge("error", "雲端寫入異常（已暫存本機）");
+                updatePricingSyncBadge("error", "寫入失敗（已暫存本機）");
+                return false;
+            }
+        }
+
+        async function persistState() {
+            return await persistStateNow();
         }
 
         async function initFirebaseSync() {
@@ -5307,6 +5349,7 @@
                         const overduePax = Number(g.overduePax) || 0;
                         const isFormed = Boolean(g.manualGuaranteed) || (minPax > 0 && confirmedPax >= minPax);
 
+                        const slackLaunchUrl = String(matchedProd?.slackLaunchUrl || g.slackLaunchUrl || "").trim();
                         addEvent(depYmd, {
                             prod: matchedProd || {
                                 id: "",
@@ -5321,6 +5364,7 @@
                                 tourName: g.tourName || matchedProd?.tourName || gCode,
                                 departureDate: depYmd,
                                 staffNote: String(g.staffNote || "").trim(),
+                                slackLaunchUrl,
                                 availableSeats,
                                 confirmedPax,
                                 reservedPax,
@@ -5432,8 +5476,11 @@
                                         <span class="px-1 py-0.2 rounded bg-white ${dg.overduePax > 0 ? "text-rose-600 border-rose-200" : "text-slate-400 border-slate-200"} border">逾期 ${dg.overduePax}</span>
                                         <span class="px-1 py-0.2 rounded bg-white text-indigo-700 border border-indigo-200">成團人數 ${minPaxText}</span>
                                     </div>
-                                    <div class="flex items-center justify-between gap-1 pt-0.5 border-t border-emerald-200/70">
-                                        ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation();" class="px-1.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[9.5px] font-bold inline-flex items-center gap-0.5 transition"><i class="fa-solid fa-globe"></i>官網連結</a>` : `<span></span>`}
+                                    <div class="flex flex-wrap items-center justify-between gap-1 pt-0.5 border-t border-emerald-200/70">
+                                        <div class="flex items-center gap-1">
+                                            ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation();" class="px-1.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[9.5px] font-bold inline-flex items-center gap-0.5 transition"><i class="fa-solid fa-globe"></i>官網連結</a>` : ""}
+                                            ${dg.slackLaunchUrl ? `<a href="${escapeHtml(dg.slackLaunchUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation();" class="px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[9.5px] font-bold inline-flex items-center gap-0.5 transition"><i class="fa-brands fa-slack"></i>SLACK開團</a>` : ""}
+                                        </div>
                                         <button type="button" ${priceClickAttr} class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[9.5px] font-black transition">💰 報價資訊</button>
                                     </div>
                                 </div>`;
@@ -6867,8 +6914,22 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             document.getElementById("pricingInfoModal").classList.add("hidden");
         };
 
-        window.handleSavePricingInfo = async function(event) {
-            event.preventDefault();
+        function hasMeaningfulPricingData(info) {
+            if (!info || typeof info !== "object") return false;
+            const fields = [
+                info.doubleDirect, info.doubleAgent, info.tripleDirect, info.tripleAgent,
+                info.quadDirect, info.quadAgent, info.singleDiff, info.child1Direct,
+                info.child1Agent, info.child2Direct, info.child2Agent, info.holidaySurchargeNote
+            ];
+            if (fields.some(v => String(v ?? "").trim() !== "")) return true;
+            if (Array.isArray(info.hotels) && info.hotels.some(h => String(h?.hotelName || "").trim() !== "" || String(h?.directRoomPrice ?? "").trim() !== "" || String(h?.costDouble ?? "").trim() !== "")) return true;
+            if (Array.isArray(info.tierPricing) && info.tierPricing.some(t => String(t?.amount ?? "").trim() !== "")) return true;
+            return false;
+        }
+
+        window.savePricingInfoNow = async function() {
+            const btn = document.getElementById("pricingSaveNowBtn");
+            if (btn) btn.disabled = true;
             const productId = document.getElementById("pricingProductId").value;
             const payload = normalizePricingInfo({
                 tipInclusion: document.getElementById("pqTipInclusion")?.value || "此報價不包含領隊小費100元/天",
@@ -6895,16 +6956,36 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             if (productId) {
                 const prod = appState.products.find(p => p.id === productId);
                 if (prod) {
+                    const prevPricing = normalizePricingInfo(prod.pricingInfo);
+                    if (!hasMeaningfulPricingData(payload) && hasMeaningfulPricingData(prevPricing)) {
+                        if (!confirm("⚠️ 目前報價欄位為空白，確定要覆蓋原本已填寫的報價資訊嗎？")) {
+                            if (btn) btn.disabled = false;
+                            return false;
+                        }
+                    }
                     prod.pricingInfo = payload;
-                    await persistState();
+                    const ok = await persistStateNow();
                     renderAll();
+                    if (btn) btn.disabled = false;
+                    showToast(ok ? "✅ 已立即儲存報價資訊並同步雲端！" : "⚠️ 雲端同步失敗，已暫存本機，請稍後再按一次");
+                    return ok;
                 }
             } else {
                 window._pendingNewProductPricingInfo = payload;
+                saveToLocalCache();
+                updatePricingSyncBadge("online", "已暫存本機");
+                if (btn) btn.disabled = false;
+                showToast("✅ 已暫存新專案報價資訊（儲存專案後會同步雲端）");
+                return true;
             }
+            if (btn) btn.disabled = false;
+            return false;
+        };
 
-            closePricingInfoModal();
-            showToast("✅ 已儲存報價與飯店住宿資訊！");
+        window.handleSavePricingInfo = async function(event) {
+            event.preventDefault();
+            const ok = await window.savePricingInfoNow();
+            if (ok) closePricingInfoModal();
         };
 
         window.openPricingViewModal = function(productId) {
