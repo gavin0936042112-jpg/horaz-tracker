@@ -342,6 +342,30 @@
             <div id="salesMobileSelectedDayAgenda" class="md:hidden border-t-2 border-amber-200 bg-amber-50/40 p-3.5 space-y-2.5"></div>
         </section>
 
+        <!-- 中間區塊：團體PUSH動態表（僅顯示可售 > 0・互斥分流：保證成團有位 vs 即將成團可售 1~10 人） -->
+        <section id="salesPushSection" class="bg-white rounded-2xl border border-orange-200 shadow-sm overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-orange-200 bg-gradient-to-r from-orange-50/90 via-amber-50/60 to-emerald-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-solid fa-fire-flame-curved"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm sm:text-base font-black text-slate-900">團體PUSH動態表</h2>
+                            <span id="salesPushTotalBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800">共 0 團</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">自動抓取團控表進行中且「可售 &gt; 0」之團體；已成團歸入「保證成團有位」，未成團且可售 1~10 人歸入「即將成團 (可售 ≤ 10 人)」</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5" id="salesPushTabs">
+                    <button type="button" onclick="setSalesPushTab('ALL')" id="pushTab_ALL" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white transition">全部 PUSH (0)</button>
+                    <button type="button" onclick="setSalesPushTab('NEAR')" id="pushTab_NEAR" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-amber-300 text-amber-900 hover:bg-amber-50 transition">即將成團 (可售 ≤ 10 人) (0)</button>
+                    <button type="button" onclick="setSalesPushTab('GUARANTEED')" id="pushTab_GUARANTEED" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-50 transition">保證成團有位 (0)</button>
+                </div>
+            </div>
+            <div id="salesPushListContainer" class="p-4 sm:p-5 bg-slate-50/40"></div>
+        </section>
+
         <!-- 下半部：可一鍵複製官網網址之業務銷售行程一覽表（電腦版表格 ＋ 手機版推廣卡片） -->
         <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 bg-slate-50/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
@@ -1511,6 +1535,7 @@
         let salesViewYear = new Date().getFullYear();
         let salesViewMonth = new Date().getMonth() + 1;
         let salesSelectedMobileDate = formatYMD(new Date());
+        let salesPushActiveTab = "ALL";
 
         async function sha256Hex(str) {
             const encoder = new TextEncoder();
@@ -5185,6 +5210,11 @@
             renderSalesPortal();
         };
 
+        window.setSalesPushTab = function(tab) {
+            salesPushActiveTab = tab;
+            renderSalesPortal();
+        };
+
         window.selectSalesMobileDate = function(ymd) {
             salesSelectedMobileDate = ymd;
             renderSalesPortal();
@@ -5630,6 +5660,104 @@
                             <span class="text-[11px] font-bold text-amber-800">點擊按鈕一鍵推廣</span>
                         </div>
                         <div class="space-y-2.5">${cardsHtml}</div>`;
+                }
+            }
+
+            // 2.8 渲染中間區塊：團體PUSH動態表（僅顯示可售 > 0；已成團→保證成團有位，未成團且可售 1~10 人→即將成團）
+            const pushNearItems = [];
+            const pushGuaranteedItems = [];
+            Object.keys(eventsByDate).forEach(ymd => {
+                (eventsByDate[ymd] || []).forEach(ev => {
+                    if (ev.kind !== "LAUNCHED" || !ev.dispatchGroup) return;
+                    const dg = ev.dispatchGroup;
+                    if (dg.availableSeats <= 0) return;
+                    const item = { prod: ev.prod, dg };
+                    if (dg.isFormed) {
+                        pushGuaranteedItems.push(item);
+                    } else if (dg.availableSeats <= 10) {
+                        pushNearItems.push(item);
+                    }
+                });
+            });
+            const sortPushFn = (a, b) => {
+                const da = a.dg.departureDate || "";
+                const db = b.dg.departureDate || "";
+                if (da !== db) return da.localeCompare(db);
+                return (a.dg.availableSeats || 0) - (b.dg.availableSeats || 0);
+            };
+            pushNearItems.sort(sortPushFn);
+            pushGuaranteedItems.sort(sortPushFn);
+            const pushAllItems = [...pushNearItems, ...pushGuaranteedItems].sort(sortPushFn);
+
+            const pushBadgeEl = document.getElementById("salesPushTotalBadge");
+            if (pushBadgeEl) pushBadgeEl.textContent = `共 ${pushAllItems.length} 團`;
+
+            const setTabBtn = (id, label, active) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = label;
+                if (active) {
+                    el.className = "px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white shadow-2xs transition";
+                } else if (id === "pushTab_NEAR") {
+                    el.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-amber-300 text-amber-900 hover:bg-amber-50 transition";
+                } else if (id === "pushTab_GUARANTEED") {
+                    el.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-50 transition";
+                } else {
+                    el.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition";
+                }
+            };
+            setTabBtn("pushTab_ALL", `全部 PUSH (${pushAllItems.length})`, salesPushActiveTab === "ALL");
+            setTabBtn("pushTab_NEAR", `即將成團 (可售 ≤ 10 人) (${pushNearItems.length})`, salesPushActiveTab === "NEAR");
+            setTabBtn("pushTab_GUARANTEED", `保證成團有位 (${pushGuaranteedItems.length})`, salesPushActiveTab === "GUARANTEED");
+
+            const pushBox = document.getElementById("salesPushListContainer");
+            if (pushBox) {
+                const displayPushList = salesPushActiveTab === "NEAR"
+                    ? pushNearItems
+                    : salesPushActiveTab === "GUARANTEED"
+                        ? pushGuaranteedItems
+                        : pushAllItems;
+
+                if (displayPushList.length === 0) {
+                    pushBox.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">目前篩選條件下沒有符合條件的 PUSH 團體。</div>`;
+                } else {
+                    pushBox.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${displayPushList.map(({ prod, dg }) => {
+                        const style = TOUR_TYPE_STYLES[prod.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                        const webUrl = buildOfficialWebsiteUrl(prod.motherCode || dg.tourType || dg.groupCode);
+                        const priceClickAttr = prod.id
+                            ? `onclick="openPricingViewModal('${prod.id}')"`
+                            : `onclick="showToast('尚未在甘特圖建立對應團型代碼【${escapeHtml(dg.tourType || dg.groupCode)}】的報價資訊')"`;
+                        const minPaxText = dg.minPax > 0 ? dg.minPax : "-";
+                        const cardBorder = dg.isFormed ? "border-emerald-300 bg-emerald-50/40" : "border-amber-300 bg-amber-50/40";
+                        const statusPill = dg.isFormed
+                            ? `<span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black shrink-0">${dg.isManualGuaranteed ? "保證成團（手動）" : "保證成團有位"}</span>`
+                            : `<span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-black shrink-0">即將成團 (可售 ≤ 10 人)</span>`;
+                        return `
+                        <div class="rounded-xl border ${cardBorder} p-3.5 shadow-2xs flex flex-col justify-between gap-2.5">
+                            <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px] font-bold">${escapeHtml(dg.groupCode)}</span>
+                                        <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${style.badge}">${style.icon} ${escapeHtml(prod.tourType)}</span>
+                                    </div>
+                                    ${statusPill}
+                                </div>
+                                <div class="text-xs sm:text-sm font-black text-slate-900 leading-snug line-clamp-2" title="${escapeHtml(dg.tourName)}">${escapeHtml(dg.tourName)}</div>
+                                <div class="text-[11px] font-bold text-slate-600">出發日期：<span class="font-mono text-slate-900">${escapeHtml(dg.departureDate)}</span></div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono font-bold pt-0.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-white text-sky-700 border border-sky-200">可售 ${dg.availableSeats}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-white text-emerald-700 border border-emerald-200">確認 ${dg.confirmedPax}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-white text-amber-700 border border-amber-200">預訂 ${dg.reservedPax}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-white ${dg.overduePax > 0 ? "text-rose-600 border-rose-200" : "text-slate-400 border-slate-200"} border">逾期 ${dg.overduePax}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-white text-indigo-700 border border-indigo-200">成團人數 ${minPaxText}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                                ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold inline-flex items-center gap-1 transition"><i class="fa-solid fa-globe"></i>官網連結</a>` : `<span></span>`}
+                                <button type="button" ${priceClickAttr} class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[11px] font-black transition">💰 報價資訊</button>
+                            </div>
+                        </div>`;
+                    }).join("")}</div>`;
                 }
             }
 
