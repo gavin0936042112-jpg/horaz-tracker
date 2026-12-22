@@ -318,7 +318,7 @@
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block md:hidden"></span>
                         <span class="hidden md:inline-block w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-400"></span>
                         <span class="md:hidden">已正式開賣出團</span>
-                        <span class="hidden md:inline">綠色卡片：已正式上架開賣之出團日</span>
+                        <span class="hidden md:inline">綠色卡片：團控表進行中 S 系列團（含成團狀態、員工備註、確認／預訂／逾期與報價）</span>
                     </span>
                 </div>
                 <span class="hidden sm:inline text-slate-500">今日日期：<strong class="text-rose-600" id="salesTodayHint"></strong></span>
@@ -2348,6 +2348,8 @@
                         appState.dispatchLastImportAt = dData.lastImportAt || "";
                         if (isStatusShareMode) {
                             renderStatusSharePage();
+                        } else if (isSalesViewActive()) {
+                            renderSalesPortal();
                         }
                     }
                 }, () => {});
@@ -5232,22 +5234,105 @@
                 eventsByDate[ymd].push(evObj);
             };
 
+            // 1) 保留新品預告 & 好評加開（來自甘特圖 PRE_LAUNCH）
             filteredList.forEach(p => {
                 const cat = classifyProductForSales(p);
                 if (cat === "UPCOMING_NEW") {
                     addEvent(p.launchDate, { prod: p, kind: "UPCOMING_NEW", label: "🔜 新品預告" });
                 } else if (cat === "UPCOMING_EXTRA") {
                     addEvent(p.launchDate, { prod: p, kind: "UPCOMING_EXTRA", label: "🔥 好評加開" });
-                } else if (cat === "DELISTED") {
-                    (p.departureDates || []).forEach(d => {
-                        addEvent(d, { prod: p, kind: "DELISTED", label: "📦 已下架" });
-                    });
-                } else {
-                    (p.departureDates || []).forEach(d => {
-                        addEvent(d, { prod: p, kind: "LAUNCHED", label: "" });
-                    });
                 }
             });
+
+            // 2) 綠色卡片改為：直接抓取團控表 (dispatch_board_v1) 進行中 S 系列團
+            const dispatchGroupsList = Array.isArray(appState.dispatchGroups) ? appState.dispatchGroups : [];
+            const dispatchPdList = Array.isArray(appState.dispatchProductData) ? appState.dispatchProductData : [];
+            const refTodayYmd = formatYMD(new Date());
+
+            const findDispatchMinPax = (groupCode) => {
+                const code = String(groupCode || "").trim().toUpperCase();
+                if (!code) return 0;
+                const exact = dispatchPdList.find(pd => String(pd?.code || "").trim().toUpperCase() === code);
+                if (exact) return Number(exact.minPax) || 0;
+                const sorted = [...dispatchPdList]
+                    .filter(pd => pd && String(pd.code || "").trim())
+                    .sort((a, b) => String(b.code).trim().length - String(a.code).trim().length);
+                const prefixHit = sorted.find(pd => code.startsWith(String(pd.code).trim().toUpperCase()));
+                return Number(prefixHit?.minPax) || 0;
+            };
+
+            const findGanttProductForGroup = (g) => {
+                const tType = String(g?.tourType || "").trim().toUpperCase();
+                const gCode = String(g?.groupCode || "").trim().toUpperCase();
+                if (tType) {
+                    const exact = allProducts.find(p => String(p.motherCode || "").trim().toUpperCase() === tType);
+                    if (exact) return exact;
+                }
+                if (gCode) {
+                    const sorted = [...allProducts]
+                        .filter(p => p && String(p.motherCode || "").trim())
+                        .sort((a, b) => String(b.motherCode).trim().length - String(a.motherCode).trim().length);
+                    return sorted.find(p => gCode.startsWith(String(p.motherCode).trim().toUpperCase())) || null;
+                }
+                return null;
+            };
+
+            if (stageFilter === "ALL" || stageFilter === "LAUNCHED") {
+                if (statusFilter === "ALL" || statusFilter === "ON_SALE") {
+                    dispatchGroupsList.forEach(g => {
+                        if (!g || g.isCancelled || String(g.statusText || "").includes("取消")) return;
+                        const gCode = String(g.groupCode || "").trim().toUpperCase();
+                        if (!gCode.startsWith("S")) return;
+
+                        const rawDep = String(g.departureDate || "").trim();
+                        const m = rawDep.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+                        const depYmd = m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : rawDep;
+                        if (!depYmd || depYmd < refTodayYmd) return; // 只要顯示進行中的團
+
+                        const matchedProd = findGanttProductForGroup(g);
+                        const resolvedTourType = matchedProd?.tourType || "傳統系列";
+                        const resolvedCtrl = matchedProd?.controller || g.controller || "";
+
+                        if (ctrlFilter !== "ALL" && resolvedCtrl !== ctrlFilter) return;
+                        if (typeFilter !== "ALL" && resolvedTourType !== typeFilter) return;
+                        if (keyword) {
+                            const hay = `${gCode} ${g.tourType || ""} ${g.tourName || ""} ${g.staffNote || ""} ${resolvedCtrl} ${resolvedTourType}`.toLowerCase();
+                            if (!hay.includes(keyword)) return;
+                        }
+
+                        const minPax = findDispatchMinPax(gCode);
+                        const confirmedPax = Number(g.confirmedPax) || 0;
+                        const reservedPax = Number(g.reservedPax) || 0;
+                        const overduePax = Number(g.overduePax) || 0;
+                        const isFormed = Boolean(g.manualGuaranteed) || (minPax > 0 && confirmedPax >= minPax);
+
+                        addEvent(depYmd, {
+                            prod: matchedProd || {
+                                id: "",
+                                motherCode: g.tourType || gCode,
+                                tourType: resolvedTourType,
+                                tourName: g.tourName || gCode,
+                                controller: resolvedCtrl
+                            },
+                            dispatchGroup: {
+                                groupCode: gCode,
+                                tourType: g.tourType || "",
+                                tourName: g.tourName || matchedProd?.tourName || gCode,
+                                departureDate: depYmd,
+                                staffNote: String(g.staffNote || "").trim(),
+                                confirmedPax,
+                                reservedPax,
+                                overduePax,
+                                minPax,
+                                isFormed,
+                                isManualGuaranteed: Boolean(g.manualGuaranteed)
+                            },
+                            kind: "LAUNCHED",
+                            label: isFormed ? "已成團" : "籌備中"
+                        });
+                    });
+                }
+            }
 
             const monthPrefix = `${salesViewYear}-${String(salesViewMonth).padStart(2, "0")}`;
             let monthEventCount = 0;
@@ -5317,6 +5402,36 @@
                         const chipsHtml = dayEvents.map(ev => {
                             const p = ev.prod;
                             const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
+                            if (ev.kind === "LAUNCHED" && ev.dispatchGroup) {
+                                const dg = ev.dispatchGroup;
+                                const formedBadge = dg.isFormed
+                                    ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-emerald-600 text-white shrink-0 ml-auto">${dg.isManualGuaranteed ? "手動成團" : "已成團"}</span>`
+                                    : `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-slate-500 text-white shrink-0 ml-auto">未成團</span>`;
+                                const noteSnippet = dg.staffNote
+                                    ? `<div class="text-[9.5px] text-emerald-900/90 bg-white/75 border border-emerald-200 rounded px-1 py-0.5 line-clamp-1" title="${escapeHtml(dg.staffNote)}">📝 ${escapeHtml(dg.staffNote)}</div>`
+                                    : "";
+                                const clickAttr = p.id
+                                    ? `onclick="openPricingViewModal('${p.id}')"`
+                                    : `onclick="showToast('尚未在甘特圖建立對應團型代碼【${escapeHtml(dg.tourType || dg.groupCode)}】的報價資訊')"`;
+                                return `
+                                <button type="button" ${clickAttr}
+                                        title="點擊查看【${escapeHtml(dg.tourName)}】報價資訊（${escapeHtml(dg.groupCode)}）"
+                                        class="w-full text-left p-1.5 rounded-lg border bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100 transition shadow-2xs space-y-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[10px] font-bold text-emerald-900 truncate">${style.icon} ${escapeHtml(p.tourType)}</span>
+                                        ${formedBadge}
+                                    </div>
+                                    <div class="text-[11px] font-bold leading-snug line-clamp-2">${escapeHtml(dg.tourName)}</div>
+                                    ${noteSnippet}
+                                    <div class="flex items-center gap-1 text-[9.5px] font-mono font-bold pt-0.5">
+                                        <span class="px-1 py-0.2 rounded bg-white text-emerald-700 border border-emerald-200">確${dg.confirmedPax}</span>
+                                        <span class="px-1 py-0.2 rounded bg-white text-amber-700 border border-amber-200">預${dg.reservedPax}</span>
+                                        <span class="px-1 py-0.2 rounded bg-white ${dg.overduePax > 0 ? "text-rose-600 border-rose-200" : "text-slate-400 border-slate-200"} border">逾${dg.overduePax}</span>
+                                        ${p.id ? `<span class="ml-auto text-[9px] text-amber-800 font-black">💰報價</span>` : ""}
+                                    </div>
+                                </button>`;
+                            }
+
                             let chipCls = "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100";
                             let tagHtml = "";
                             if (ev.kind === "UPCOMING_EXTRA") {
@@ -5378,6 +5493,45 @@
                         const p = ev.prod;
                         const style = TOUR_TYPE_STYLES[p.tourType] || TOUR_TYPE_STYLES["傳統系列"];
                         const webUrl = buildOfficialWebsiteUrl(p.motherCode);
+                        if (ev.kind === "LAUNCHED" && ev.dispatchGroup) {
+                            const dg = ev.dispatchGroup;
+                            const formedPill = dg.isFormed
+                                ? `<span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-black">${dg.isManualGuaranteed ? "🎉 手動成團" : "🎉 已成團"}</span>`
+                                : `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-black">未成團</span>`;
+                            const noteBlock = dg.staffNote
+                                ? `<div class="text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 whitespace-pre-wrap">📝 ${escapeHtml(dg.staffNote)}</div>`
+                                : "";
+                            const pricingBtn = p.id
+                                ? `<button type="button" onclick="openPricingViewModal('${p.id}')" class="w-full py-2 px-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 text-xs font-bold text-center">💰 報價資訊</button>`
+                                : "";
+                            const webBtns = webUrl
+                                ? `<div class="grid grid-cols-2 gap-2">
+                                    <a href="${webUrl}" target="_blank" rel="noopener" class="py-2 px-3 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold text-center">
+                                        <i class="fa-solid fa-globe mr-1"></i>開啟官網
+                                    </a>
+                                    <button type="button" onclick="copySalesWebsiteLink('${webUrl}', '${escapeHtml(dg.tourName)}')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-2xs">
+                                        <i class="fa-regular fa-copy mr-1"></i>複製官網連結
+                                    </button>
+                                   </div>`
+                                : "";
+                            return `
+                            <div class="bg-white rounded-xl border border-emerald-300 p-3.5 shadow-2xs space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${style.badge}">${style.icon} ${escapeHtml(p.tourType)}</span>
+                                    ${formedPill}
+                                </div>
+                                <div class="text-sm font-black text-slate-900 leading-snug">${escapeHtml(dg.tourName)}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">${escapeHtml(dg.groupCode)}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">確認 ${dg.confirmedPax}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">預訂 ${dg.reservedPax}</span>
+                                    <span class="px-1.5 py-0.5 rounded ${dg.overduePax > 0 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-50 text-slate-500 border-slate-200"} border font-bold">逾期 ${dg.overduePax}</span>
+                                </div>
+                                ${noteBlock}
+                                <div class="space-y-2 pt-1">${pricingBtn}${webBtns}</div>
+                            </div>`;
+                        }
+
                         let badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-black">🚀 已上架</span>`;
                         let cardBorder = "border-emerald-200";
                         if (ev.kind === "DELISTED") {
