@@ -10300,12 +10300,12 @@ function getLeaderForeignTourInfo(leaderRecord, ymd) {
             return Number.isFinite(n) ? n : 0;
         }
         function opsIsExcludedBudget(r) {
-            return /領隊|車輛|實習|車資|司機/.test(String(r?.item || ""));
+            return false;
         }
         function opsCalcEstBudget(st) {
             let total = 0;
-            (st.leaderVehicleRows || []).forEach(r => { if (!opsIsExcludedBudget(r)) total += opsParseCost(r.estCost); });
-            (st.days || []).forEach(d => (d.rows || []).forEach(r => { if (!opsIsExcludedBudget(r)) total += opsParseCost(r.estCost); }));
+            (st.leaderVehicleRows || []).forEach(r => { total += opsParseCost(r.estCost); });
+            (st.days || []).forEach(d => (d.rows || []).forEach(r => { total += opsParseCost(r.estCost); }));
             return total;
         }
         window.syncOpsPrintSibling = function(el) {
