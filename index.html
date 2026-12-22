@@ -2256,6 +2256,68 @@
             return loadMotherOpsLocalCache(code);
         }
 
+        // ==========================================
+        // 💰 報價資訊獨立 Firestore 集合（horaz_pricing_info/{productId}）
+        // 避免與 main_board_v1.products 混存而被舊分頁或 Slack 輪詢整包覆蓋
+        // ==========================================
+        function savePricingLocalCache(productId, pricingObj) {
+            if (!productId || !pricingObj) return;
+            try {
+                const raw = localStorage.getItem("horaz_pricing_info_v1");
+                const map = raw ? JSON.parse(raw) : {};
+                map[productId] = pricingObj;
+                localStorage.setItem("horaz_pricing_info_v1", JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function loadPricingLocalCache(productId) {
+            if (!productId) return null;
+            try {
+                const raw = localStorage.getItem("horaz_pricing_info_v1");
+                const map = raw ? JSON.parse(raw) : {};
+                return map && map[productId] ? map[productId] : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function savePricingInfoToCloudCollection(productId, pricingObj) {
+            if (!productId || !pricingObj) return false;
+            const stamped = {
+                ...pricingObj,
+                productId,
+                updatedAt: new Date().toISOString()
+            };
+            savePricingLocalCache(productId, stamped);
+            if (!isCloudConnected || !db) return false;
+            try {
+                const ref = doc(db, "horaz_pricing_info", productId);
+                await setDoc(ref, stamped);
+                return true;
+            } catch (err) {
+                console.error("savePricingInfoToCloudCollection error:", productId, err);
+                return false;
+            }
+        }
+
+        async function loadPricingInfoFromCloudCollection(productId) {
+            if (!productId) return null;
+            if (isCloudConnected && db) {
+                try {
+                    const ref = doc(db, "horaz_pricing_info", productId);
+                    const snap = await getDoc(ref);
+                    if (snap.exists()) {
+                        const data = snap.data() || null;
+                        if (data) savePricingLocalCache(productId, data);
+                        return data;
+                    }
+                } catch (err) {
+                    console.error("loadPricingInfoFromCloudCollection error:", productId, err);
+                }
+            }
+            return loadPricingLocalCache(productId);
+        }
+
         function updatePricingSyncBadge(status, text) {
             const badge = document.getElementById("pricingCloudSyncBadge");
             const dot = document.getElementById("pricingCloudSyncDot");
@@ -6986,15 +7048,24 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             openPricingInfoModal(editId, tourName, motherCode);
         };
 
-        window.openPricingInfoModal = function(productId, fallbackName = "", fallbackCode = "") {
+        window.openPricingInfoModal = async function(productId, fallbackName = "", fallbackCode = "") {
             const prod = productId ? appState.products.find(p => p.id === productId) : null;
-            const info = normalizePricingInfo(prod?.pricingInfo || window._pendingNewProductPricingInfo);
+            let rawPricing = prod?.pricingInfo || window._pendingNewProductPricingInfo;
+            if (productId) {
+                const cloudPricing = await loadPricingInfoFromCloudCollection(productId);
+                if (cloudPricing && hasMeaningfulPricingData(cloudPricing)) {
+                    rawPricing = cloudPricing;
+                    if (prod) prod.pricingInfo = normalizePricingInfo(cloudPricing);
+                }
+            }
+            const info = normalizePricingInfo(rawPricing);
 
             document.getElementById("pricingProductId").value = prod ? prod.id : "";
             const displayTourName = prod ? prod.tourName : fallbackName;
             const displayCode = prod ? prod.motherCode : fallbackCode;
+            const updatedAtHint = rawPricing?.updatedAt ? ` ｜ 雲端最後存檔：${String(rawPricing.updatedAt).slice(0, 19).replace("T", " ")}` : "";
             document.getElementById("pricingModalTourSubtitle").textContent =
-                `${displayCode ? `[${displayCode}] ` : ""}${displayTourName}`;
+                `${displayCode ? `[${displayCode}] ` : ""}${displayTourName} ｜ 綁定ID：${prod ? prod.id : "尚未綁定(新專案)"}${updatedAtHint}`;
 
             const tipSel = document.getElementById("pqTipInclusion");
             if (tipSel) tipSel.value = info.tipInclusion || "此報價不包含領隊小費100元/天";
@@ -7089,7 +7160,10 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                         }
                     }
 
-                    // 先抓最新雲端快照並做單筆合併寫入，避免多人/多分頁覆蓋其他欄位或被舊快照洗掉
+                    // 1) 優先寫入獨立集合 horaz_pricing_info/{productId}，永久隔離避免被其他舊分頁或 Slack 輪詢洗掉
+                    const dedicatedSaved = await savePricingInfoToCloudCollection(productId, payload);
+
+                    // 2) 先抓最新雲端快照並做單筆合併寫入 main_board_v1，維持與舊版相容
                     let mergedProducts = appState.products.map(normalizeProduct);
                     let cloudData = null;
                     if (isCloudConnected && boardDocRef) {
@@ -7155,13 +7229,25 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
                         showToast("⚠️ 雲端同步失敗，已暫存本機，請稍後再按一次");
                         return false;
                     }
+                } else {
+                    updatePricingSyncBadge("error", "找不到對應行程ID");
+                    if (btn) btn.disabled = false;
+                    alert(`⚠️ 在目前列表中找不到 ID 為「${productId}」的行程，無法同步雲端。請重新整理頁面後再試。`);
+                    return false;
                 }
             } else {
+                const isEditingExistingModal = Boolean(document.getElementById("editProductId")?.value);
+                if (isEditingExistingModal) {
+                    updatePricingSyncBadge("error", "未綁定ID・未寫入雲端");
+                    if (btn) btn.disabled = false;
+                    alert("⚠️ 偵測到此行程尚未綁定有效的專案 ID（productId 為空），為避免發生「假存檔」，本次不會寫入雲端。請先關閉視窗重新整理後再試一次。");
+                    return false;
+                }
                 window._pendingNewProductPricingInfo = payload;
                 saveToLocalCache();
-                updatePricingSyncBadge("online", "已暫存本機");
+                updatePricingSyncBadge("online", "僅暫存本機(尚未建立專案)");
                 if (btn) btn.disabled = false;
-                showToast("✅ 已暫存新專案報價資訊（儲存專案後會同步雲端）");
+                showToast("⚠️ 已暫存本機（尚未寫入雲端，請務必完成「儲存專案資料」）");
                 return true;
             }
             if (btn) btn.disabled = false;
@@ -7174,17 +7260,24 @@ window.updateTempHotelField = function(hotelId, fieldKey, val) {
             if (ok) closePricingInfoModal();
         };
 
-        window.openPricingViewModal = function(productId) {
+        window.openPricingViewModal = async function(productId) {
             const prod = appState.products.find(p => p.id === productId);
             const body = document.getElementById("pricingViewModalBody");
             if (!prod || !body) return;
 
-            const info = normalizePricingInfo(prod.pricingInfo);
+            let rawPricing = prod.pricingInfo;
+            const cloudPricing = await loadPricingInfoFromCloudCollection(productId);
+            if (cloudPricing && hasMeaningfulPricingData(cloudPricing)) {
+                rawPricing = cloudPricing;
+                prod.pricingInfo = normalizePricingInfo(cloudPricing);
+            }
+            const info = normalizePricingInfo(rawPricing);
             const showConfidential = canViewConfidentialCostAndHoliday();
 
             document.getElementById("pricingViewModalTitle").textContent = `💰 報價資訊｜${prod.tourName}`;
+            const viewUpdatedHint = rawPricing?.updatedAt ? ` ｜ 最後存檔：${String(rawPricing.updatedAt).slice(0, 19).replace("T", " ")}` : "";
             document.getElementById("pricingViewModalSubtitle").textContent =
-                `${prod.motherCode ? `團號：${prod.motherCode} ｜ ` : ""}團型：${prod.tourType} ｜ 負責團控：${prod.controller}`;
+                `${prod.motherCode ? `團號：${prod.motherCode} ｜ ` : ""}團型：${prod.tourType} ｜ 負責團控：${prod.controller} ｜ 綁定ID：${prod.id}${viewUpdatedHint}`;
 
             const dNum = parseFloat(info.doubleDirect);
             const aNum = parseFloat(info.doubleAgent);
