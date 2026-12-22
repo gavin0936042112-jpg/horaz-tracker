@@ -5301,6 +5301,7 @@
                         }
 
                         const minPax = findDispatchMinPax(gCode);
+                        const availableSeats = Number(g.availableSeats) || 0;
                         const confirmedPax = Number(g.confirmedPax) || 0;
                         const reservedPax = Number(g.reservedPax) || 0;
                         const overduePax = Number(g.overduePax) || 0;
@@ -5320,6 +5321,7 @@
                                 tourName: g.tourName || matchedProd?.tourName || gCode,
                                 departureDate: depYmd,
                                 staffNote: String(g.staffNote || "").trim(),
+                                availableSeats,
                                 confirmedPax,
                                 reservedPax,
                                 overduePax,
@@ -5410,26 +5412,31 @@
                                 const noteSnippet = dg.staffNote
                                     ? `<div class="text-[9.5px] text-emerald-900/90 bg-white/75 border border-emerald-200 rounded px-1 py-0.5 line-clamp-1" title="${escapeHtml(dg.staffNote)}">📝 ${escapeHtml(dg.staffNote)}</div>`
                                     : "";
-                                const clickAttr = p.id
+                                const webUrl = buildOfficialWebsiteUrl(p.motherCode || dg.tourType || dg.groupCode);
+                                const priceClickAttr = p.id
                                     ? `onclick="openPricingViewModal('${p.id}')"`
                                     : `onclick="showToast('尚未在甘特圖建立對應團型代碼【${escapeHtml(dg.tourType || dg.groupCode)}】的報價資訊')"`;
+                                const minPaxText = dg.minPax > 0 ? dg.minPax : "-";
                                 return `
-                                <button type="button" ${clickAttr}
-                                        title="點擊查看【${escapeHtml(dg.tourName)}】報價資訊（${escapeHtml(dg.groupCode)}）"
-                                        class="w-full text-left p-1.5 rounded-lg border bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100 transition shadow-2xs space-y-1">
+                                <div class="w-full text-left p-1.5 rounded-lg border bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100 transition shadow-2xs space-y-1">
                                     <div class="flex items-center justify-between gap-1">
                                         <span class="text-[10px] font-bold text-emerald-900 truncate">${style.icon} ${escapeHtml(p.tourType)}</span>
                                         ${formedBadge}
                                     </div>
-                                    <div class="text-[11px] font-bold leading-snug line-clamp-2">${escapeHtml(dg.tourName)}</div>
+                                    <div class="text-[11px] font-bold leading-snug line-clamp-2" title="${escapeHtml(dg.tourName)}（${escapeHtml(dg.groupCode)}）">${escapeHtml(dg.tourName)}</div>
                                     ${noteSnippet}
-                                    <div class="flex items-center gap-1 text-[9.5px] font-mono font-bold pt-0.5">
-                                        <span class="px-1 py-0.2 rounded bg-white text-emerald-700 border border-emerald-200">確${dg.confirmedPax}</span>
-                                        <span class="px-1 py-0.2 rounded bg-white text-amber-700 border border-amber-200">預${dg.reservedPax}</span>
-                                        <span class="px-1 py-0.2 rounded bg-white ${dg.overduePax > 0 ? "text-rose-600 border-rose-200" : "text-slate-400 border-slate-200"} border">逾${dg.overduePax}</span>
-                                        ${p.id ? `<span class="ml-auto text-[9px] text-amber-800 font-black">💰報價</span>` : ""}
+                                    <div class="flex flex-wrap items-center gap-1 text-[9.5px] font-mono font-bold pt-0.5">
+                                        <span class="px-1 py-0.2 rounded bg-white text-sky-700 border border-sky-200">可售 ${dg.availableSeats}</span>
+                                        <span class="px-1 py-0.2 rounded bg-white text-emerald-700 border border-emerald-200">確認 ${dg.confirmedPax}</span>
+                                        <span class="px-1 py-0.2 rounded bg-white text-amber-700 border border-amber-200">預訂 ${dg.reservedPax}</span>
+                                        <span class="px-1 py-0.2 rounded bg-white ${dg.overduePax > 0 ? "text-rose-600 border-rose-200" : "text-slate-400 border-slate-200"} border">逾期 ${dg.overduePax}</span>
+                                        <span class="px-1 py-0.2 rounded bg-white text-indigo-700 border border-indigo-200">成團人數 ${minPaxText}</span>
                                     </div>
-                                </button>`;
+                                    <div class="flex items-center justify-between gap-1 pt-0.5 border-t border-emerald-200/70">
+                                        ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation();" class="px-1.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[9.5px] font-bold inline-flex items-center gap-0.5 transition"><i class="fa-solid fa-globe"></i>官網連結</a>` : `<span></span>`}
+                                        <button type="button" ${priceClickAttr} class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[9.5px] font-black transition">💰 報價資訊</button>
+                                    </div>
+                                </div>`;
                             }
 
                             let chipCls = "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100";
@@ -5523,9 +5530,11 @@
                                 <div class="text-sm font-black text-slate-900 leading-snug">${escapeHtml(dg.tourName)}</div>
                                 <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">${escapeHtml(dg.groupCode)}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold">可售 ${dg.availableSeats}</span>
                                     <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">確認 ${dg.confirmedPax}</span>
                                     <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">預訂 ${dg.reservedPax}</span>
                                     <span class="px-1.5 py-0.5 rounded ${dg.overduePax > 0 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-50 text-slate-500 border-slate-200"} border font-bold">逾期 ${dg.overduePax}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">成團人數 ${dg.minPax > 0 ? dg.minPax : "-"}</span>
                                 </div>
                                 ${noteBlock}
                                 <div class="space-y-2 pt-1">${pricingBtn}${webBtns}</div>
