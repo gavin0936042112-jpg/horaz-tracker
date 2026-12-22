@@ -5190,32 +5190,6 @@
             renderSalesPortal();
         };
 
-        window.quickFillSlackLaunchUrl = async function(productId, groupCode) {
-            if (isSalesViewActive() && currentUser?.role === "sales") {
-                showToast("業務模式僅供檢視，請聯繫團控或主管補填 SLACK 開團連結！");
-                return;
-            }
-            const urlInput = window.prompt(`請貼上【${groupCode}】的 SLACK 開團網址：`, "");
-            if (urlInput === null) return;
-            const cleanUrl = urlInput.trim();
-            if (!cleanUrl) {
-                showToast("未輸入網址，已取消。");
-                return;
-            }
-
-            if (productId) {
-                const prod = appState.products.find(p => p.id === productId);
-                if (prod) {
-                    prod.slackLaunchUrl = cleanUrl;
-                    const ok = await persistStateNow();
-                    renderSalesPortal();
-                    showToast(ok ? "✅ 已補填 SLACK 開團連結並同步雲端！" : "⚠️ 雲端同步失敗，已暫存本機");
-                    return;
-                }
-            }
-            showToast("找不到對應的甘特圖母團，請先至中台建立母團。");
-        };
-
         window.copySalesWebsiteLink = function(url, tourName) {
             if (!url) return;
             const tempTa = document.createElement("textarea");
@@ -5375,7 +5349,6 @@
                         const overduePax = Number(g.overduePax) || 0;
                         const isFormed = Boolean(g.manualGuaranteed) || (minPax > 0 && confirmedPax >= minPax);
 
-                        const slackLaunchUrl = String(matchedProd?.slackLaunchUrl || g.slackLaunchUrl || "").trim();
                         addEvent(depYmd, {
                             prod: matchedProd || {
                                 id: "",
@@ -5390,7 +5363,6 @@
                                 tourName: g.tourName || matchedProd?.tourName || gCode,
                                 departureDate: depYmd,
                                 staffNote: String(g.staffNote || "").trim(),
-                                slackLaunchUrl,
                                 availableSeats,
                                 confirmedPax,
                                 reservedPax,
@@ -5505,10 +5477,6 @@
                                     <div class="flex flex-wrap items-center justify-between gap-1 pt-0.5 border-t border-emerald-200/70">
                                         <div class="flex items-center gap-1">
                                             ${webUrl ? `<a href="${webUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation();" class="px-1.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[9.5px] font-bold inline-flex items-center gap-0.5 transition"><i class="fa-solid fa-globe"></i>官網連結</a>` : ""}
-                                            ${dg.slackLaunchUrl
-    ? `<a href="${escapeHtml(dg.slackLaunchUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation();" class="px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[9.5px] font-bold inline-flex items-center gap-0.5 transition"><i class="fa-brands fa-slack"></i>SLACK開團</a>`
-    : `<button type="button" onclick="event.stopPropagation(); quickFillSlackLaunchUrl('${p.id || ""}', '${escapeHtml(dg.groupCode)}')" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 text-[9.5px] font-bold inline-flex items-center gap-0.5 transition"><i class="fa-brands fa-slack"></i>補SLACK開團</button>`
-}
                                         </div>
                                         <button type="button" ${priceClickAttr} class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[9.5px] font-black transition">💰 報價資訊</button>
                                     </div>
